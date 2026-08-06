@@ -42,7 +42,8 @@ public class DatabaseService
                 Symbol TEXT NOT NULL,
                 CompanyName TEXT,
                 Quantity INTEGER NOT NULL,
-                AveragePrice DECIMAL NOT NULL
+                AveragePrice DECIMAL NOT NULL,
+                PurchaseDate DATETIME DEFAULT CURRENT_TIMESTAMP
             );
             
             CREATE TABLE IF NOT EXISTS Favorites (
@@ -55,13 +56,13 @@ public class DatabaseService
     public List<PortfolioItem> GetPortfolio()
     {
         using var connection = new SqliteConnection(_connectionString);
-        return connection.Query<PortfolioItem>("SELECT Id, Symbol, CompanyName, Quantity, CAST(AveragePrice AS REAL) AS AveragePrice FROM Portfolio").ToList();
+        return connection.Query<PortfolioItem>("SELECT Id, Symbol, CompanyName, Quantity, CAST(AveragePrice AS REAL) AS AveragePrice, PurchaseDate FROM Portfolio").ToList();
     }
 
     public void AddPortfolioItem(PortfolioItem item)
     {
         using var connection = new SqliteConnection(_connectionString);
-        var insertSql = "INSERT INTO Portfolio (Symbol, CompanyName, Quantity, AveragePrice) VALUES (@Symbol, @CompanyName, @Quantity, @AveragePrice)";
+        var insertSql = "INSERT INTO Portfolio (Symbol, CompanyName, Quantity, AveragePrice, PurchaseDate) VALUES (@Symbol, @CompanyName, @Quantity, @AveragePrice, @PurchaseDate)";
         connection.Execute(insertSql, item);
     }
 

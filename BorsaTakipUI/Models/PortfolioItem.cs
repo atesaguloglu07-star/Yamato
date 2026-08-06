@@ -9,6 +9,7 @@ public class PortfolioItem
     public string CompanyName { get; set; } = string.Empty;
     public int Quantity { get; set; }
     public decimal AveragePrice { get; set; }
+    public DateTime PurchaseDate { get; set; } = DateTime.Now;
     
     // These will be updated dynamically
     public decimal CurrentPrice { get; set; }

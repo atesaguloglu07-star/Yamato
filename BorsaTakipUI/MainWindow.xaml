@@ -117,6 +117,7 @@
                         <DataGridTextColumn Header="FİRMA" Binding="{Binding CompanyName}" Width="1.5*"/>
                         <DataGridTextColumn Header="MİKTAR" Binding="{Binding Quantity}" Width="*"/>
                         <DataGridTextColumn Header="ALIŞ FİYATI ($)" Binding="{Binding AveragePrice, StringFormat='{}$ {0:N2}'}" Width="*"/>
+                        <DataGridTextColumn Header="ALIM TARİHİ" Binding="{Binding PurchaseDate, StringFormat='{}{0:dd.MM.yyyy}'}" Width="*" Foreground="#94A3B8"/>
                         <DataGridTextColumn Header="GÜNCEL FİYAT ($)" Binding="{Binding CurrentPrice, StringFormat='{}$ {0:N2}'}" Width="*" Foreground="White" FontWeight="Bold"/>
                         <DataGridTemplateColumn Header="KÂR / ZARAR" Width="*">
                             <DataGridTemplateColumn.CellTemplate>

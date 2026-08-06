@@ -11,6 +11,7 @@ public partial class AddTransactionWindow : Window
     public AddTransactionWindow()
     {
         InitializeComponent();
+        PurchaseDatePicker.SelectedDate = DateTime.Now;
     }
 
     private void CancelButton_Click(object sender, RoutedEventArgs e)
@@ -35,7 +36,8 @@ public partial class AddTransactionWindow : Window
             Symbol = SymbolText.Text.ToUpper().Trim(),
             CompanyName = CompanyNameText.Text.Trim(),
             Quantity = quantity,
-            AveragePrice = price
+            AveragePrice = price,
+            PurchaseDate = PurchaseDatePicker.SelectedDate ?? DateTime.Now
         };
 
         DialogResult = true;
