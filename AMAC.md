@@ -1,25 +1,24 @@
 <div align="center">
-  <h1>🎯 Sistem Amacı ve Hedeflerimiz (NexusFolio)</h1>
+  <h1>🎯 Sistem Amacı ve Misyonumuz (NexusFolio)</h1>
 </div>
 
 ---
 
-## 📌 Sistemin Ana Amacı
-NexusFolio sisteminin temel amacı; karmaşık, dağınık ve birbirinden farklı platformlarda yer alan finansal verileri (Borsa, Kripto, Emtia) tek bir merkezde toplayarak, kullanıcılara **global piyasaları ve kişisel portföylerini "tek bir Dolar (USD) standardı" üzerinden, gerçek zamanlı ve kesintisiz** olarak takip edebilme imkanı sunmaktır.
+## 📌 Misyonumuz (Sistemin Özü)
 
-## 🚀 Hedeflerimiz (Vizyonumuz)
-Bu sistemi geliştirirken ve geleceğe taşırken temel olarak şunları hedefliyoruz:
+Sistemimizin temel amacı; borsadaki güncel kurları bizim için anlık olarak takip eden, yatırımlarımızı yaparken **"ne kadardan aldık, ne zaman aldık ve şu an ne kadar kâr/zarar ettik?"** sorularına anında cevap veren bir platform yaratmaktır.
 
-1. **Evrensel Finansal Standart (USD Bazlı Bütünlük):**
-   Farklı para birimlerindeki (Özellikle Türk Lirası ve Kripto dolarları arasındaki) kafa karışıklığını ortadan kaldırmak. Kullanıcının yatırımlarını global bir standart olan Amerikan Doları'na (USD) endeksleyerek; kur farklılıklarından arındırılmış **net büyüme ve net zarar** tablosu sunmak.
+Özünde bu sistem akıllı bir **"Yatırım Not Defteri"**dir. 
 
-2. **"Sıfır Gecikme" (Ultra Real-Time) Deneyimi:**
-   Geleneksel borsa uygulamalarındaki hantal ve yavaş veri akışını yıkmak. Yüksek performanslı asenkron "Bulk API" mimarisiyle, sistemi dondurmadan saniyeler içinde en taze veriyi kullanıcının önüne sermek.
+Ancak bir not defterinden farklı olarak, kâr/zarar oranını bizim yerimize otomatik hesaplayabilmesi için içine kaydettiğimiz o yatırımın *şu anki piyasa değerini* de canlı olarak bilmesi gerekmektedir. İşte tam olarak bu yüzden sistemin kalbine; tüm global kurları (Kripto, BİST, ABD Hisseleri) canlı olarak takip eden **mini-orta boy bir borsa altyapısı** inşa ediyoruz.
 
-3. **Maksimum Kişiselleştirme ve Odaklanma:**
-   Sistemi karmaşık veri yığınlarından (binlerce hisse ve gereksiz detaydan) arındırarak, kullanıcının yalnızca odaklandığı ve ilgilendiği finansal araçları (Favori - Yıldızlama sistemiyle) ön plana çıkartan, sade ve zeki bir arayüz yaratmak.
+## 🚀 Temel Hedeflerimiz
 
-4. **Sıfırdan Büyüyen Dijital Cüzdan:**
-   Sistemi kalabalık ve yapay verilerle değil, tamamen "Temiz (0.00$ Bakiye)" bir ekranla başlatıp; kullanıcının yalnızca kendi vizyonuna ve kararlarına göre büyüteceği güçlü bir **kişisel finans kontrol paneli** haline getirmek.
+1. **Akıllı Not Defteri Mantığı:** 
+   Yaptığınız her yatırımı miktar, alış maliyeti ve **alım tarihi** gibi detaylarıyla sisteme kaydedip, geçmiş dönük defterinizi (portföyünüzü) tutmak.
 
-**Özetle:** Yatırımcının piyasaları 7/24 strese girmeden, modern, şık ve hızlı bir ekrandan kontrol etmesini sağlayan vizyoner bir portföy yönetim aracı olmaktır.
+2. **İç İçe Geçmiş Canlı Borsa:** 
+   Not defterine yazılan yatırımların güncel değerini bulmak için dışarıdan bağımsız, uygulamanın kendi içerisinde çalışan ve küresel piyasaları anlık izleyen bir borsa simülasyonu (Fiyatlar sekmesi) oluşturmak.
+
+3. **Otomatik Kâr/Zarar Hesaplaması:** 
+   Alış fiyatınız (sizin defterinize yazdığınız maliyet) ile güncel borsa fiyatını sürekli çarpıştırarak, saniyeler içinde net kâr veya zararınızı Dolar (USD) cinsinden net bir şekilde göstermek.
