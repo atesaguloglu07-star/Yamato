@@ -6,6 +6,11 @@ venv/
 env/
 .env
 
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
 # C# / .NET
 [Bb]in/
 [Oo]bj/

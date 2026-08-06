@@ -1,0 +1,55 @@
+<Window x:Class="BorsaTakipUI.AddTransactionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Yeni İşlem Ekle" Height="450" Width="400"
+        WindowStartupLocation="CenterOwner"
+        Background="#0F172A"
+        FontFamily="Segoe UI"
+        AllowsTransparency="False" WindowStyle="ToolWindow">
+    
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="Yeni Hisse / Kripto Ekle" Foreground="White" FontSize="20" FontWeight="Bold" Margin="0,0,0,20"/>
+
+        <!-- Symbol -->
+        <StackPanel Grid.Row="1" Margin="0,0,0,15">
+            <TextBlock Text="Sembol (örn. THYAO.IS veya BTC-USD)" Foreground="#94A3B8" Margin="0,0,0,5"/>
+            <TextBox x:Name="SymbolText" Background="#1E293B" Foreground="White" BorderThickness="0" Padding="10" FontSize="14"/>
+        </StackPanel>
+
+        <!-- Company Name -->
+        <StackPanel Grid.Row="2" Margin="0,0,0,15">
+            <TextBlock Text="Firma / Kripto Adı" Foreground="#94A3B8" Margin="0,0,0,5"/>
+            <TextBox x:Name="CompanyNameText" Background="#1E293B" Foreground="White" BorderThickness="0" Padding="10" FontSize="14"/>
+        </StackPanel>
+
+        <!-- Quantity -->
+        <StackPanel Grid.Row="3" Margin="0,0,0,15">
+            <TextBlock Text="Miktar (Adet)" Foreground="#94A3B8" Margin="0,0,0,5"/>
+            <TextBox x:Name="QuantityText" Background="#1E293B" Foreground="White" BorderThickness="0" Padding="10" FontSize="14"/>
+        </StackPanel>
+
+        <!-- Average Price -->
+        <StackPanel Grid.Row="4" Margin="0,0,0,15">
+            <TextBlock Text="Alış Fiyatı ($)" Foreground="#94A3B8" Margin="0,0,0,5"/>
+            <TextBox x:Name="AveragePriceText" Background="#1E293B" Foreground="White" BorderThickness="0" Padding="10" FontSize="14"/>
+        </StackPanel>
+        
+        <TextBlock x:Name="ErrorText" Grid.Row="5" Foreground="#EF4444" TextWrapping="Wrap" Margin="0,10,0,0"/>
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="İptal" Click="CancelButton_Click" Background="#334155" Foreground="White" BorderThickness="0" Padding="15,10" Margin="0,0,10,0" Cursor="Hand"/>
+            <Button Content="Kaydet" Click="SaveButton_Click" Background="#10B981" Foreground="White" BorderThickness="0" Padding="15,10" Cursor="Hand" FontWeight="Bold"/>
+        </StackPanel>
+    </Grid>
+</Window>
