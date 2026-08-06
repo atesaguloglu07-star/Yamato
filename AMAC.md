@@ -22,3 +22,13 @@ Ancak bir not defterinden farklı olarak, kâr/zarar oranını bizim yerimize ot
 
 3. **Otomatik Kâr/Zarar Hesaplaması:** 
    Alış fiyatınız (sizin defterinize yazdığınız maliyet) ile güncel borsa fiyatını sürekli çarpıştırarak, saniyeler içinde net kâr veya zararınızı Dolar (USD) cinsinden net bir şekilde göstermek.
+
+## 🔮 Gelecek Vizyonumuz (İleride Neler Yapacağız?)
+
+Sistemi temel bir "yatırım not defteri" olmaktan çıkarıp, **tam kapsamlı bir yapay zeka destekli finansal asistana** dönüştürmek için planladığımız gelecek güncellemeler şunlardır:
+
+* **📈 Geçmişe Dönük Grafiksel Analiz:** Portföyünüzün aydan aya veya yıldan yıla nasıl bir ivme kazandığını (veya kaybettiğini) gösteren çizgi grafikleri ve pasta (dağılım) grafikleri eklemek.
+* **🔔 Akıllı Fiyat Alarmları:** İçinde bulundurduğumuz mini borsa sayesinde, belirli bir hisse veya kripto para hedef fiyata (örn: "Bitcoin $75.000 olunca") ulaştığında uygulama içi veya masaüstü bildirimleri (alert) vermek.
+* **💰 Temettü (Kâr Payı) Takibi:** BİST veya ABD hisselerinden elde edilen pasif gelirleri (temettüleri) sisteme kaydederek, anapara kârının yanında pasif gelir büyümesini de ayrı bir hesapta göstermek.
+* **☁️ Bulut Senkronizasyonu & Çoklu Platform:** Yatırım defterinizi yerel veritabanından (SQLite) buluta taşıyıp, telefonunuzdan veya başka bilgisayarlardan anında ulaşılabilir ve senkronize bir yapıya geçmek.
+* **🤖 Yapay Zeka (AI) İçgörüleri:** Portföyünüzün risk durumunu analiz edip "Çok fazla teknoloji hissesine ağırlık verdin, portföyü dengelemek isteyebilirsin" gibi kişisel finansal tavsiyeler üreten zeki asistan entegrasyonu.
