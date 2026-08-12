@@ -49,20 +49,31 @@ public class DatabaseService
             CREATE TABLE IF NOT EXISTS Favorites (
                 Symbol TEXT PRIMARY KEY
             );
+            
+            CREATE TABLE IF NOT EXISTS Alarms (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Symbol TEXT NOT NULL,
+                TargetPrice DECIMAL NOT NULL,
+                IsTriggered INTEGER DEFAULT 0
+            );
         ";
         connection.Execute(createTableSql);
+
+        // Mevcut veritabanında kolonlar yoksa ekler (hata vermez)
+        try { connection.Execute("ALTER TABLE Portfolio ADD COLUMN PurchaseDate DATETIME DEFAULT CURRENT_TIMESTAMP"); } catch { }
+        try { connection.Execute("ALTER TABLE Portfolio ADD COLUMN DividendIncome DECIMAL DEFAULT 0"); } catch { }
     }
 
     public List<PortfolioItem> GetPortfolio()
     {
         using var connection = new SqliteConnection(_connectionString);
-        return connection.Query<PortfolioItem>("SELECT Id, Symbol, CompanyName, Quantity, CAST(AveragePrice AS REAL) AS AveragePrice, PurchaseDate FROM Portfolio").ToList();
+        return connection.Query<PortfolioItem>("SELECT Id, Symbol, CompanyName, Quantity, CAST(AveragePrice AS REAL) AS AveragePrice, PurchaseDate, CAST(IFNULL(DividendIncome, 0) AS REAL) AS DividendIncome FROM Portfolio").ToList();
     }
 
     public void AddPortfolioItem(PortfolioItem item)
     {
         using var connection = new SqliteConnection(_connectionString);
-        var insertSql = "INSERT INTO Portfolio (Symbol, CompanyName, Quantity, AveragePrice, PurchaseDate) VALUES (@Symbol, @CompanyName, @Quantity, @AveragePrice, @PurchaseDate)";
+        var insertSql = "INSERT INTO Portfolio (Symbol, CompanyName, Quantity, AveragePrice, PurchaseDate, DividendIncome) VALUES (@Symbol, @CompanyName, @Quantity, @AveragePrice, @PurchaseDate, @DividendIncome)";
         connection.Execute(insertSql, item);
     }
 
@@ -88,5 +99,29 @@ public class DatabaseService
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Execute("DELETE FROM Favorites WHERE Symbol = @Symbol", new { Symbol = symbol });
+    }
+
+    public List<AlarmItem> GetAlarms()
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        return connection.Query<AlarmItem>("SELECT Id, Symbol, CAST(TargetPrice AS REAL) AS TargetPrice, IsTriggered FROM Alarms").ToList();
+    }
+
+    public void AddAlarm(AlarmItem alarm)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Execute("INSERT INTO Alarms (Symbol, TargetPrice, IsTriggered) VALUES (@Symbol, @TargetPrice, 0)", alarm);
+    }
+
+    public void MarkAlarmTriggered(int id)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Execute("UPDATE Alarms SET IsTriggered = 1 WHERE Id = @Id", new { Id = id });
+    }
+
+    public void DeleteAlarm(int id)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Execute("DELETE FROM Alarms WHERE Id = @Id", new { Id = id });
     }
 }

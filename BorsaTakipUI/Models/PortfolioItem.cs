@@ -1,8 +1,10 @@
+using System;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
 namespace BorsaTakipUI.Models;
 
-using System;
-
-public class PortfolioItem
+public class PortfolioItem : INotifyPropertyChanged
 {
     public int Id { get; set; }
     public string Symbol { get; set; } = string.Empty;
@@ -11,15 +13,75 @@ public class PortfolioItem
     public decimal AveragePrice { get; set; }
     public DateTime PurchaseDate { get; set; } = DateTime.Now;
     
-    // These will be updated dynamically
-    public decimal CurrentPrice { get; set; }
+    private decimal _currentPrice;
+    public decimal CurrentPrice
+    {
+        get => _currentPrice;
+        set
+        {
+            if (_currentPrice != value)
+            {
+                _currentPrice = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(CurrentPriceFormatted));
+                OnPropertyChanged(nameof(ProfitLoss));
+                OnPropertyChanged(nameof(ProfitLossPercentage));
+                OnPropertyChanged(nameof(ProfitLossFormatted));
+                OnPropertyChanged(nameof(ProfitLossPercentageFormatted));
+                OnPropertyChanged(nameof(ProfitLossColor));
+                OnPropertyChanged(nameof(ProfitLossBgColor));
+                OnPropertyChanged(nameof(DailyChangePercentage));
+                OnPropertyChanged(nameof(DailyChangeFormatted));
+                OnPropertyChanged(nameof(DailyChangeColor));
+            }
+        }
+    }
     
-    public decimal ProfitLoss => (CurrentPrice - AveragePrice) * Quantity;
-    public decimal ProfitLossPercentage => AveragePrice > 0 ? ((CurrentPrice - AveragePrice) / AveragePrice) * 100 : 0;
+    // Bir önceki kapanış (USD). Günlük değişimin hesaplanması için tutulur.
+    private decimal _previousClose;
+    public decimal PreviousClose
+    {
+        get => _previousClose;
+        set
+        {
+            if (_previousClose != value)
+            {
+                _previousClose = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(DailyChangePercentage));
+                OnPropertyChanged(nameof(DailyChangeFormatted));
+                OnPropertyChanged(nameof(DailyChangeColor));
+            }
+        }
+    }
+
+    public decimal DailyChangePercentage =>
+        PreviousClose > 0 ? (CurrentPrice - PreviousClose) / PreviousClose * 100 : 0;
+
+    public string DailyChangeFormatted =>
+        PreviousClose > 0 ? $"{DailyChangePercentage:+0.00;-0.00;0.00}%" : "-";
+
+    public string DailyChangeColor =>
+        PreviousClose <= 0 ? "#64748B" : DailyChangePercentage >= 0 ? "#34D399" : "#F87171";
+
+    // Temettü (Kâr Payı) Geliri
+    public decimal DividendIncome { get; set; } = 0;
+    
+    public decimal ProfitLoss => ((CurrentPrice - AveragePrice) * Quantity) + DividendIncome;
+    public decimal ProfitLossPercentage => (AveragePrice * Quantity) > 0 ? (ProfitLoss / (AveragePrice * Quantity)) * 100 : 0;
     
     // UI Helpers
+    public string CurrentPriceFormatted => CurrentPrice <= 0 ? "-" : $"$ {PriceFormat.Money(CurrentPrice)}";
+    public string AveragePriceFormatted => $"$ {PriceFormat.Money(AveragePrice)}";
+
     public string ProfitLossFormatted => ProfitLoss >= 0 ? $"+$ {ProfitLoss:N2}" : $"-$ {Math.Abs(ProfitLoss):N2}";
     public string ProfitLossPercentageFormatted => ProfitLossPercentage >= 0 ? $"+{ProfitLossPercentage:F2}%" : $"{ProfitLossPercentage:F2}%";
     public string ProfitLossColor => ProfitLoss >= 0 ? "#10B981" : "#EF4444";
     public string ProfitLossBgColor => ProfitLoss >= 0 ? "#064E3B" : "#7F1D1D";
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
 }

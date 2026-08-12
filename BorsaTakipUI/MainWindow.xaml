@@ -25,10 +25,40 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#1E293B"/>
+                    <Setter Property="Background" Value="#3B82F6"/>
                     <Setter Property="Foreground" Value="White"/>
                 </Trigger>
             </Style.Triggers>
+        </Style>
+
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="Black" BlurRadius="20" Opacity="0.25" ShadowDepth="4" Direction="270"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PremiumDataGridRow" TargetType="DataGridRow">
+            <Setter Property="Margin" Value="0,0,0,5"/>
+            <Setter Property="Padding" Value="0,10"/>
+            <Setter Property="Background" Value="#1E293B"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#334155"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="PremiumDataGridHeader" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="Foreground" Value="#94A3B8"/>
+            <Setter Property="Padding" Value="15,10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
     </Window.Resources>
 
@@ -40,12 +70,40 @@
 
         <!-- Sidebar -->
         <Border Grid.Column="0" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,0,1,0">
-            <StackPanel Margin="15,30,15,0">
-                <TextBlock Text="📉 NexusFolio" Foreground="White" FontSize="24" FontWeight="Bold" Margin="10,0,0,40"/>
-                
-                <Button x:Name="NavPortfolio" Content="💼 Portföyüm" Style="{StaticResource NavButtonStyle}" Background="#334155" Foreground="White" Click="NavPortfolio_Click" Margin="0,0,0,10"/>
-                <Button x:Name="NavPrices" Content="📊 Yatırım Fonları" Style="{StaticResource NavButtonStyle}" Click="NavPrices_Click"/>
-            </StackPanel>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="15,30,15,0">
+                    <TextBlock Text="📉 NexusFolio" Foreground="White" FontSize="24" FontWeight="Bold" Margin="10,0,0,40"/>
+
+                    <Button x:Name="NavPortfolio" Content="💼 Portföyüm" Style="{StaticResource NavButtonStyle}" Background="#334155" Foreground="White" Click="NavPortfolio_Click" Margin="0,0,0,10"/>
+                    <Button x:Name="NavPrices" Content="📊 Piyasalar" Style="{StaticResource NavButtonStyle}" Click="NavPrices_Click" Margin="0,0,0,10"/>
+                    <Button x:Name="NavAlarms" Content="🔔 Alarmlar" Style="{StaticResource NavButtonStyle}" Click="NavAlarms_Click"/>
+                </StackPanel>
+
+                <!-- Veri tazeliği göstergesi: fiyatların gerçekten canlı olup olmadığı buradan görülür -->
+                <Border Grid.Row="1" Background="#111C33" CornerRadius="12" Margin="15,0,15,20" Padding="14,12">
+                    <StackPanel>
+                        <TextBlock x:Name="ConnectionStatusText" Text="⚪ Veri bekleniyor..." Foreground="#94A3B8" FontSize="13" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="LastUpdateText" Text="İlk fiyatlar yükleniyor." Foreground="#64748B" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="UsdTryText" Text="USD/TRY: -" Foreground="#64748B" FontSize="11" Margin="0,4,0,0"/>
+
+                        <Button Content="🔄 Şimdi Yenile" Click="RefreshNow_Click" Cursor="Hand"
+                                Background="#1E293B" Foreground="#CBD5E1" FontSize="12" FontWeight="SemiBold" Margin="0,12,0,0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="10,8">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Border>
 
         <!-- Main Content Area -->
@@ -54,6 +112,7 @@
             <!-- PORTFOLIO VIEW -->
             <Grid x:Name="PortfolioView" Visibility="Visible">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
@@ -71,25 +130,29 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Background="#1E293B" CornerRadius="12" Padding="20" Margin="0,0,10,0">
+                    <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
                         <StackPanel>
                             <TextBlock Text="💰 Toplam Bakiye" Foreground="#94A3B8" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="TotalBalanceText" Text="$ 0.00" Foreground="White" FontSize="32" FontWeight="Bold" Margin="0,15,0,8"/>
+                            <TextBlock x:Name="TotalBalanceText" Text="$ 0.00" Foreground="White" FontSize="36" FontWeight="Bold" Margin="0,15,0,8"/>
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="1" Background="#1E293B" CornerRadius="12" Padding="20" Margin="10,0,10,0">
+                    <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="10,0,10,0">
                         <StackPanel>
-                            <TextBlock Text="📈 Günlük Kâr/Zarar" Foreground="#94A3B8" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="DailyProfitLossText" Text="$ 0.00" Foreground="#10B981" FontSize="32" FontWeight="Bold" Margin="0,15,0,8"/>
-                            <TextBlock x:Name="DailyProfitLossPercentageText" Text="0.0%" Foreground="#34D399" FontSize="12" FontWeight="Bold"/>
+                            <TextBlock Text="📈 Toplam Kâr/Zarar" Foreground="#94A3B8" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="TotalProfitLossText" Text="$ 0.00" Foreground="#10B981" FontSize="36" FontWeight="Bold" Margin="0,15,0,8"/>
+                            <TextBlock x:Name="TotalProfitLossPercentageText" Text="0.00%" Foreground="#34D399" FontSize="14" FontWeight="Bold"/>
+                            <TextBlock x:Name="DailyChangeText" Text="Bugün: -" Foreground="#64748B" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0"/>
                         </StackPanel>
                     </Border>
                     
-                    <Button Grid.Column="2" Content="+ Yeni İşlem Ekle" Background="#3B82F6" Foreground="White" FontSize="16" FontWeight="SemiBold" Margin="10,0,0,0" Click="AddNewTransaction_Click">
+                    <Button Grid.Column="2" Content="+ Yeni İşlem Ekle" Background="#3B82F6" Foreground="White" FontSize="16" FontWeight="SemiBold" Margin="10,0,0,0" Click="AddNewTransaction_Click" Cursor="Hand">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Border Background="{TemplateBinding Background}" CornerRadius="12">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="16">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="#3B82F6" BlurRadius="15" Opacity="0.4" ShadowDepth="0"/>
+                                    </Border.Effect>
                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                             </ControlTemplate>
@@ -97,28 +160,95 @@
                     </Button>
                 </Grid>
 
-                <DataGrid x:Name="PortfolioDataGrid" Grid.Row="2" AutoGenerateColumns="False" Background="Transparent" 
-                          BorderThickness="0" RowBackground="#1E293B" AlternatingRowBackground="#0F172A"
+                <!-- Varlık Dağılımı: yığılmış oran çubuğu + değerleri okunabilir liste -->
+                <Border Grid.Row="2" Style="{StaticResource CardStyle}" Margin="0,0,0,30">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Başlık + toplam -->
+                        <Grid Grid.Row="0">
+                            <TextBlock Text="Varlık Dağılımı" Foreground="White" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="Toplam" Foreground="#64748B" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,8,1"/>
+                                <TextBlock x:Name="AllocationTotalText" Text="$ 0,00" Foreground="White" FontSize="17" FontWeight="Bold"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Oran çubuğu: sütun genişlikleri kod tarafında paya göre ayarlanır -->
+                        <Grid x:Name="AllocationBar" Grid.Row="1" Height="14" Margin="0,18,0,0"/>
+
+                        <!-- Boş durum -->
+                        <TextBlock x:Name="AllocationEmptyText" Grid.Row="1"
+                                   Text="Henüz varlık eklenmedi — &quot;+ Yeni İşlem Ekle&quot; ile başlayabilirsiniz."
+                                   Foreground="#64748B" FontSize="13" Margin="0,18,0,0" Visibility="Collapsed"/>
+
+                        <!-- Değer listesi: her dilimin tutarı ve payı, tooltip'e gerek kalmadan okunur -->
+                        <ItemsControl x:Name="AllocationLegend" Grid.Row="2" Margin="0,16,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="130"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="70"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Grid.Column="0" Width="10" Height="10" CornerRadius="3"
+                                                Background="{Binding ColorHex}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                                        <TextBlock Grid.Column="1" Text="{Binding Symbol}" Foreground="White"
+                                                   FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"/>
+
+                                        <TextBlock Grid.Column="2" Text="{Binding Name}" Foreground="#94A3B8"
+                                                   FontSize="12" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+
+                                        <TextBlock Grid.Column="3" Text="{Binding ValueFormatted}" Foreground="#CBD5E1"
+                                                   FontSize="13" VerticalAlignment="Center" TextAlignment="Right"
+                                                   Margin="0,0,16,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="FontFamily" Value="Segoe UI"/>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+
+                                        <TextBlock Grid.Column="4" Text="{Binding ShareFormatted}" Foreground="White"
+                                                   FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   TextAlignment="Right"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </Border>
+
+                <DataGrid x:Name="PortfolioDataGrid" Grid.Row="3" AutoGenerateColumns="False" Background="Transparent" 
+                          BorderThickness="0" RowBackground="#1E293B" AlternatingRowBackground="#1E293B"
+                          RowStyle="{StaticResource PremiumDataGridRow}" ColumnHeaderStyle="{StaticResource PremiumDataGridHeader}"
                           Foreground="White" HeadersVisibility="Column" GridLinesVisibility="None" CanUserAddRows="False">
-                    <DataGrid.Resources>
-                        <Style TargetType="DataGridColumnHeader">
-                            <Setter Property="Background" Value="#0F172A"/>
-                            <Setter Property="Foreground" Value="#94A3B8"/>
-                            <Setter Property="Padding" Value="15,10"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
-                        </Style>
-                        <Style TargetType="DataGridRow">
-                            <Setter Property="Margin" Value="0,0,0,5"/>
-                            <Setter Property="Padding" Value="0,10"/>
-                        </Style>
-                    </DataGrid.Resources>
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="SEMBOL" Binding="{Binding Symbol}" Width="*" FontWeight="Bold"/>
                         <DataGridTextColumn Header="FİRMA" Binding="{Binding CompanyName}" Width="1.5*"/>
                         <DataGridTextColumn Header="MİKTAR" Binding="{Binding Quantity}" Width="*"/>
-                        <DataGridTextColumn Header="ALIŞ FİYATI ($)" Binding="{Binding AveragePrice, StringFormat='{}$ {0:N2}'}" Width="*"/>
+                        <DataGridTextColumn Header="ALIŞ FİYATI ($)" Binding="{Binding AveragePriceFormatted}" Width="*"/>
                         <DataGridTextColumn Header="ALIM TARİHİ" Binding="{Binding PurchaseDate, StringFormat='{}{0:dd.MM.yyyy}'}" Width="*" Foreground="#94A3B8"/>
-                        <DataGridTextColumn Header="GÜNCEL FİYAT ($)" Binding="{Binding CurrentPrice, StringFormat='{}$ {0:N2}'}" Width="*" Foreground="White" FontWeight="Bold"/>
+                        <DataGridTextColumn Header="GÜNCEL FİYAT ($)" Binding="{Binding CurrentPriceFormatted}" Width="*" Foreground="White" FontWeight="Bold"/>
+                        <DataGridTemplateColumn Header="24S DEĞİŞİM" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding DailyChangeFormatted}" Foreground="{Binding DailyChangeColor}" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="TEMETTÜ ($)" Binding="{Binding DividendIncome, StringFormat='{}$ {0:N2}'}" Width="*" Foreground="#34D399" FontWeight="Bold"/>
                         <DataGridTemplateColumn Header="KÂR / ZARAR" Width="*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -148,24 +278,66 @@
 
                 <StackPanel Grid.Row="0" Margin="0,0,0,20">
                     <TextBlock Text="Fiyatlar &amp; Piyasalar" Foreground="White" FontSize="28" FontWeight="Bold"/>
-                    <TextBlock Text="Beğendikleriniz (yıldızladıklarınız) en üstte listelenir." Foreground="#94A3B8" FontSize="14" Margin="0,5,0,0"/>
+                    <TextBlock Text="Beğendikleriniz (yıldızladıklarınız) en üstte listelenir ve her zaman canlı güncellenir." Foreground="#94A3B8" FontSize="14" Margin="0,5,0,0"/>
+
+                    <!-- Arama / filtre çubuğu -->
+                    <Grid Margin="0,15,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="#1E293B" CornerRadius="10" Padding="12,0" Margin="0,0,10,0">
+                            <Grid>
+                                <TextBlock Text="🔍  Sembol, isim veya kategori ara..." Foreground="#64748B" FontSize="14" VerticalAlignment="Center" IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBox x:Name="SearchBox" Background="Transparent" Foreground="White" CaretBrush="White"
+                                         BorderThickness="0" FontSize="14" Padding="0,12" VerticalContentAlignment="Center"
+                                         TextChanged="SearchBox_TextChanged"/>
+                            </Grid>
+                        </Border>
+
+                        <ComboBox x:Name="CategoryFilter" Grid.Column="1" Width="180" FontSize="13" Padding="10,8"
+                                  VerticalContentAlignment="Center" Margin="0,0,10,0"
+                                  SelectionChanged="CategoryFilter_SelectionChanged"/>
+
+                        <ToggleButton x:Name="FavoritesOnlyToggle" Grid.Column="2" Cursor="Hand"
+                                      Checked="FavoritesOnly_Changed" Unchecked="FavoritesOnly_Changed">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="Chip" Background="#1E293B" CornerRadius="10" Padding="14,11">
+                                        <TextBlock x:Name="Label" Text="★ Favoriler" Foreground="#94A3B8" FontSize="13" FontWeight="SemiBold"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Chip" Property="Background" Value="#FBBF24"/>
+                                            <Setter TargetName="Label" Property="Foreground" Value="#0B0F19"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                    </Grid>
+
+                    <TextBlock x:Name="ResultCountText" Text="" Foreground="#64748B" FontSize="12" Margin="2,10,0,0"/>
                 </StackPanel>
 
-                <DataGrid x:Name="PricesGrid" Grid.Row="1" AutoGenerateColumns="False" Background="Transparent" 
-                          BorderThickness="0" RowBackground="#1E293B" AlternatingRowBackground="#0F172A"
+                <DataGrid x:Name="PricesGrid" Grid.Row="1" AutoGenerateColumns="False" Background="Transparent"
+                          EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                          BorderThickness="0" RowBackground="#1E293B" AlternatingRowBackground="#1E293B"
+                          RowStyle="{StaticResource PremiumDataGridRow}" ColumnHeaderStyle="{StaticResource PremiumDataGridHeader}"
                           Foreground="White" HeadersVisibility="Column" GridLinesVisibility="None" CanUserAddRows="False">
-                    <DataGrid.Resources>
-                        <Style TargetType="DataGridColumnHeader">
-                            <Setter Property="Background" Value="#0F172A"/>
-                            <Setter Property="Foreground" Value="#94A3B8"/>
-                            <Setter Property="Padding" Value="15,10"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
-                        </Style>
-                        <Style TargetType="DataGridRow">
-                            <Setter Property="Margin" Value="0,0,0,5"/>
-                            <Setter Property="Padding" Value="0,10"/>
-                        </Style>
-                    </DataGrid.Resources>
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Width="60" Header="FAVORİ">
                             <DataGridTemplateColumn.CellTemplate>
@@ -177,7 +349,70 @@
                         <DataGridTextColumn Header="KATEGORİ" Binding="{Binding Category}" Width="*"/>
                         <DataGridTextColumn Header="SEMBOL" Binding="{Binding Symbol}" Width="*" FontWeight="Bold"/>
                         <DataGridTextColumn Header="İSİM" Binding="{Binding Name}" Width="1.5*"/>
-                        <DataGridTextColumn Header="GÜNCEL FİYAT ($)" Binding="{Binding CurrentPrice, StringFormat='{}$ {0:N2}'}" Width="*" FontWeight="Bold" Foreground="#34D399"/>
+                        <DataGridTextColumn Header="GÜNCEL FİYAT" Binding="{Binding CurrentPriceFormatted}" Width="*" FontWeight="Bold" Foreground="#34D399"/>
+                        <DataGridTemplateColumn Header="24S DEĞİŞİM" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding DailyChangeFormatted}" Foreground="{Binding DailyChangeColor}" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+
+            <!-- ALARMS VIEW -->
+            <Grid x:Name="AlarmsView" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="0,0,0,20">
+                    <TextBlock Text="Akıllı Fiyat Alarmları" Foreground="White" FontSize="28" FontWeight="Bold"/>
+                    <TextBlock Text="Belirlediğiniz fiyatlara ulaşıldığında sistem size uyarı verecektir." Foreground="#94A3B8" FontSize="14" Margin="0,5,0,0"/>
+                </StackPanel>
+                
+                <Button Grid.Row="1" Content="+ Yeni Alarm Kur" Background="#F59E0B" Foreground="White" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,20" Width="200" HorizontalAlignment="Left" Click="AddAlarm_Click" Padding="10">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}" CornerRadius="12">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+                <DataGrid x:Name="AlarmsGrid" Grid.Row="2" AutoGenerateColumns="False" Background="Transparent" 
+                          BorderThickness="0" RowBackground="#1E293B" AlternatingRowBackground="#1E293B"
+                          RowStyle="{StaticResource PremiumDataGridRow}" ColumnHeaderStyle="{StaticResource PremiumDataGridHeader}"
+                          Foreground="White" HeadersVisibility="Column" GridLinesVisibility="None" CanUserAddRows="False">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="SEMBOL" Binding="{Binding Symbol}" Width="*" FontWeight="Bold"/>
+                        <DataGridTextColumn Header="HEDEF FİYAT ($)" Binding="{Binding TargetPrice, StringFormat='{}$ {0:N2}'}" Width="*" Foreground="#F59E0B" FontWeight="Bold"/>
+                        <DataGridTextColumn Header="GÜNCEL FİYAT ($)" Binding="{Binding CurrentPrice, StringFormat='{}$ {0:N2}'}" Width="*" Foreground="White" FontWeight="Bold"/>
+                        <DataGridTemplateColumn Header="HEDEFE UZAKLIK" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding DistanceFormatted}" Foreground="{Binding DistanceColor}" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="DURUM" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusColor}" FontWeight="Bold" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Width="60">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="🗑" Background="Transparent" Foreground="#EF4444" BorderThickness="0" FontSize="16" Cursor="Hand" Click="DeleteAlarm_Click"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>
