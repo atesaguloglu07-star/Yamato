@@ -50,9 +50,18 @@ public class AssetCatalogService
 
     public IReadOnlyList<AssetDefinition> Definitions { get; private set; } = Array.Empty<AssetDefinition>();
 
-    public AssetCatalogService()
+    /// <summary>Uygulamanın kullandığı kurucu: katalogu çıktı klasöründe arar.</summary>
+    public AssetCatalogService() : this(ResolveCatalogPath())
     {
-        Definitions = Load();
+    }
+
+    /// <summary>
+    /// Katalog dosyasının yolunu doğrudan alan kurucu. Testler bunu geçici bir
+    /// dosyayla çağırır. Yol null ise ya da dosya okunamazsa kısa listeye düşülür.
+    /// </summary>
+    public AssetCatalogService(string? catalogPath)
+    {
+        Definitions = Load(catalogPath);
     }
 
     /// <summary>Katalogdaki varlıkları ekranda kullanılan modele dönüştürür.</summary>
@@ -75,10 +84,8 @@ public class AssetCatalogService
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .OrderBy(c => c, StringComparer.CurrentCulture);
 
-    private List<AssetDefinition> Load()
+    private List<AssetDefinition> Load(string? path)
     {
-        var path = ResolveCatalogPath();
-
         if (path == null)
         {
             LoadWarning = $"{CatalogFileName} bulunamadı, kısa liste kullanılıyor.";

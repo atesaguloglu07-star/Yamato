@@ -10,25 +10,97 @@ namespace BorsaTakipUI.Services;
 
 public class DatabaseService
 {
+    private const string AppFolderName = "NexusFolio";
+    private const string DatabaseFileName = "portfolio.db";
+    private const string LegacyDatabaseFileName = "Test.db";
+
     private readonly string _connectionString;
 
-    public DatabaseService()
+    /// <summary>Veritabanının bulunduğu tam yol. Gizlilik için arayüzde gösterilir.</summary>
+    public string DatabasePath { get; }
+
+    /// <summary>Uygulamanın kullandığı kurucu: veritabanını kullanıcının kendi klasöründe açar.</summary>
+    public DatabaseService() : this(ResolveDatabasePath())
     {
-        string dbFileName = "Test.db";
-        string currentDir = AppDomain.CurrentDomain.BaseDirectory;
-        string dbPath = Path.Combine(currentDir, dbFileName);
+    }
 
-        for (int i = 0; i < 5; i++)
+    /// <summary>
+    /// Veritabanı yolunu doğrudan alan kurucu. Testler bunu geçici bir klasörle
+    /// çağırır, böylece testler kullanıcının gerçek portföyüne dokunmaz.
+    /// </summary>
+    public DatabaseService(string databasePath)
+    {
+        if (string.IsNullOrWhiteSpace(databasePath))
+            throw new ArgumentException("Veritabanı yolu boş olamaz.", nameof(databasePath));
+
+        DatabasePath = Path.GetFullPath(databasePath);
+
+        var folder = Path.GetDirectoryName(DatabasePath);
+        if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+
+        // Yolu elle birleştirmek yerine builder kullanılır: içinde noktalı virgül ya da
+        // tırnak geçen bir klasör adı bağlantı dizesini bozamaz.
+        _connectionString = new SqliteConnectionStringBuilder
         {
-            if (File.Exists(dbPath))
-                break;
-            var parent = Directory.GetParent(currentDir);
-            if (parent == null) break;
-            currentDir = parent.FullName;
-            dbPath = Path.Combine(currentDir, dbFileName);
-        }
+            DataSource = DatabasePath,
+            Mode = SqliteOpenMode.ReadWriteCreate
+        }.ToString();
+    }
 
-        _connectionString = $"Data Source={dbPath}";
+    /// <summary>
+    /// Portföy verisi kullanıcının kendi uygulama klasöründe tutulur
+    /// (%LOCALAPPDATA%\NexusFolio\portfolio.db), proje klasöründe DEĞİL.
+    ///
+    /// Bunun iki nedeni var:
+    ///  1) Gizlilik — yatırımlarınız git deposunun içinde yer almaz, dolayısıyla
+    ///     yanlışlıkla commit edilip herkese açık bir depoya gönderilemez.
+    ///  2) Doğruluk — eski sürüm veritabanını proje klasöründen yukarı doğru arıyordu;
+    ///     dosya bulunamazsa arama beş seviye yukarı çıkıp veritabanını Masaüstü gibi
+    ///     alakasız bir yere yaratıyordu.
+    /// </summary>
+    private static string ResolveDatabasePath()
+    {
+        var folder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            AppFolderName);
+
+        Directory.CreateDirectory(folder);
+        var target = Path.Combine(folder, DatabaseFileName);
+
+        if (!File.Exists(target))
+            MigrateLegacyDatabase(target, AppDomain.CurrentDomain.BaseDirectory);
+
+        return target;
+    }
+
+    /// <summary>
+    /// Eski sürümlerde veritabanı proje klasöründe (Test.db) tutuluyordu.
+    /// Mevcut verinin kaybolmaması için bir kereliğine yeni konuma kopyalanır.
+    /// Kopyalanır, taşınmaz: bir sorun çıkarsa eski dosya yerinde durur.
+    /// </summary>
+    internal static void MigrateLegacyDatabase(string target, string? startDirectory)
+    {
+        var directory = startDirectory;
+
+        for (var i = 0; i < 5 && directory != null; i++)
+        {
+            var legacy = Path.Combine(directory, LegacyDatabaseFileName);
+
+            if (File.Exists(legacy))
+            {
+                try
+                {
+                    File.Copy(legacy, target, overwrite: false);
+                }
+                catch (IOException)
+                {
+                    // Kopyalanamazsa sorun değil: boş bir veritabanıyla devam edilir.
+                }
+                return;
+            }
+
+            directory = Directory.GetParent(directory)?.FullName;
+        }
     }
 
     public void InitializeDatabase()
@@ -59,9 +131,38 @@ public class DatabaseService
         ";
         connection.Execute(createTableSql);
 
-        // Mevcut veritabanında kolonlar yoksa ekler (hata vermez)
-        try { connection.Execute("ALTER TABLE Portfolio ADD COLUMN PurchaseDate DATETIME DEFAULT CURRENT_TIMESTAMP"); } catch { }
-        try { connection.Execute("ALTER TABLE Portfolio ADD COLUMN DividendIncome DECIMAL DEFAULT 0"); } catch { }
+        UpgradePortfolioTable(connection);
+    }
+
+    /// <summary>
+    /// Eski sürümlerden gelen Portfolio tablosuna sonradan eklenen kolonları tamamlar.
+    ///
+    /// SQLite, ALTER TABLE ile eklenen bir kolona CURRENT_TIMESTAMP gibi sabit olmayan
+    /// bir varsayılan vermeyi reddeder. Bu yüzden kolon varsayılansız eklenir, mevcut
+    /// satırlar ayrı bir UPDATE ile doldurulur. (CREATE TABLE içinde aynı varsayılan
+    /// geçerlidir; sorun yalnızca sonradan eklemede çıkar.)
+    /// </summary>
+    private static void UpgradePortfolioTable(SqliteConnection connection)
+    {
+        AddColumnIfMissing(connection, "PurchaseDate", "DATETIME");
+        connection.Execute("UPDATE Portfolio SET PurchaseDate = CURRENT_TIMESTAMP WHERE PurchaseDate IS NULL");
+
+        AddColumnIfMissing(connection, "DividendIncome", "DECIMAL DEFAULT 0");
+        connection.Execute("UPDATE Portfolio SET DividendIncome = 0 WHERE DividendIncome IS NULL");
+    }
+
+    /// <summary>
+    /// Kolon yoksa ekler. Eskiden bu iş boş bir catch bloğuyla yapılıyordu; o yüzden
+    /// başarısız bir ALTER sessizce yutuluyor ve uygulama sonraki sorguda çöküyordu.
+    /// </summary>
+    private static void AddColumnIfMissing(SqliteConnection connection, string column, string definition)
+    {
+        var existing = connection.Query<string>("SELECT name FROM pragma_table_info('Portfolio')");
+
+        if (existing.Contains(column, StringComparer.OrdinalIgnoreCase)) return;
+
+        // Kolon adı ve tanımı koddan gelir, kullanıcıdan değil.
+        connection.Execute($"ALTER TABLE Portfolio ADD COLUMN {column} {definition}");
     }
 
     public List<PortfolioItem> GetPortfolio()
