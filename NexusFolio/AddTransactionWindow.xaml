@@ -192,6 +192,18 @@
                         Visibility="Collapsed" Cursor="Hand" Background="Transparent" BorderThickness="0"
                         Foreground="#3B82F6" FontSize="11" Margin="8,0,0,0" Padding="0"/>
             </StackPanel>
+
+            <!-- Manual pricing: for assets no data source carries (TEFAS funds). -->
+            <CheckBox x:Name="ManualPriceCheck" Content="I'll enter the price myself (TEFAS fund, etc.)"
+                      Foreground="#94A3B8" FontSize="12" Margin="0,10,0,0" Cursor="Hand"
+                      Checked="ManualPriceCheck_Changed" Unchecked="ManualPriceCheck_Changed"/>
+
+            <StackPanel x:Name="ManualPricePanel" Visibility="Collapsed" Margin="0,8,0,0">
+                <TextBlock Text="Current Price ($) — you keep this up to date" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="ManualPriceText" Style="{StaticResource FieldBox}"/>
+                <TextBlock Text="This asset is never sent to the price service. You can update the price later from the portfolio table."
+                           Foreground="#64748B" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
         </StackPanel>
 
         <!-- Quantity: accepts fractions (such as 0.0025 BTC) -->

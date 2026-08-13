@@ -240,7 +240,10 @@ public partial class MainWindow : Window
         var symbols = new List<string>();
 
         // Priority 1: the symbols the user's money is in, and the ones they are waiting on.
-        symbols.AddRange(PortfolioItems.Select(p => p.Symbol));
+        // Hand-priced rows are left out on purpose: the data source has no quote for
+        // them, and asking anyway risks matching an unrelated instrument with the
+        // same ticker (TTE is a Turkish fund code and also TotalEnergies).
+        symbols.AddRange(PortfolioItems.Where(p => !p.IsManualPrice).Select(p => p.Symbol));
         symbols.AddRange(Alarms.Where(a => !a.IsTriggered).Select(a => a.Symbol));
         symbols.AddRange(_allMarketAssets.Where(a => a.IsFavorite).Select(a => a.Symbol));
 
@@ -291,6 +294,8 @@ public partial class MainWindow : Window
                 existing.Quantity = dbItem.Quantity;
                 existing.AveragePrice = dbItem.AveragePrice;
                 existing.DividendIncome = dbItem.DividendIncome;
+                existing.IsManualPrice = dbItem.IsManualPrice;
+                existing.ManualPrice = dbItem.ManualPrice;
             }
         }
     }
@@ -331,6 +336,15 @@ public partial class MainWindow : Window
 
         foreach (var item in PortfolioItems)
         {
+            if (item.IsManualPrice)
+            {
+                // No quote exists for these. PreviousClose stays 0 so the 24h column
+                // shows "-" rather than implying a movement nobody measured.
+                item.CurrentPrice = item.ManualPrice;
+                item.PreviousClose = 0m;
+                continue;
+            }
+
             var quote = _marketDataService.GetQuote(item.Symbol);
             if (quote == null || quote.Price <= 0) continue;
 
@@ -698,6 +712,21 @@ public partial class MainWindow : Window
                 await RefreshAsync();
             }
         }
+    }
+
+    /// <summary>
+    /// Updates the price of a hand-priced position. Only these rows expose the button:
+    /// a live row's price is not the user's to set.
+    /// </summary>
+    private async void UpdateManualPrice_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: PortfolioItem item } || !item.IsManualPrice) return;
+
+        var dialog = new UpdatePriceWindow(item) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+
+        _databaseService.UpdateManualPrice(item.Id, dialog.NewPrice);
+        await RefreshAsync();
     }
 
     private async void AddAlarm_Click(object sender, RoutedEventArgs e)

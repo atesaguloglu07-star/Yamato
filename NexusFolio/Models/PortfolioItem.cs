@@ -75,6 +75,37 @@ public class PortfolioItem : INotifyPropertyChanged
     public string DailyChangeColor =>
         PreviousClose <= 0 ? "#64748B" : DailyChangePercentage >= 0 ? "#34D399" : "#F87171";
 
+    /// <summary>
+    /// True when the price is entered by hand instead of fetched.
+    ///
+    /// Turkish mutual funds (TEFAS: AFA, YAY, IPJ...) are not on Yahoo, and TEFAS
+    /// itself blocks automated access. Rather than leave those holdings out of the
+    /// portfolio, the price is supplied by the user. Rows marked this way are never
+    /// sent to the data source — which also means a fund code can never be matched
+    /// against an unrelated stock that happens to share it.
+    /// </summary>
+    public bool IsManualPrice { get; set; }
+
+    private decimal _manualPrice;
+
+    /// <summary>The hand-entered price, in USD. Only meaningful when <see cref="IsManualPrice"/>.</summary>
+    public decimal ManualPrice
+    {
+        get => _manualPrice;
+        set
+        {
+            if (_manualPrice != value)
+            {
+                _manualPrice = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(PriceSourceLabel));
+            }
+        }
+    }
+
+    /// <summary>Marks hand-entered rows in the table so their price is not mistaken for live.</summary>
+    public string PriceSourceLabel => IsManualPrice ? "manual" : string.Empty;
+
     // Dividend income
     public decimal DividendIncome { get; set; } = 0;
     

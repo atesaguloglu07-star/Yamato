@@ -21,7 +21,10 @@ so every position in the portfolio is comparable.
 * 💼 **Your portfolio, starting from zero** — no demo data. You add your own transactions with purchase price, quantity and date.
 * 🔢 **Fractional quantities** — 0.0025 BTC or 1.234567 fund units are entered as easily as 42 shares, with 8 decimal places of precision.
 * 💵 **Enter a quantity or an amount** — type how much you spent and the quantity is worked out from the price.
-* 📊 **Wide market coverage** — 417 assets across crypto, Borsa Istanbul, US stocks, ETFs, commodities, indices and forex.
+* 📊 **Wide market coverage** — 450 assets across crypto, Borsa Istanbul, US stocks, mutual funds, ETFs, commodities, indices and forex.
+* 🏦 **Funds** — US mutual funds (VFIAX, FCNTX, VBTLX…) and Borsa Istanbul ETFs, priced live like anything else.
+* ✏️ **Hand-priced assets** — Turkish TEFAS funds are not carried by any public price feed, so you can enter their price yourself and still get profit/loss. Those rows are never sent to the price service.
+* 🛡️ **Symbol confirmation** — type a ticker by hand and the app tells you what it resolved to before saving. `TTE` is a TEFAS fund code *and* TotalEnergies; without this check you would silently get an oil company's price.
 * ⭐ **Favorites** — star anything you want to watch. Starred assets persist and stay pinned to the top.
 * 🔔 **Price alerts** — get told when an asset reaches the price you set.
 * ⚡ **Stays responsive** — prices refresh every 2 seconds through batched, concurrent API requests. The window never freezes.
@@ -46,7 +49,7 @@ would be and how it gets migrated.
 * **Storage:** SQLite with Dapper
 * **Data source:** Yahoo Finance (bulk spark API and chart API)
 * **Concurrency:** `Task.WhenAll` to fetch dozens of quotes in parallel
-* **Tests:** xUnit — 92 tests
+* **Tests:** xUnit — 117 tests
 
 ## 💻 Running it
 

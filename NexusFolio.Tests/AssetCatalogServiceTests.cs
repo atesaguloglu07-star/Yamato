@@ -194,7 +194,36 @@ public class AssetCatalogServiceTests
         var categories = new AssetCatalogService().Categories.ToList();
 
         Assert.Equal(
-            new[] { "Commodities", "Crypto", "ETF", "Forex", "Indices", "Turkish Stocks", "US Stocks" },
+            new[] { "Commodities", "Crypto", "ETF", "Forex", "Funds", "Indices", "Turkish Stocks", "US Stocks" },
             categories.OrderBy(c => c, System.StringComparer.Ordinal));
+    }
+
+    [Theory]
+    // A sample of the funds added after verifying each one against the live price
+    // service. If a symbol is dropped from the catalog by accident, this fails.
+    [InlineData("VFIAX", "Funds")]     // Vanguard 500 Index
+    [InlineData("FXAIX", "Funds")]     // Fidelity 500 Index
+    [InlineData("FCNTX", "Funds")]     // Fidelity Contrafund
+    [InlineData("VBTLX", "Funds")]     // Vanguard Total Bond Market
+    [InlineData("VTIAX", "Funds")]     // Vanguard Total International
+    [InlineData("GMSTR.IS", "ETF")]    // Borsa Istanbul silver ETF
+    [InlineData("ZPLIB.IS", "ETF")]    // Ziraat BIST liquid banks
+    [InlineData("GLDTR.IS", "ETF")]    // Istanbul gold ETF
+    public void TheShippedCatalogContainsTheAddedFunds(string symbol, string category)
+    {
+        var definition = Assert.Single(
+            new AssetCatalogService().Definitions, d => d.Symbol == symbol);
+
+        Assert.Equal(category, definition.Category);
+        Assert.False(string.IsNullOrWhiteSpace(definition.Name));
+    }
+
+    [Fact]
+    public void TheFundsCategoryIsNotEmpty()
+    {
+        var funds = new AssetCatalogService().Definitions.Where(d => d.Category == "Funds").ToList();
+
+        Assert.True(funds.Count >= 20, $"Expected at least 20 funds, found {funds.Count}");
+        Assert.All(funds, f => Assert.False(string.IsNullOrWhiteSpace(f.Name)));
     }
 }

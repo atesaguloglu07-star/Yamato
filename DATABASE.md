@@ -56,9 +56,14 @@ warning below first.
 
 | Table | Holds |
 |---|---|
-| `Portfolio` | Your positions: symbol, company, quantity, average price, purchase date, dividend income |
+| `Portfolio` | Your positions: symbol, company, quantity, average price, purchase date, dividend income, and whether the price is hand-entered |
 | `Favorites` | Symbols starred on the Markets screen |
 | `Alarms` | Price alerts, with target price and whether they have fired |
+
+`IsManualPrice` and `ManualPrice` cover assets no price feed carries — Turkish
+TEFAS funds are not on Yahoo, and TEFAS blocks automated access. Those rows are
+never sent to the price service, so a fund code can never be matched against an
+unrelated stock that happens to share it.
 
 `Quantity` is decimal, not an integer — 0.0025 BTC and 1.234567 fund units are
 both valid, up to 8 decimal places. New databases declare the column `DECIMAL`;

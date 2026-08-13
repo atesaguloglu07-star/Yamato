@@ -240,7 +240,30 @@
                         <DataGridTextColumn Header="QUANTITY" Binding="{Binding QuantityFormatted}" Width="*"/>
                         <DataGridTextColumn Header="PURCHASE PRICE ($)" Binding="{Binding AveragePriceFormatted}" Width="*"/>
                         <DataGridTextColumn Header="PURCHASE DATE" Binding="{Binding PurchaseDate, StringFormat='{}{0:MMM d, yyyy}'}" Width="*" Foreground="#94A3B8"/>
-                        <DataGridTextColumn Header="CURRENT PRICE ($)" Binding="{Binding CurrentPriceFormatted}" Width="*" Foreground="White" FontWeight="Bold"/>
+                        <!-- Hand-priced rows carry a "manual" tag so their price is not read as live -->
+                        <DataGridTemplateColumn Header="CURRENT PRICE ($)" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CurrentPriceFormatted}" Foreground="White" FontWeight="Bold"/>
+                                        <Border Background="#334155" CornerRadius="3" Padding="4,1" Margin="6,0,0,0"
+                                                VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsManualPrice}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="manual" Foreground="#94A3B8" FontSize="9"/>
+                                        </Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTemplateColumn Header="24H CHANGE" Width="*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
@@ -258,6 +281,28 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+                        <!-- Only shown for hand-priced rows: there is nothing to edit on a live one -->
+                        <DataGridTemplateColumn Width="50">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Content="✏" Background="Transparent" Foreground="#3B82F6" BorderThickness="0"
+                                            FontSize="15" Cursor="Hand" Click="UpdateManualPrice_Click"
+                                            ToolTip="Update the price you maintain">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsManualPrice}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
                         <DataGridTemplateColumn Width="60">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>

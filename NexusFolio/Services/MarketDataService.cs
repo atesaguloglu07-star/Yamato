@@ -26,6 +26,28 @@ public class Quote
 }
 
 /// <summary>
+/// What the data source says a symbol actually is. Used to confirm a hand-typed
+/// symbol before it is saved, so a wrong match cannot pass unnoticed.
+/// </summary>
+public class SymbolInfo
+{
+    public string Symbol { get; init; } = string.Empty;
+    public string Name { get; init; } = string.Empty;
+    public string Currency { get; init; } = string.Empty;
+    public string InstrumentType { get; init; } = string.Empty;
+    public decimal Price { get; init; }
+
+    /// <summary>One-line description for the dialog: "TotalEnergies SE · EUR · EQUITY".</summary>
+    public string Describe()
+    {
+        var parts = new List<string> { Name };
+        if (Currency.Length > 0) parts.Add(Currency);
+        if (InstrumentType.Length > 0) parts.Add(InstrumentType);
+        return string.Join("  ·  ", parts);
+    }
+}
+
+/// <summary>
 /// Service that fetches all market data in one bulk request, converts it to USD and caches it.
 ///
 /// Important: one request per symbol gets rate-limited by Yahoo very quickly (HTTP 429)
@@ -311,6 +333,57 @@ public class MarketDataService
             return false;
         }
     }
+
+    /// <summary>
+    /// Asks Yahoo what a symbol actually is, without storing anything.
+    ///
+    /// This exists because a wrong match is silent and expensive. "TTE" is a
+    /// Turkish mutual fund code, but on Yahoo it resolves to TotalEnergies SE — a
+    /// French oil company. Someone adding their fund by hand would get a real
+    /// price for the wrong instrument and never see an error. The dialog shows
+    /// this result so the mismatch is visible before anything is saved.
+    /// </summary>
+    public async Task<SymbolInfo?> LookupSymbolAsync(string symbol)
+    {
+        if (string.IsNullOrWhiteSpace(symbol)) return null;
+
+        var trimmed = symbol.Trim().ToUpperInvariant();
+        var url = $"https://query1.finance.yahoo.com/v8/finance/chart/{Uri.EscapeDataString(trimmed)}?interval=1d";
+
+        try
+        {
+            using var response = await _httpClient.GetAsync(url);
+            if (!response.IsSuccessStatusCode) return null;
+
+            var json = await response.Content.ReadAsStringAsync();
+            using var document = JsonDocument.Parse(json);
+
+            var result = document.RootElement.GetProperty("chart").GetProperty("result");
+            if (result.GetArrayLength() == 0) return null;
+
+            var meta = result[0].GetProperty("meta");
+
+            return new SymbolInfo
+            {
+                Symbol = trimmed,
+                Name = Text(meta, "longName") ?? Text(meta, "shortName") ?? trimmed,
+                Currency = Text(meta, "currency") ?? string.Empty,
+                InstrumentType = Text(meta, "instrumentType") ?? string.Empty,
+                Price = meta.TryGetProperty("regularMarketPrice", out var p) && p.ValueKind == JsonValueKind.Number
+                    ? p.GetDecimal()
+                    : 0m
+            };
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    private static string? Text(JsonElement element, string property) =>
+        element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
 
     // --- Conversion and cache ---------------------------------------------
 

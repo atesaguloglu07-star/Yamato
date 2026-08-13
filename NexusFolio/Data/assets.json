@@ -2196,6 +2196,60 @@
     "quote": "usd"
   },
   {
+    "symbol": "GMSTR.IS",
+    "name": "Finans Asset Management Silver Exchange Traded Fund",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DJIST.IS",
+    "name": "Dow Jones Istanbul 20 A Type ETF",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZPLIB.IS",
+    "name": "ZIRAAT PORTFOY BIST LIKIT BANKA",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZPBDL.IS",
+    "name": "ZIRAAT PORTFOY BIST BANKA DISI",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZELOT.IS",
+    "name": "ZIRAAT PORTFOY BIST 50-30 HY BY",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IST30.IS",
+    "name": "Finansbank A.S. BIST 30 A Type ETF",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "USDTR.IS",
+    "name": "USA Treasury Bond Dollar B Type Exchange Traded Fund",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GLDTR.IS",
+    "name": "Istanbul Gold Type B Gold ETF",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZGOLD.IS",
+    "name": "Ziraat Portfoy Yonetimi A.S - Exchange Traded Fund (etf)",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
     "symbol": "GC=F",
     "name": "Gold",
     "category": "Commodities",
@@ -2500,5 +2554,149 @@
     "name": "US Dollar Index (DXY)",
     "category": "Forex",
     "quote": "native"
+  },
+  {
+    "symbol": "VFIAX",
+    "name": "Vanguard 500 Index Fund",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FXAIX",
+    "name": "Fidelity 500 Index",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SWPPX",
+    "name": "Schwab S&P 500 Index",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VTSAX",
+    "name": "Vanguard Morn Total Stk Mkt Idx Admiral",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FSKAX",
+    "name": "Fidelity Total Market Index",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VFINX",
+    "name": "Vanguard 500 Index Fund",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VINIX",
+    "name": "Vanguard Institutional Index I",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FCNTX",
+    "name": "Fidelity Contrafund",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AGTHX",
+    "name": "American Funds Growth Fd of Amer A",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FBGRX",
+    "name": "Fidelity Blue Chip Growth Fund",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TRBCX",
+    "name": "T. Rowe Price Blue Chip Growth",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FDGRX",
+    "name": "Fidelity Growth Company Fund",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VBTLX",
+    "name": "Vanguard Total Bond Market Index Fund",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FXNAX",
+    "name": "Fidelity U.S. Bond Index",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VBMFX",
+    "name": "Vanguard Total Bond Market Index Fund",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PTTRX",
+    "name": "PIMCO Total Return Instl",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VTIAX",
+    "name": "Vanguard Total Intl Stock Index Admiral",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FSPSX",
+    "name": "Fidelity International Index",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VTMGX",
+    "name": "Vanguard Developed Markets Index Admiral",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VEMAX",
+    "name": "Vanguard Emerging Markets Stock Index Fund",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VWELX",
+    "name": "Vanguard Wellington Inv",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VGHCX",
+    "name": "Vanguard Health Care Fund",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VGSLX",
+    "name": "Vanguard Real Estate Index Admiral",
+    "category": "Funds",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PRHSX",
+    "name": "T. Rowe Price Health Sciences",
+    "category": "Funds",
+    "quote": "usd"
   }
 ]

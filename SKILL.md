@@ -41,6 +41,10 @@ with three views: Portfolio, Markets and Alerts.
   valid, to 8 decimal places. New databases declare the column `DECIMAL`; older
   `INTEGER` columns still store fractions correctly thanks to SQLite's dynamic
   typing, so the table is never rebuilt.
+* **`IsManualPrice` / `ManualPrice`** cover assets no price feed carries. Turkish
+  TEFAS funds are not on Yahoo and TEFAS blocks automated access, so the user
+  supplies the price. `CollectSymbolsToRefresh` filters these rows out entirely —
+  which also removes any chance of a fund code matching an unrelated ticker.
 * Schema upgrades check `pragma_table_info` first. **Never wrap an ALTER in an
   empty `catch`**: SQLite refuses a non-constant default such as
   `CURRENT_TIMESTAMP` on a column added later, and a silently swallowed failure
@@ -49,7 +53,9 @@ with three views: Portfolio, Markets and Alerts.
 
 ### 3. Tests (`NexusFolio.Tests`)
 
-* Run with `dotnet test NexusFolio.Tests` — 92 tests.
+* Run with `dotnet test NexusFolio.Tests` — 117 tests. The ones in
+  `SymbolLookupTests` reach the network; they stay quiet rather than fail when
+  there is no connection, but assert strictly when the service answers.
 * Every test builds its own database in a temporary folder and never touches the
   user's real portfolio. That is why `DatabaseService` and `AssetCatalogService`
   each have a second constructor taking an explicit path.
@@ -66,6 +72,15 @@ with three views: Portfolio, Markets and Alerts.
   the `spark?symbols=` endpoint instead.
 * Index points and currency pairs are never converted — they are not monetary
   amounts, and dividing them by a rate produces nonsense.
+* **`LookupSymbolAsync` before trusting a hand-typed ticker.** A wrong match is
+  silent: `TTE` is a TEFAS fund code, but Yahoo resolves it to TotalEnergies SE.
+  The dialog shows the resolved name, currency and instrument type so the mismatch
+  is visible before anything is saved.
+* Adding a new asset to `assets.json` means **verifying the symbol against the live
+  endpoint first** — name, currency and instrument type. Never add one from memory.
+  Watch the currency in particular: `CurrencyOf` derives it from the exchange
+  suffix, and `.L` is assumed to be GBp (pence). A `.L` instrument quoted in whole
+  GBP would render at 1/100th of its value.
 
 ### 5. UI and logic (`MainWindow.xaml.cs`)
 

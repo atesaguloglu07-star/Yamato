@@ -35,6 +35,16 @@ public partial class AddTransactionWindow : Window
     /// <summary>Flag that stops the quantity and amount fields from triggering each other.</summary>
     private bool _syncingFields;
 
+    /// <summary>True once a hand-typed symbol has been resolved by the price service.</summary>
+    private bool _customSymbolResolved;
+
+    /// <summary>
+    /// Separate counter for the symbol lookup. It must NOT share _priceRequestId:
+    /// the lookup and the live price fetch start together, and a shared counter made
+    /// each one cancel the other, leaving the confirmation stuck on "Checking...".
+    /// </summary>
+    private int _lookupRequestId;
+
     public PortfolioItem? NewItem { get; private set; }
 
     public AddTransactionWindow(AssetCatalogService catalogService, MarketDataService marketDataService)
@@ -182,8 +192,67 @@ public partial class AddTransactionWindow : Window
         ErrorText.Text = string.Empty;
         PickerPopup.IsOpen = false;
 
-        _ = ShowLivePriceAsync(definition.Symbol);
+        if (isCustom) _ = ConfirmCustomSymbolAsync(definition.Symbol);
+
+        if (!ManualPriceCheck.IsChecked.GetValueOrDefault())
+            _ = ShowLivePriceAsync(definition.Symbol);
     }
+
+    /// <summary>
+    /// Shows what the data source thinks a hand-typed symbol is, before anything is saved.
+    ///
+    /// A wrong match here is silent and expensive: "TTE" is a Turkish fund code, but
+    /// the price service resolves it to TotalEnergies SE, a French oil company. Without
+    /// this the position would be saved with a real price for the wrong instrument and
+    /// no error would ever appear.
+    /// </summary>
+    private async Task ConfirmCustomSymbolAsync(string symbol)
+    {
+        var requestId = ++_lookupRequestId;
+
+        SelectedNameText.Text = "Checking what this symbol is...";
+        SelectedNameText.Foreground = Brush("#64748B");
+        _customSymbolResolved = false;
+
+        var info = await _marketDataService.LookupSymbolAsync(symbol);
+
+        // A different asset was selected while the request was in flight.
+        if (requestId != _lookupRequestId) return;
+
+        if (info == null)
+        {
+            SelectedNameText.Text = "⚠ The price service does not know this symbol. " +
+                                    "Tick \"I'll enter the price myself\" to add it anyway.";
+            SelectedNameText.Foreground = Brush("#FBBF24");
+            return;
+        }
+
+        _customSymbolResolved = true;
+        SelectedNameText.Text = $"⚠ Resolves to: {info.Describe()} — is that what you meant?";
+        SelectedNameText.Foreground = Brush("#FBBF24");
+
+        // Only pre-fill the name when the user has not written one.
+        if (string.IsNullOrWhiteSpace(CompanyNameText.Text)) CompanyNameText.Text = info.Name;
+    }
+
+    /// <summary>Switches between a fetched price and one the user maintains by hand.</summary>
+    private void ManualPriceCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        var manual = ManualPriceCheck.IsChecked.GetValueOrDefault();
+
+        ManualPricePanel.Visibility = manual ? Visibility.Visible : Visibility.Collapsed;
+        LivePriceText.Visibility = manual ? Visibility.Collapsed : Visibility.Visible;
+        UseLivePriceButton.Visibility = Visibility.Collapsed;
+
+        ErrorText.Text = string.Empty;
+
+        // Leaving manual mode with an asset already chosen: fetch its price after all.
+        if (!manual && _selected != null) _ = ShowLivePriceAsync(_selected.Symbol);
+    }
+
+    /// <summary>Was the symbol typed by hand rather than picked from the catalog?</summary>
+    private bool IsCustomSymbol =>
+        _selected != null && string.Equals(_selected.Category, CustomCategory, StringComparison.Ordinal);
 
     /// <summary>Did the name come from the catalog automatically (i.e. is it safe to overwrite)?</summary>
     private bool IsAutoFilledName(string name) =>
@@ -364,6 +433,26 @@ public partial class AddTransactionWindow : Window
             return;
         }
 
+        var isManual = ManualPriceCheck.IsChecked.GetValueOrDefault();
+        var manualPrice = 0m;
+
+        if (isManual)
+        {
+            if (!NumberInput.TryParse(ManualPriceText.Text, out manualPrice) || manualPrice <= 0)
+            {
+                ErrorText.Text = "Enter a current price greater than 0, or untick the manual price option.";
+                return;
+            }
+        }
+        else if (IsCustomSymbol && !_customSymbolResolved)
+        {
+            // Refusing here is the point: an unresolvable symbol would sit in the
+            // portfolio forever showing no price, with nothing explaining why.
+            ErrorText.Text = "The price service does not know this symbol. " +
+                             "Tick \"I'll enter the price myself\" to add it anyway.";
+            return;
+        }
+
         NewItem = new PortfolioItem
         {
             Symbol = _selected.Symbol.ToUpperInvariant().Trim(),
@@ -371,7 +460,9 @@ public partial class AddTransactionWindow : Window
             Quantity = quantity,
             AveragePrice = price,
             PurchaseDate = PurchaseDatePicker.SelectedDate ?? DateTime.Now,
-            DividendIncome = dividend
+            DividendIncome = dividend,
+            IsManualPrice = isManual,
+            ManualPrice = manualPrice
         };
 
         DialogResult = true;

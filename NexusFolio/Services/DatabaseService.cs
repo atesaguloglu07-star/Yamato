@@ -150,6 +150,14 @@ public class DatabaseService
 
         AddColumnIfMissing(connection, "DividendIncome", "DECIMAL DEFAULT 0");
         connection.Execute("UPDATE Portfolio SET DividendIncome = 0 WHERE DividendIncome IS NULL");
+
+        // Hand-entered prices, for assets the data source does not carry (TEFAS funds).
+        // Both defaults are constants, so ALTER TABLE accepts them.
+        AddColumnIfMissing(connection, "IsManualPrice", "INTEGER DEFAULT 0");
+        connection.Execute("UPDATE Portfolio SET IsManualPrice = 0 WHERE IsManualPrice IS NULL");
+
+        AddColumnIfMissing(connection, "ManualPrice", "DECIMAL DEFAULT 0");
+        connection.Execute("UPDATE Portfolio SET ManualPrice = 0 WHERE ManualPrice IS NULL");
     }
 
     /// <summary>
@@ -175,14 +183,29 @@ public class DatabaseService
         return connection.Query<PortfolioItem>(
             "SELECT Id, Symbol, CompanyName, CAST(Quantity AS REAL) AS Quantity, " +
             "CAST(AveragePrice AS REAL) AS AveragePrice, PurchaseDate, " +
-            "CAST(IFNULL(DividendIncome, 0) AS REAL) AS DividendIncome FROM Portfolio").ToList();
+            "CAST(IFNULL(DividendIncome, 0) AS REAL) AS DividendIncome, " +
+            "IFNULL(IsManualPrice, 0) AS IsManualPrice, " +
+            "CAST(IFNULL(ManualPrice, 0) AS REAL) AS ManualPrice FROM Portfolio").ToList();
     }
 
     public void AddPortfolioItem(PortfolioItem item)
     {
         using var connection = new SqliteConnection(_connectionString);
-        var insertSql = "INSERT INTO Portfolio (Symbol, CompanyName, Quantity, AveragePrice, PurchaseDate, DividendIncome) VALUES (@Symbol, @CompanyName, @Quantity, @AveragePrice, @PurchaseDate, @DividendIncome)";
+        var insertSql = "INSERT INTO Portfolio (Symbol, CompanyName, Quantity, AveragePrice, PurchaseDate, DividendIncome, IsManualPrice, ManualPrice) " +
+                        "VALUES (@Symbol, @CompanyName, @Quantity, @AveragePrice, @PurchaseDate, @DividendIncome, @IsManualPrice, @ManualPrice)";
         connection.Execute(insertSql, item);
+    }
+
+    /// <summary>
+    /// Updates the hand-entered price of a position. Used for assets the data source
+    /// cannot price, where keeping the value current is the user's job.
+    /// </summary>
+    public void UpdateManualPrice(int id, decimal price)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Execute(
+            "UPDATE Portfolio SET ManualPrice = @Price, IsManualPrice = 1 WHERE Id = @Id",
+            new { Id = id, Price = price });
     }
 
     public void DeletePortfolioItem(int id)
