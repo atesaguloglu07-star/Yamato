@@ -109,6 +109,116 @@ public class DatabaseServiceTests
     }
 
     [Fact]
+    public void AddPortfolioItem_KusuratliMiktariKorur()
+    {
+        // 0,0025 BTC girilebilmeli: miktar tam sayı değil.
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+
+        service.AddPortfolioItem(new PortfolioItem
+        {
+            Symbol = "BTC-USD",
+            CompanyName = "Bitcoin",
+            Quantity = 0.0025m,
+            AveragePrice = 96000m
+        });
+
+        Assert.Equal(0.0025m, Assert.Single(service.GetPortfolio()).Quantity);
+    }
+
+    [Fact]
+    public void AddPortfolioItem_SekizBasamakHassasiyetiKorunur()
+    {
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+
+        service.AddPortfolioItem(new PortfolioItem
+        {
+            Symbol = "SHIB-USD",
+            CompanyName = "Shiba Inu",
+            Quantity = 0.00000001m,
+            AveragePrice = 0.00001m
+        });
+
+        Assert.Equal(0.00000001m, Assert.Single(service.GetPortfolio()).Quantity);
+    }
+
+    [Fact]
+    public void AddPortfolioItem_FonPayiKusuratiKorunur()
+    {
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+
+        service.AddPortfolioItem(new PortfolioItem
+        {
+            Symbol = "AFA.IS",
+            CompanyName = "Ak Portföy Fonu",
+            Quantity = 1.234567m,
+            AveragePrice = 12.5m
+        });
+
+        Assert.Equal(1.234567m, Assert.Single(service.GetPortfolio()).Quantity);
+    }
+
+    [Fact]
+    public void EskiIntegerKolonuDaKusuratliMiktariSaklar()
+    {
+        // Eski veritabanlarında kolon INTEGER olarak tanımlıydı. SQLite dinamik
+        // tiplidir: tam sayıya birebir çevrilemeyen değer REAL olarak saklanır,
+        // dolayısıyla tabloyu yeniden kurmaya gerek yok. Bu test onu doğrular.
+        using var workspace = new TempWorkspace();
+        var path = Path.Combine(workspace.Root, "eski.db");
+
+        using (var connection = new SqliteConnection($"Data Source={path}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = @"
+                CREATE TABLE Portfolio (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    Symbol TEXT NOT NULL,
+                    CompanyName TEXT,
+                    Quantity INTEGER NOT NULL,
+                    AveragePrice DECIMAL NOT NULL
+                );";
+            command.ExecuteNonQuery();
+        }
+
+        var service = new DatabaseService(path);
+        service.InitializeDatabase();
+        service.AddPortfolioItem(new PortfolioItem
+        {
+            Symbol = "BTC-USD",
+            CompanyName = "Bitcoin",
+            Quantity = 0.0025m,
+            AveragePrice = 96000m
+        });
+
+        Assert.Equal(0.0025m, Assert.Single(service.GetPortfolio()).Quantity);
+    }
+
+    [Fact]
+    public void TotalCost_MiktarCarpiFiyat()
+    {
+        var item = new PortfolioItem { Quantity = 0.0025m, AveragePrice = 96000m };
+        Assert.Equal(240m, item.TotalCost);
+    }
+
+    [Fact]
+    public void ProfitLoss_KusuratliMiktarlaDogruHesaplanir()
+    {
+        var item = new PortfolioItem
+        {
+            Quantity = 0.5m,
+            AveragePrice = 100m,
+            CurrentPrice = 120m
+        };
+
+        Assert.Equal(10m, item.ProfitLoss);          // (120 - 100) * 0,5
+        Assert.Equal(20m, item.ProfitLossPercentage);
+    }
+
+    [Fact]
     public void DeletePortfolioItem_YalnizcaHedefiSiler()
     {
         using var workspace = new TempWorkspace();

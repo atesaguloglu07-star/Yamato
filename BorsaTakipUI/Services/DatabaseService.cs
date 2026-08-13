@@ -113,7 +113,7 @@ public class DatabaseService
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 Symbol TEXT NOT NULL,
                 CompanyName TEXT,
-                Quantity INTEGER NOT NULL,
+                Quantity DECIMAL NOT NULL,
                 AveragePrice DECIMAL NOT NULL,
                 PurchaseDate DATETIME DEFAULT CURRENT_TIMESTAMP
             );
@@ -168,7 +168,12 @@ public class DatabaseService
     public List<PortfolioItem> GetPortfolio()
     {
         using var connection = new SqliteConnection(_connectionString);
-        return connection.Query<PortfolioItem>("SELECT Id, Symbol, CompanyName, Quantity, CAST(AveragePrice AS REAL) AS AveragePrice, PurchaseDate, CAST(IFNULL(DividendIncome, 0) AS REAL) AS DividendIncome FROM Portfolio").ToList();
+        // Miktar ve fiyat CAST ile REAL'e çevrilir: eski kayıtlar INTEGER, yeni
+        // kayıtlar ondalık olarak yazıldığı için okuma tek tipe indirgenir.
+        return connection.Query<PortfolioItem>(
+            "SELECT Id, Symbol, CompanyName, CAST(Quantity AS REAL) AS Quantity, " +
+            "CAST(AveragePrice AS REAL) AS AveragePrice, PurchaseDate, " +
+            "CAST(IFNULL(DividendIncome, 0) AS REAL) AS DividendIncome FROM Portfolio").ToList();
     }
 
     public void AddPortfolioItem(PortfolioItem item)

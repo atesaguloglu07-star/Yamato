@@ -9,7 +9,18 @@ public class PortfolioItem : INotifyPropertyChanged
     public int Id { get; set; }
     public string Symbol { get; set; } = string.Empty;
     public string CompanyName { get; set; } = string.Empty;
-    public int Quantity { get; set; }
+    /// <summary>
+    /// Elde tutulan miktar. Tam sayı DEĞİL: 0,0025 BTC ya da 1,234567 fon payı
+    /// da girilebilmeli. Fiyat değişse de bu sayı sabit kalır, bu yüzden portföyün
+    /// asıl verisi budur — "ne kadarlık aldım" bilgisi bundan hesaplanır.
+    /// </summary>
+    public decimal Quantity { get; set; }
+
+    /// <summary>Tabloda gösterilecek miktar: 3 adet "3", 0,0025 BTC "0,0025" görünür.</summary>
+    public string QuantityFormatted => PriceFormat.Quantity(Quantity);
+
+    /// <summary>Pozisyonun maliyeti — "ne kadarlık aldım" karşılığı.</summary>
+    public decimal TotalCost => AveragePrice * Quantity;
     public decimal AveragePrice { get; set; }
     public DateTime PurchaseDate { get; set; } = DateTime.Now;
     

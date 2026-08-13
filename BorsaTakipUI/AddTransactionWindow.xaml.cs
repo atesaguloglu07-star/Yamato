@@ -32,6 +32,9 @@ public partial class AddTransactionWindow : Window
     /// <summary>Geç gelen fiyat yanıtı, sonradan seçilen başka bir varlığın üzerine yazmasın diye.</summary>
     private int _priceRequestId;
 
+    /// <summary>Miktar ve tutar alanları birbirini tetiklemesin diye kullanılan bayrak.</summary>
+    private bool _syncingFields;
+
     public PortfolioItem? NewItem { get; private set; }
 
     public AddTransactionWindow(AssetCatalogService catalogService, MarketDataService marketDataService)
@@ -220,7 +223,96 @@ public partial class AddTransactionWindow : Window
         if (UseLivePriceButton.Tag is decimal price)
         {
             AveragePriceText.Text = PriceFormat.Money(price);
+
+            // Kullanıcı tutarı önce yazdıysa, fiyat gelince miktar kendiliğinden hesaplansın.
+            if (!string.IsNullOrWhiteSpace(TotalCostText.Text)) RecalculateQuantityFromTotal();
         }
+    }
+
+    // --- Miktar / tutar ---------------------------------------------------
+
+    /// <summary>
+    /// Kullanıcı miktarı elle yazdığında okunan değeri geri gösterir. "0.0025" mi
+    /// yazdı "0,0025" mi diye tereddüt kalmasın: ekranda ne anlaşıldığı yazar.
+    /// </summary>
+    private void QuantityText_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_syncingFields) return;
+
+        // Miktar elle değiştirildiyse tutar alanı artık bu miktarı anlatmıyor.
+        _syncingFields = true;
+        TotalCostText.Text = string.Empty;
+        _syncingFields = false;
+
+        var raw = QuantityText.Text?.Trim() ?? string.Empty;
+
+        if (raw.Length == 0)
+        {
+            QuantityHintText.Text = string.Empty;
+            return;
+        }
+
+        if (!NumberInput.TryParse(raw, out var quantity) || quantity <= 0)
+        {
+            QuantityHintText.Text = "Miktar 0'dan büyük bir sayı olmalı.";
+            return;
+        }
+
+        var price = ResolveUnitPrice();
+
+        QuantityHintText.Text = price > 0
+            ? $"{PriceFormat.Quantity(quantity)} adet · yaklaşık $ {PriceFormat.Money(quantity * price)}"
+            : $"Okunan miktar: {PriceFormat.Quantity(quantity)}";
+    }
+
+    /// <summary>Tutar yazıldığında miktarı fiyata bölerek hesaplar.</summary>
+    private void TotalCostText_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_syncingFields) return;
+        RecalculateQuantityFromTotal();
+    }
+
+    private void RecalculateQuantityFromTotal()
+    {
+        var raw = TotalCostText.Text?.Trim() ?? string.Empty;
+
+        if (raw.Length == 0)
+        {
+            QuantityHintText.Text = string.Empty;
+            return;
+        }
+
+        if (!NumberInput.TryParse(raw, out var total) || total <= 0)
+        {
+            QuantityHintText.Text = "Tutar 0'dan büyük bir sayı olmalı.";
+            return;
+        }
+
+        var price = ResolveUnitPrice();
+
+        if (price <= 0)
+        {
+            QuantityHintText.Text = "Miktarı hesaplamak için önce alış fiyatını girin " +
+                                    "ya da varlığı seçip \"bu fiyatı kullan\"a basın.";
+            return;
+        }
+
+        var quantity = total / price;
+
+        _syncingFields = true;
+        QuantityText.Text = PriceFormat.Quantity(quantity);
+        _syncingFields = false;
+
+        QuantityHintText.Text =
+            $"$ {PriceFormat.Money(total)} ÷ $ {PriceFormat.Money(price)} = {PriceFormat.Quantity(quantity)} adet";
+    }
+
+    /// <summary>Hesaplamada kullanılacak birim fiyat: önce elle yazılan, yoksa güncel fiyat.</summary>
+    private decimal ResolveUnitPrice()
+    {
+        if (NumberInput.TryParse(AveragePriceText.Text, out var typed) && typed > 0) return typed;
+
+        return UseLivePriceButton.Tag is decimal live && live > 0 ? live : 0m;
     }
 
     // --- Kaydetme ---------------------------------------------------------
@@ -245,19 +337,28 @@ public partial class AddTransactionWindow : Window
             return;
         }
 
-        if (!int.TryParse(QuantityText.Text, out var quantity) || quantity <= 0)
+        if (!NumberInput.TryParse(QuantityText.Text, out var quantity) || quantity <= 0)
         {
-            ErrorText.Text = "Miktar 0'dan büyük bir tam sayı olmalıdır.";
+            ErrorText.Text = "Miktar 0'dan büyük bir sayı olmalıdır (küsurat yazabilirsiniz, örn. 0,0025).";
             return;
         }
 
-        if (!decimal.TryParse(AveragePriceText.Text, out var price) || price < 0)
+        // Girilen değeri saklandığı hassasiyete indirger; ekranda görülenle kaydedilen aynı olur.
+        quantity = Math.Round(quantity, PriceFormat.QuantityDecimals, MidpointRounding.AwayFromZero);
+
+        if (quantity <= 0)
+        {
+            ErrorText.Text = $"Miktar en az {PriceFormat.QuantityDecimals} basamak hassasiyetinde olmalıdır.";
+            return;
+        }
+
+        if (!NumberInput.TryParse(AveragePriceText.Text, out var price) || price < 0)
         {
             ErrorText.Text = "Alış fiyatı geçerli bir sayı olmalıdır.";
             return;
         }
 
-        if (!decimal.TryParse(DividendIncomeText.Text, out var dividend) || dividend < 0)
+        if (!NumberInput.TryParse(DividendIncomeText.Text, out var dividend) || dividend < 0)
         {
             ErrorText.Text = "Temettü geçerli bir sayı olmalıdır (yoksa 0 yazın).";
             return;

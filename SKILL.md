@@ -16,11 +16,19 @@ Bu **SKILL.md** dosyası, projeyi geliştiren yazılımcılar ve yapay zekalar i
 * **`MarketItem.cs`:** Yatırım fonları/Piyasalar sekmesindeki genel pazar öğelerini temsil eder. `INotifyPropertyChanged` ile donatılmıştır ve `IsFavorite` boolean değeriyle yıldızlanan ögelerin arayüzde (Sarı Yıldız / Gri Yıldız) canlı tetiklenmesini sağlar.
 
 ### 2. Veritabanı ve ORM (Services/DatabaseService.cs)
-* Veritabanı olarak **SQLite** (`Test.db`) kullanılır.
+* Veritabanı olarak **SQLite** kullanılır. Dosya `%LOCALAPPDATA%\NexusFolio\portfolio.db` altındadır — **proje klasöründe değil.** Portföy kişisel veridir; depoda durursa yanlışlıkla commit edilip herkese açık bir repoya gider. Eski sürümlerden kalan `Test.db` varsa ilk açılışta yeni konuma bir kereliğine kopyalanır.
 * Tablolar:
   * `Portfolio`: Kullanıcının sahip olduğu varlıklar. Uygulama başlatıldığında sistem temiz ve bakiyesi 0 olarak gelir (Mock data kaldırıldı).
   * `Favorites`: Piyasalarda yıldızlanarak takip edilen sembolleri (Örn: BTC-USD) tutar.
+  * `Alarms`: Hedef fiyat alarmları.
+* **Miktar (`Quantity`) ondalıklıdır**, tam sayı değil: 0,0025 BTC ya da 1,234567 fon payı girilebilir (8 basamak hassasiyet). Kolon yeni veritabanlarında `DECIMAL` olarak kurulur; eski `INTEGER` kolonlar SQLite'ın dinamik tiplemesi sayesinde küsuratı zaten saklar, tablo yeniden kurulmaz.
+* Şema güncellemeleri `pragma_table_info` ile kontrol edilerek yapılır. Boş `catch` ile ALTER denemek yasak: SQLite, sonradan eklenen kolona `CURRENT_TIMESTAMP` gibi sabit olmayan varsayılan vermeyi reddeder ve sessizce yutulan hata uygulamayı sonraki sorguda çökertir.
 * **Dapper** kullanılarak yüksek performanslı sorgulama (Query/Execute) yapılır.
+
+### 2b. Testler (BorsaTakipUI.Tests)
+* `dotnet test BorsaTakipUI.Tests` ile çalışır (90 test).
+* Testler geçici klasörde kendi veritabanını kurar; kullanıcının gerçek portföyüne asla dokunmaz. `DatabaseService` ve `AssetCatalogService` bu yüzden yol/dosya alan ikinci bir kurucuya sahiptir.
+* `NumberInput`, kullanıcının yazdığı sayıyı okur: tr-TR kültüründe "0.0025" binlik ayırıcı sayılıp 25 olacağı için hem virgül hem nokta ondalık kabul edilir.
 
 ### 3. API ve Veri Yönetimi (Services/MarketDataService.cs)
 * **Döviz Çevrimi:** Piyasalar evrensel olarak **Dolar (USD)** üzerinden yürütülmektedir. BİST 100 hisseleri (Sonu `.IS` ile bitenler) anlık kur (`TRY=X`) baz alınarak anında Amerikan Dolarına çevrilir. (TRY=X verisi hız için 5 dakikalık cache'de tutulur).

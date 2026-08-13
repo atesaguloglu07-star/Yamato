@@ -1,7 +1,7 @@
 <Window x:Class="BorsaTakipUI.AddTransactionWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Yeni İşlem Ekle" Height="640" Width="440"
+        Title="Yeni İşlem Ekle" Height="760" Width="440"
         WindowStartupLocation="CenterOwner"
         Background="#0F172A"
         FontFamily="Segoe UI"
@@ -179,14 +179,10 @@
             <TextBox x:Name="CompanyNameText" Style="{StaticResource FieldBox}"/>
         </StackPanel>
 
-        <!-- Miktar -->
+        <!-- Alış fiyatı + güncel fiyat kısayolu.
+             Miktarın ÜSTÜNDE durur: tutardan miktar hesaplanabilmesi için fiyatın
+             önce bilinmesi gerekir, kullanıcı da formu yukarıdan aşağı doldurur. -->
         <StackPanel Grid.Row="3" Margin="0,0,0,14">
-            <TextBlock Text="Miktar (Adet)" Style="{StaticResource FieldLabel}"/>
-            <TextBox x:Name="QuantityText" Style="{StaticResource FieldBox}"/>
-        </StackPanel>
-
-        <!-- Alış fiyatı + güncel fiyat kısayolu -->
-        <StackPanel Grid.Row="4" Margin="0,0,0,14">
             <TextBlock Text="Alış Fiyatı ($)" Style="{StaticResource FieldLabel}"/>
             <TextBox x:Name="AveragePriceText" Style="{StaticResource FieldBox}"/>
 
@@ -196,6 +192,19 @@
                         Visibility="Collapsed" Cursor="Hand" Background="Transparent" BorderThickness="0"
                         Foreground="#3B82F6" FontSize="11" Margin="8,0,0,0" Padding="0"/>
             </StackPanel>
+        </StackPanel>
+
+        <!-- Miktar: küsurat kabul eder (0,0025 BTC gibi) -->
+        <StackPanel Grid.Row="4" Margin="0,0,0,14">
+            <TextBlock Text="Miktar (adet / lot / pay) — küsuratlı yazabilirsiniz" Style="{StaticResource FieldLabel}"/>
+            <TextBox x:Name="QuantityText" Style="{StaticResource FieldBox}" TextChanged="QuantityText_TextChanged"/>
+
+            <!-- Kolaylık alanı: tutar yazınca miktar hesaplanır. Kaydedilen veri yine miktardır. -->
+            <TextBlock Text="veya ne kadarlık aldınız? ($)" Style="{StaticResource FieldLabel}" Margin="0,10,0,6"/>
+            <TextBox x:Name="TotalCostText" Style="{StaticResource FieldBox}" TextChanged="TotalCostText_TextChanged"/>
+
+            <TextBlock x:Name="QuantityHintText" Foreground="#64748B" FontSize="11"
+                       Margin="0,6,0,0" TextWrapping="Wrap"/>
         </StackPanel>
 
         <!-- Alım tarihi -->

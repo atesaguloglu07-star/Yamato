@@ -237,7 +237,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="SEMBOL" Binding="{Binding Symbol}" Width="*" FontWeight="Bold"/>
                         <DataGridTextColumn Header="FİRMA" Binding="{Binding CompanyName}" Width="1.5*"/>
-                        <DataGridTextColumn Header="MİKTAR" Binding="{Binding Quantity}" Width="*"/>
+                        <DataGridTextColumn Header="MİKTAR" Binding="{Binding QuantityFormatted}" Width="*"/>
                         <DataGridTextColumn Header="ALIŞ FİYATI ($)" Binding="{Binding AveragePriceFormatted}" Width="*"/>
                         <DataGridTextColumn Header="ALIM TARİHİ" Binding="{Binding PurchaseDate, StringFormat='{}{0:dd.MM.yyyy}'}" Width="*" Foreground="#94A3B8"/>
                         <DataGridTextColumn Header="GÜNCEL FİYAT ($)" Binding="{Binding CurrentPriceFormatted}" Width="*" Foreground="White" FontWeight="Bold"/>
