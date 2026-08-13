@@ -1,9 +1,9 @@
 # ==========================================================
-#  KİŞİSEL VERİ — asla depoya girmemeli
+#  PERSONAL DATA — must never enter the repository
 # ==========================================================
-# Portföy veritabanı artık %LOCALAPPDATA%\NexusFolio\ altında tutulur,
-# proje klasöründe değil. Aşağıdakiler eski kurulumlardan kalan ya da
-# elle oluşturulan kopyalara karşı ikinci bir emniyet katmanıdır.
+# The portfolio database lives under %LOCALAPPDATA%\NexusFolio\, not in the
+# project folder. The rules below are a second layer of protection against
+# copies left over from older installs or created by hand.
 *.db
 *.db-shm
 *.db-wal
@@ -12,17 +12,16 @@
 Test.db
 portfolio.db
 
-# Yedekler ve dışa aktarımlar
+# Backups and exports
 *.bak
 *.backup
 backup/
-yedek/
-*_yedek.*
+*_backup.*
 export/
 *.csv
 
 # ==========================================================
-#  SIRLAR — API anahtarı, parola, sertifika
+#  SECRETS — API keys, passwords, certificates
 # ==========================================================
 .env
 .env.*
@@ -39,7 +38,7 @@ appsettings.*.local.json
 credentials*.json
 
 # ==========================================================
-#  C# / .NET derleme çıktıları
+#  C# / .NET build output
 # ==========================================================
 [Bb]in/
 [Oo]bj/
@@ -55,7 +54,7 @@ publish/
 .idea/
 
 # ==========================================================
-#  Python (yardımcı betikler)
+#  Python (helper scripts)
 # ==========================================================
 __pycache__/
 *.py[cod]
@@ -64,7 +63,7 @@ venv/
 env/
 
 # ==========================================================
-#  İşletim sistemi
+#  Operating system
 # ==========================================================
 .DS_Store
 Thumbs.db

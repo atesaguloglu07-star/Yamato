@@ -1,0 +1,2504 @@
+[
+  {
+    "symbol": "AEFES.IS",
+    "name": "Anadolu Efes",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AGHOL.IS",
+    "name": "AG Anadolu Grubu Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AHGAZ.IS",
+    "name": "Ahlatcı Doğalgaz",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKBNK.IS",
+    "name": "Akbank",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKFGY.IS",
+    "name": "Akfen GYO",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKSA.IS",
+    "name": "Aksa Akrilik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKSEN.IS",
+    "name": "Aksa Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALARK.IS",
+    "name": "Alarko Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALFAS.IS",
+    "name": "Alfa Solar Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ANSGR.IS",
+    "name": "Anadolu Sigorta",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARCLK.IS",
+    "name": "Arçelik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ASELS.IS",
+    "name": "Aselsan",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ASTOR.IS",
+    "name": "Astor Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BERA.IS",
+    "name": "Bera Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BIMAS.IS",
+    "name": "BİM Birleşik Mağazalar",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BRSAN.IS",
+    "name": "Borusan Boru",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BRYAT.IS",
+    "name": "Borusan Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CANTE.IS",
+    "name": "Çan2 Termik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CCOLA.IS",
+    "name": "Coca-Cola İçecek",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CIMSA.IS",
+    "name": "Çimsa",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CWENE.IS",
+    "name": "CW Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DOAS.IS",
+    "name": "Doğuş Otomotiv",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DOHOL.IS",
+    "name": "Doğan Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ECILC.IS",
+    "name": "EİS Eczacıbaşı İlaç",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ECZYT.IS",
+    "name": "Eczacıbaşı Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EGEEN.IS",
+    "name": "Ege Endüstri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EKGYO.IS",
+    "name": "Emlak Konut GYO",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ENJSA.IS",
+    "name": "Enerjisa Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ENKAI.IS",
+    "name": "Enka İnşaat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EREGL.IS",
+    "name": "Ereğli Demir Çelik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EUPWR.IS",
+    "name": "Europower Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FENER.IS",
+    "name": "Fenerbahçe Futbol",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FROTO.IS",
+    "name": "Ford Otosan",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GARAN.IS",
+    "name": "Garanti BBVA",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GESAN.IS",
+    "name": "Girişim Elektrik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GLYHO.IS",
+    "name": "Global Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GUBRF.IS",
+    "name": "Gübre Fabrikaları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GWIND.IS",
+    "name": "Galata Wind Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HALKB.IS",
+    "name": "Halkbank",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HEKTS.IS",
+    "name": "Hektaş",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISCTR.IS",
+    "name": "İş Bankası (C)",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISDMR.IS",
+    "name": "İskenderun Demir Çelik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISGYO.IS",
+    "name": "İş GYO",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISMEN.IS",
+    "name": "İş Yatırım Menkul",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KARSN.IS",
+    "name": "Karsan Otomotiv",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KCHOL.IS",
+    "name": "Koç Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KONTR.IS",
+    "name": "Kontrolmatik Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KONYA.IS",
+    "name": "Konya Çimento",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KORDS.IS",
+    "name": "Kordsa Teknik Tekstil",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KRDMD.IS",
+    "name": "Kardemir (D)",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LOGO.IS",
+    "name": "Logo Yazılım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MAVI.IS",
+    "name": "Mavi Giyim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MGROS.IS",
+    "name": "Migros Ticaret",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MIATK.IS",
+    "name": "Mia Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NTHOL.IS",
+    "name": "Net Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NUHCM.IS",
+    "name": "Nuh Çimento",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ODAS.IS",
+    "name": "Odaş Elektrik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OTKAR.IS",
+    "name": "Otokar",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OYAKC.IS",
+    "name": "Oyak Çimento",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PENTA.IS",
+    "name": "Penta Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PETKM.IS",
+    "name": "Petkim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PGSUS.IS",
+    "name": "Pegasus Hava Yolları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "QUAGR.IS",
+    "name": "QUA Granite",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SAHOL.IS",
+    "name": "Sabancı Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SASA.IS",
+    "name": "Sasa Polyester",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SELEC.IS",
+    "name": "Selçuk Ecza Deposu",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SISE.IS",
+    "name": "Şişecam",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SKBNK.IS",
+    "name": "Şekerbank",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SMRTG.IS",
+    "name": "Smart Güneş Enerjisi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SOKM.IS",
+    "name": "Şok Marketler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TAVHL.IS",
+    "name": "TAV Havalimanları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TCELL.IS",
+    "name": "Turkcell",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "THYAO.IS",
+    "name": "Türk Hava Yolları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TKFEN.IS",
+    "name": "Tekfen Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TMSN.IS",
+    "name": "Tümosan Motor",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TOASO.IS",
+    "name": "Tofaş Oto",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TSKB.IS",
+    "name": "TSKB",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TTKOM.IS",
+    "name": "Türk Telekom",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TTRAK.IS",
+    "name": "Türk Traktör",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TUKAS.IS",
+    "name": "Tukaş",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TUPRS.IS",
+    "name": "Tüpraş",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TURSG.IS",
+    "name": "Türkiye Sigorta",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ULKER.IS",
+    "name": "Ülker Bisküvi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VAKBN.IS",
+    "name": "VakıfBank",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VESBE.IS",
+    "name": "Vestel Beyaz Eşya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VESTL.IS",
+    "name": "Vestel",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YEOTK.IS",
+    "name": "Yeo Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YKBNK.IS",
+    "name": "Yapı Kredi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZOREN.IS",
+    "name": "Zorlu Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AAPL",
+    "name": "Apple",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MSFT",
+    "name": "Microsoft",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GOOGL",
+    "name": "Alphabet (A)",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AMZN",
+    "name": "Amazon",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NVDA",
+    "name": "NVIDIA",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "META",
+    "name": "Meta Platforms",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TSLA",
+    "name": "Tesla",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BRK-B",
+    "name": "Berkshire Hathaway (B)",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AVGO",
+    "name": "Broadcom",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "JPM",
+    "name": "JPMorgan Chase",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "V",
+    "name": "Visa",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MA",
+    "name": "Mastercard",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "UNH",
+    "name": "UnitedHealth",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XOM",
+    "name": "Exxon Mobil",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "JNJ",
+    "name": "Johnson & Johnson",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "WMT",
+    "name": "Walmart",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PG",
+    "name": "Procter & Gamble",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LLY",
+    "name": "Eli Lilly",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HD",
+    "name": "Home Depot",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CVX",
+    "name": "Chevron",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MRK",
+    "name": "Merck",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ABBV",
+    "name": "AbbVie",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KO",
+    "name": "Coca-Cola",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PEP",
+    "name": "PepsiCo",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "COST",
+    "name": "Costco",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ADBE",
+    "name": "Adobe",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CSCO",
+    "name": "Cisco",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CRM",
+    "name": "Salesforce",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ACN",
+    "name": "Accenture",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MCD",
+    "name": "McDonald's",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TMO",
+    "name": "Thermo Fisher",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ABT",
+    "name": "Abbott",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BAC",
+    "name": "Bank of America",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "WFC",
+    "name": "Wells Fargo",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DIS",
+    "name": "Walt Disney",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "INTC",
+    "name": "Intel",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AMD",
+    "name": "AMD",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "QCOM",
+    "name": "Qualcomm",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TXN",
+    "name": "Texas Instruments",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NFLX",
+    "name": "Netflix",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CMCSA",
+    "name": "Comcast",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PFE",
+    "name": "Pfizer",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NKE",
+    "name": "Nike",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ORCL",
+    "name": "Oracle",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IBM",
+    "name": "IBM",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GE",
+    "name": "GE Aerospace",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CAT",
+    "name": "Caterpillar",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BA",
+    "name": "Boeing",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GS",
+    "name": "Goldman Sachs",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MS",
+    "name": "Morgan Stanley",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AXP",
+    "name": "American Express",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RTX",
+    "name": "RTX Corp",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HON",
+    "name": "Honeywell",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LMT",
+    "name": "Lockheed Martin",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "UPS",
+    "name": "UPS",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DE",
+    "name": "Deere & Co",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LOW",
+    "name": "Lowe's",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SBUX",
+    "name": "Starbucks",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MDT",
+    "name": "Medtronic",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BMY",
+    "name": "Bristol-Myers Squibb",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AMGN",
+    "name": "Amgen",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GILD",
+    "name": "Gilead Sciences",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "T",
+    "name": "AT&T",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VZ",
+    "name": "Verizon",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TMUS",
+    "name": "T-Mobile US",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PM",
+    "name": "Philip Morris",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MO",
+    "name": "Altria",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CVS",
+    "name": "CVS Health",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CI",
+    "name": "Cigna",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ELV",
+    "name": "Elevance Health",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SPGI",
+    "name": "S&P Global",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BLK",
+    "name": "BlackRock",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SCHW",
+    "name": "Charles Schwab",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "C",
+    "name": "Citigroup",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PYPL",
+    "name": "PayPal",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SHOP",
+    "name": "Shopify",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "UBER",
+    "name": "Uber",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ABNB",
+    "name": "Airbnb",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SNAP",
+    "name": "Snap",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PINS",
+    "name": "Pinterest",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RBLX",
+    "name": "Roblox",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "COIN",
+    "name": "Coinbase",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PLTR",
+    "name": "Palantir",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SOFI",
+    "name": "SoFi Technologies",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HOOD",
+    "name": "Robinhood",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MSTR",
+    "name": "MicroStrategy",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MU",
+    "name": "Micron",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LRCX",
+    "name": "Lam Research",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AMAT",
+    "name": "Applied Materials",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ADI",
+    "name": "Analog Devices",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KLAC",
+    "name": "KLA Corp",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SNPS",
+    "name": "Synopsys",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CDNS",
+    "name": "Cadence Design",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PANW",
+    "name": "Palo Alto Networks",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CRWD",
+    "name": "CrowdStrike",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZS",
+    "name": "Zscaler",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NET",
+    "name": "Cloudflare",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DDOG",
+    "name": "Datadog",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SNOW",
+    "name": "Snowflake",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MDB",
+    "name": "MongoDB",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TEAM",
+    "name": "Atlassian",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NOW",
+    "name": "ServiceNow",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "INTU",
+    "name": "Intuit",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "WDAY",
+    "name": "Workday",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZM",
+    "name": "Zoom",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TTD",
+    "name": "The Trade Desk",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ROKU",
+    "name": "Roku",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SPOT",
+    "name": "Spotify",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "F",
+    "name": "Ford Motor",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GM",
+    "name": "General Motors",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RIVN",
+    "name": "Rivian",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LCID",
+    "name": "Lucid Group",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NIO",
+    "name": "NIO",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XPEV",
+    "name": "XPeng",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LI",
+    "name": "Li Auto",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BABA",
+    "name": "Alibaba",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "JD",
+    "name": "JD.com",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PDD",
+    "name": "PDD Holdings",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TSM",
+    "name": "TSMC",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ASML",
+    "name": "ASML Holding",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SAP",
+    "name": "SAP SE",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TM",
+    "name": "Toyota Motor",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SONY",
+    "name": "Sony Group",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MRNA",
+    "name": "Moderna",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "REGN",
+    "name": "Regeneron",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VRTX",
+    "name": "Vertex Pharma",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISRG",
+    "name": "Intuitive Surgical",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NEE",
+    "name": "NextEra Energy",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DUK",
+    "name": "Duke Energy",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SO",
+    "name": "Southern Company",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "COP",
+    "name": "ConocoPhillips",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SLB",
+    "name": "SLB",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OXY",
+    "name": "Occidental Petroleum",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FCX",
+    "name": "Freeport-McMoRan",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NEM",
+    "name": "Newmont",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LIN",
+    "name": "Linde",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "APD",
+    "name": "Air Products",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "UNP",
+    "name": "Union Pacific",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FDX",
+    "name": "FedEx",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DAL",
+    "name": "Delta Air Lines",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MAR",
+    "name": "Marriott",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BKNG",
+    "name": "Booking Holdings",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TGT",
+    "name": "Target",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DG",
+    "name": "Dollar General",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EBAY",
+    "name": "eBay",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ETSY",
+    "name": "Etsy",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DASH",
+    "name": "DoorDash",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LYFT",
+    "name": "Lyft",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TWLO",
+    "name": "Twilio",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OKTA",
+    "name": "Okta",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "U",
+    "name": "Unity Software",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AFRM",
+    "name": "Affirm",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARM",
+    "name": "Arm Holdings",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SMCI",
+    "name": "Super Micro",
+    "category": "US Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BTC-USD",
+    "name": "Bitcoin",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ETH-USD",
+    "name": "Ethereum",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "USDT-USD",
+    "name": "Tether",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BNB-USD",
+    "name": "BNB",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SOL-USD",
+    "name": "Solana",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XRP-USD",
+    "name": "XRP",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "USDC-USD",
+    "name": "USD Coin",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ADA-USD",
+    "name": "Cardano",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AVAX-USD",
+    "name": "Avalanche",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DOGE-USD",
+    "name": "Dogecoin",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TRX-USD",
+    "name": "TRON",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DOT-USD",
+    "name": "Polkadot",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LINK-USD",
+    "name": "Chainlink",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MATIC-USD",
+    "name": "Polygon",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "POL-USD",
+    "name": "Polygon (POL)",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SHIB-USD",
+    "name": "Shiba Inu",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LTC-USD",
+    "name": "Litecoin",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BCH-USD",
+    "name": "Bitcoin Cash",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ATOM-USD",
+    "name": "Cosmos",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XLM-USD",
+    "name": "Stellar",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ETC-USD",
+    "name": "Ethereum Classic",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HBAR-USD",
+    "name": "Hedera",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FIL-USD",
+    "name": "Filecoin",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NEAR-USD",
+    "name": "NEAR Protocol",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ICP-USD",
+    "name": "Internet Computer",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VET-USD",
+    "name": "VeChain",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OP-USD",
+    "name": "Optimism",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "INJ-USD",
+    "name": "Injective",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AAVE-USD",
+    "name": "Aave",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MKR-USD",
+    "name": "Maker",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALGO-USD",
+    "name": "Algorand",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RUNE-USD",
+    "name": "THORChain",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SAND-USD",
+    "name": "The Sandbox",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MANA-USD",
+    "name": "Decentraland",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AXS-USD",
+    "name": "Axie Infinity",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FTM-USD",
+    "name": "Fantom",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "THETA-USD",
+    "name": "Theta Network",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EGLD-USD",
+    "name": "MultiversX",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FLOW-USD",
+    "name": "Flow",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XTZ-USD",
+    "name": "Tezos",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CHZ-USD",
+    "name": "Chiliz",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CRV-USD",
+    "name": "Curve DAO",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LDO-USD",
+    "name": "Lido DAO",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SEI-USD",
+    "name": "Sei",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "WIF-USD",
+    "name": "dogwifhat",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BONK-USD",
+    "name": "Bonk",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KAS-USD",
+    "name": "Kaspa",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ONDO-USD",
+    "name": "Ondo",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ENA-USD",
+    "name": "Ethena",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PYTH-USD",
+    "name": "Pyth Network",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "JTO-USD",
+    "name": "Jito",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "STRK-USD",
+    "name": "Starknet",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZK-USD",
+    "name": "zkSync",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BLUR-USD",
+    "name": "Blur",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GMT-USD",
+    "name": "STEPN",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EOS-USD",
+    "name": "EOS",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NEO-USD",
+    "name": "Neo",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IOTA-USD",
+    "name": "IOTA",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZEC-USD",
+    "name": "Zcash",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DASH-USD",
+    "name": "Dash",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "QNT-USD",
+    "name": "Quant",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SNX-USD",
+    "name": "Synthetix",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "COMP-USD",
+    "name": "Compound",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YFI-USD",
+    "name": "yearn.finance",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "1INCH-USD",
+    "name": "1inch",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BAT-USD",
+    "name": "Basic Attention Token",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ENJ-USD",
+    "name": "Enjin Coin",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZIL-USD",
+    "name": "Zilliqa",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ANKR-USD",
+    "name": "Ankr",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CELO-USD",
+    "name": "Celo",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KSM-USD",
+    "name": "Kusama",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "WAVES-USD",
+    "name": "Waves",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DYDX-USD",
+    "name": "dYdX",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GALA-USD",
+    "name": "Gala",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ROSE-USD",
+    "name": "Oasis Network",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TON11419-USD",
+    "name": "Toncoin",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "UNI7083-USD",
+    "name": "Uniswap",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "APT21794-USD",
+    "name": "Aptos",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARB11841-USD",
+    "name": "Arbitrum",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SUI20947-USD",
+    "name": "Sui",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PEPE24478-USD",
+    "name": "Pepe",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TIA22861-USD",
+    "name": "Celestia",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "STX4847-USD",
+    "name": "Stacks",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IMX10603-USD",
+    "name": "Immutable",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RNDR-USD",
+    "name": "Render",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FET-USD",
+    "name": "Artificial Superintelligence",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GRT6719-USD",
+    "name": "The Graph",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "JUP29210-USD",
+    "name": "Jupiter",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FLOKI-USD",
+    "name": "FLOKI",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CFX-USD",
+    "name": "Conflux",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MINA-USD",
+    "name": "Mina",
+    "category": "Crypto",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SPY",
+    "name": "SPDR S&P 500 ETF",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "QQQ",
+    "name": "Invesco QQQ (Nasdaq 100)",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VOO",
+    "name": "Vanguard S&P 500 ETF",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VTI",
+    "name": "Vanguard Total Stock Market",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IVV",
+    "name": "iShares Core S&P 500",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DIA",
+    "name": "SPDR Dow Jones ETF",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IWM",
+    "name": "iShares Russell 2000",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EEM",
+    "name": "iShares MSCI Emerging Markets",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VEA",
+    "name": "Vanguard Developed Markets",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VWO",
+    "name": "Vanguard Emerging Markets",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GLD",
+    "name": "SPDR Gold Shares",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SLV",
+    "name": "iShares Silver Trust",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "USO",
+    "name": "United States Oil Fund",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TLT",
+    "name": "iShares 20+ Yr Treasury",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HYG",
+    "name": "iShares High Yield Bond",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LQD",
+    "name": "iShares Investment Grade Bond",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AGG",
+    "name": "iShares Core US Aggregate Bond",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARKK",
+    "name": "ARK Innovation ETF",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XLK",
+    "name": "Technology Select Sector",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XLF",
+    "name": "Financial Select Sector",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XLE",
+    "name": "Energy Select Sector",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XLV",
+    "name": "Health Care Select Sector",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XLY",
+    "name": "Consumer Discretionary",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XLP",
+    "name": "Consumer Staples Select",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XLI",
+    "name": "Industrial Select Sector",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "XLU",
+    "name": "Utilities Select Sector",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SMH",
+    "name": "VanEck Semiconductor ETF",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SOXX",
+    "name": "iShares Semiconductor ETF",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VNQ",
+    "name": "Vanguard Real Estate",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EFA",
+    "name": "iShares MSCI EAFE",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IBIT",
+    "name": "iShares Bitcoin Trust",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TUR",
+    "name": "iShares MSCI Turkey ETF",
+    "category": "ETF",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GC=F",
+    "name": "Gold",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SI=F",
+    "name": "Silver",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HG=F",
+    "name": "Copper",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PL=F",
+    "name": "Platinum",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PA=F",
+    "name": "Palladium",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CL=F",
+    "name": "Crude Oil (WTI)",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BZ=F",
+    "name": "Crude Oil (Brent)",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NG=F",
+    "name": "Natural Gas",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZC=F",
+    "name": "Corn",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZW=F",
+    "name": "Wheat",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZS=F",
+    "name": "Soybeans",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KC=F",
+    "name": "Coffee",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SB=F",
+    "name": "Sugar",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CT=F",
+    "name": "Cotton",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CC=F",
+    "name": "Cocoa",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HO=F",
+    "name": "Heating Oil",
+    "category": "Commodities",
+    "quote": "usd"
+  },
+  {
+    "symbol": "^GSPC",
+    "name": "S&P 500",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^DJI",
+    "name": "Dow Jones Industrial",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^IXIC",
+    "name": "Nasdaq Composite",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^NDX",
+    "name": "Nasdaq 100",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^RUT",
+    "name": "Russell 2000",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^VIX",
+    "name": "VIX Volatility Index",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "XU100.IS",
+    "name": "BIST 100",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "XU030.IS",
+    "name": "BIST 30",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^GDAXI",
+    "name": "DAX (Germany)",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^FTSE",
+    "name": "FTSE 100 (UK)",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^FCHI",
+    "name": "CAC 40 (France)",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^N225",
+    "name": "Nikkei 225 (Japan)",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^HSI",
+    "name": "Hang Seng (Hong Kong)",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^STOXX50E",
+    "name": "Euro Stoxx 50",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "^TNX",
+    "name": "US 10-Year Treasury Yield",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "TRY=X",
+    "name": "USD/TRY",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "EURTRY=X",
+    "name": "EUR/TRY",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "GBPTRY=X",
+    "name": "GBP/TRY",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "EURUSD=X",
+    "name": "EUR/USD",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "GBPUSD=X",
+    "name": "GBP/USD",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "JPY=X",
+    "name": "USD/JPY",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "CHF=X",
+    "name": "USD/CHF",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "CAD=X",
+    "name": "USD/CAD",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "AUDUSD=X",
+    "name": "AUD/USD",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "NZDUSD=X",
+    "name": "NZD/USD",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "CNY=X",
+    "name": "USD/CNY",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "RUB=X",
+    "name": "USD/RUB",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "INR=X",
+    "name": "USD/INR",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "BRL=X",
+    "name": "USD/BRL",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "MXN=X",
+    "name": "USD/MXN",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "ZAR=X",
+    "name": "USD/ZAR",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "KRW=X",
+    "name": "USD/KRW",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "SEK=X",
+    "name": "USD/SEK",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "NOK=X",
+    "name": "USD/NOK",
+    "category": "Forex",
+    "quote": "native"
+  },
+  {
+    "symbol": "DX-Y.NYB",
+    "name": "US Dollar Index (DXY)",
+    "category": "Forex",
+    "quote": "native"
+  }
+]

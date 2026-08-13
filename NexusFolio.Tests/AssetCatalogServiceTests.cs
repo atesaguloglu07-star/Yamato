@@ -1,0 +1,200 @@
+using System.IO;
+using System.Linq;
+using NexusFolio.Services;
+using Xunit;
+
+namespace NexusFolio.Tests;
+
+/// <summary>
+/// Catalog loading tests. When the catalog is broken the app must not open empty:
+/// it falls back to the short list and warns the user.
+/// </summary>
+public class AssetCatalogServiceTests
+{
+    private static string WriteCatalog(TempWorkspace workspace, string json)
+    {
+        var path = Path.Combine(workspace.Root, "assets.json");
+        File.WriteAllText(path, json);
+        return path;
+    }
+
+    [Fact]
+    public void ValidCatalogIsLoaded()
+    {
+        using var workspace = new TempWorkspace();
+        var path = WriteCatalog(workspace, """
+            [
+              { "symbol": "THYAO.IS", "name": "Türk Hava Yolları", "category": "Turkish Stocks" },
+              { "symbol": "BTC-USD", "name": "Bitcoin", "category": "Crypto" }
+            ]
+            """);
+
+        var service = new AssetCatalogService(path);
+
+        Assert.Null(service.LoadWarning);
+        Assert.Equal(2, service.Definitions.Count);
+        Assert.Equal("Türk Hava Yolları", service.Definitions[0].Name);
+    }
+
+    [Fact]
+    public void SymbolsAreUppercasedAndTrimmed()
+    {
+        using var workspace = new TempWorkspace();
+        var path = WriteCatalog(workspace, """
+            [ { "symbol": "  thyao.is  ", "name": "THY", "category": "Turkish Stocks" } ]
+            """);
+
+        var service = new AssetCatalogService(path);
+
+        Assert.Equal("THYAO.IS", Assert.Single(service.Definitions).Symbol);
+    }
+
+    [Fact]
+    public void DuplicateSymbolsAreCollapsed()
+    {
+        using var workspace = new TempWorkspace();
+        var path = WriteCatalog(workspace, """
+            [
+              { "symbol": "BTC-USD", "name": "Bitcoin", "category": "Crypto" },
+              { "symbol": "btc-usd", "name": "Bitcoin Copy", "category": "Crypto" }
+            ]
+            """);
+
+        var service = new AssetCatalogService(path);
+
+        var definition = Assert.Single(service.Definitions);
+        Assert.Equal("Bitcoin", definition.Name); // the first entry wins
+    }
+
+    [Fact]
+    public void EntriesWithoutASymbolAreDropped()
+    {
+        using var workspace = new TempWorkspace();
+        var path = WriteCatalog(workspace, """
+            [
+              { "symbol": "", "name": "No symbol", "category": "Turkish Stocks" },
+              { "symbol": "AAPL", "name": "Apple", "category": "US Stocks" }
+            ]
+            """);
+
+        var service = new AssetCatalogService(path);
+
+        Assert.Equal("AAPL", Assert.Single(service.Definitions).Symbol);
+    }
+
+    [Fact]
+    public void MissingNameAndCategoryAreFilledIn()
+    {
+        using var workspace = new TempWorkspace();
+        var path = WriteCatalog(workspace, """[ { "symbol": "XU100.IS" } ]""");
+
+        var definition = Assert.Single(new AssetCatalogService(path).Definitions);
+
+        Assert.Equal("XU100.IS", definition.Name);
+        Assert.Equal("Other", definition.Category);
+    }
+
+    [Fact]
+    public void MissingFileFallsBackAndWarns()
+    {
+        var service = new AssetCatalogService(catalogPath: null);
+
+        Assert.NotNull(service.LoadWarning);
+        Assert.NotEmpty(service.Definitions);
+    }
+
+    [Fact]
+    public void BrokenJsonFallsBackAndWarns()
+    {
+        using var workspace = new TempWorkspace();
+        var path = WriteCatalog(workspace, "{ this is not valid json ");
+
+        var service = new AssetCatalogService(path);
+
+        Assert.NotNull(service.LoadWarning);
+        Assert.NotEmpty(service.Definitions);
+    }
+
+    [Fact]
+    public void EmptyCatalogFallsBackAndWarns()
+    {
+        using var workspace = new TempWorkspace();
+        var path = WriteCatalog(workspace, "[]");
+
+        var service = new AssetCatalogService(path);
+
+        Assert.NotNull(service.LoadWarning);
+        Assert.NotEmpty(service.Definitions);
+    }
+
+    [Fact]
+    public void NativeQuote_SeparatesSymbolsThatMustNotBeConverted()
+    {
+        using var workspace = new TempWorkspace();
+        var path = WriteCatalog(workspace, """
+            [
+              { "symbol": "TRY=X", "name": "USD/TRY", "category": "Forex", "quote": "native" },
+              { "symbol": "AAPL", "name": "Apple", "category": "US Stocks" }
+            ]
+            """);
+
+        var service = new AssetCatalogService(path);
+
+        Assert.Equal("TRY=X", Assert.Single(service.NativeQuoteSymbols));
+    }
+
+    [Fact]
+    public void CreateMarketItems_SetsUnitFromQuoteType()
+    {
+        using var workspace = new TempWorkspace();
+        var path = WriteCatalog(workspace, """
+            [
+              { "symbol": "TRY=X", "name": "USD/TRY", "category": "Forex", "quote": "native" },
+              { "symbol": "AAPL", "name": "Apple", "category": "US Stocks" }
+            ]
+            """);
+
+        var items = new AssetCatalogService(path).CreateMarketItems();
+
+        Assert.Equal(string.Empty, items.Single(x => x.Symbol == "TRY=X").Unit);
+        Assert.Equal("$", items.Single(x => x.Symbol == "AAPL").Unit);
+    }
+
+    [Fact]
+    public void Categories_AreDistinctAndSorted()
+    {
+        using var workspace = new TempWorkspace();
+        var path = WriteCatalog(workspace, """
+            [
+              { "symbol": "BTC-USD", "name": "Bitcoin", "category": "Crypto" },
+              { "symbol": "ETH-USD", "name": "Ethereum", "category": "Crypto" },
+              { "symbol": "AAPL", "name": "Apple", "category": "US Stocks" }
+            ]
+            """);
+
+        var categories = new AssetCatalogService(path).Categories.ToList();
+
+        Assert.Equal(new[] { "Crypto", "US Stocks" }, categories);
+    }
+
+    [Fact]
+    public void TheShippedCatalogActuallyLoads()
+    {
+        // This test breaks if Data/assets.json in the repo gets corrupted.
+        var service = new AssetCatalogService();
+
+        Assert.Null(service.LoadWarning);
+        Assert.True(service.Definitions.Count > 100, $"Catalog smaller than expected: {service.Definitions.Count}");
+        Assert.All(service.Definitions, d => Assert.False(string.IsNullOrWhiteSpace(d.Symbol)));
+    }
+
+    [Fact]
+    public void TheShippedCatalogUsesEnglishCategories()
+    {
+        var categories = new AssetCatalogService().Categories.ToList();
+
+        Assert.Equal(
+            new[] { "Commodities", "Crypto", "ETF", "Forex", "Indices", "Turkish Stocks", "US Stocks" },
+            categories.OrderBy(c => c, System.StringComparer.Ordinal));
+    }
+}

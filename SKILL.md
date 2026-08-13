@@ -1,49 +1,90 @@
 <div align="center">
-  <h1>🛠️ NexusFolio Geliştirme Yetenekleri (SKILL)</h1>
-  <h3>Yapay Zeka ve Geliştiriciler İçin Çalışma Rehberi</h3>
+  <h1>🛠️ NexusFolio Development Guide (SKILL)</h1>
+  <h3>Working notes for developers and AI agents</h3>
 </div>
 
 ---
 
-## 🎯 Amacı
+## 🎯 Purpose
 
-Bu **SKILL.md** dosyası, projeyi geliştiren yazılımcılar ve yapay zekalar için mimari güncellemeleri anlatan bir rehber niteliğindedir. Son büyük güncellemeyle proje bir "Portföy & Piyasalar" yan menü (Sidebar) yapısına taşınmıştır.
+This file explains the architecture and the decisions behind it, for anyone —
+human or agent — working on the project. The app is organised around a sidebar
+with three views: Portfolio, Markets and Alerts.
 
-## 🏗️ Mimari ve Tasarım Kararları
+## 🏗️ Architecture and design decisions
 
-### 1. Modeller (Models)
-* **`PortfolioItem.cs`:** Kullanıcının cüzdanına eklediği varlıkları (veritabanındaki Portfolio tablosunu) temsil eder. Kâr/Zarar oranları Dolar (USD) cinsinden bu sınıf içinde hesaplanır.
-* **`MarketItem.cs`:** Yatırım fonları/Piyasalar sekmesindeki genel pazar öğelerini temsil eder. `INotifyPropertyChanged` ile donatılmıştır ve `IsFavorite` boolean değeriyle yıldızlanan ögelerin arayüzde (Sarı Yıldız / Gri Yıldız) canlı tetiklenmesini sağlar.
+### 1. Models
 
-### 2. Veritabanı ve ORM (Services/DatabaseService.cs)
-* Veritabanı olarak **SQLite** kullanılır. Dosya `%LOCALAPPDATA%\NexusFolio\portfolio.db` altındadır — **proje klasöründe değil.** Portföy kişisel veridir; depoda durursa yanlışlıkla commit edilip herkese açık bir repoya gider. Eski sürümlerden kalan `Test.db` varsa ilk açılışta yeni konuma bir kereliğine kopyalanır.
-* Tablolar:
-  * `Portfolio`: Kullanıcının sahip olduğu varlıklar. Uygulama başlatıldığında sistem temiz ve bakiyesi 0 olarak gelir (Mock data kaldırıldı).
-  * `Favorites`: Piyasalarda yıldızlanarak takip edilen sembolleri (Örn: BTC-USD) tutar.
-  * `Alarms`: Hedef fiyat alarmları.
-* **Miktar (`Quantity`) ondalıklıdır**, tam sayı değil: 0,0025 BTC ya da 1,234567 fon payı girilebilir (8 basamak hassasiyet). Kolon yeni veritabanlarında `DECIMAL` olarak kurulur; eski `INTEGER` kolonlar SQLite'ın dinamik tiplemesi sayesinde küsuratı zaten saklar, tablo yeniden kurulmaz.
-* Şema güncellemeleri `pragma_table_info` ile kontrol edilerek yapılır. Boş `catch` ile ALTER denemek yasak: SQLite, sonradan eklenen kolona `CURRENT_TIMESTAMP` gibi sabit olmayan varsayılan vermeyi reddeder ve sessizce yutulan hata uygulamayı sonraki sorguda çökertir.
-* **Dapper** kullanılarak yüksek performanslı sorgulama (Query/Execute) yapılır.
+* **`PortfolioItem.cs`** — an asset in your wallet (the `Portfolio` table). Profit
+  and loss are computed here, in USD.
+* **`MarketItem.cs`** — a row on the Markets screen. Implements
+  `INotifyPropertyChanged`; the `IsFavorite` flag drives the star toggling live in
+  the UI.
+* **`PriceFormat.cs`** — formatting. Pinned to the invariant culture so the app
+  never renders "96.000,00" inside an English interface, and so the values are
+  identical on every machine.
+* **`NumberInput.cs`** — parsing. Accepts both "0.0025" and "0,0025", because
+  people paste values from exchanges and spreadsheets. A plain `decimal.Parse`
+  under a Turkish culture reads "0.0025" as 25 — that is the bug this prevents.
 
-### 2b. Testler (BorsaTakipUI.Tests)
-* `dotnet test BorsaTakipUI.Tests` ile çalışır (90 test).
-* Testler geçici klasörde kendi veritabanını kurar; kullanıcının gerçek portföyüne asla dokunmaz. `DatabaseService` ve `AssetCatalogService` bu yüzden yol/dosya alan ikinci bir kurucuya sahiptir.
-* `NumberInput`, kullanıcının yazdığı sayıyı okur: tr-TR kültüründe "0.0025" binlik ayırıcı sayılıp 25 olacağı için hem virgül hem nokta ondalık kabul edilir.
+### 2. Database and ORM (`Services/DatabaseService.cs`)
 
-### 3. API ve Veri Yönetimi (Services/MarketDataService.cs)
-* **Döviz Çevrimi:** Piyasalar evrensel olarak **Dolar (USD)** üzerinden yürütülmektedir. BİST 100 hisseleri (Sonu `.IS` ile bitenler) anlık kur (`TRY=X`) baz alınarak anında Amerikan Dolarına çevrilir. (TRY=X verisi hız için 5 dakikalık cache'de tutulur).
-* **Paralel Veri Çekme (Bulk API):** Piyasalar (Fiyatlar) sayfasındaki onlarca yatırım aracının fiyatı, arayüzü dondurmamak için Yahoo Finance `spark?symbols=` API'si kullanılarak tek bir seferde toplu (bulk) olarak çekilir.
+* **SQLite**, stored at `%LOCALAPPDATA%\NexusFolio\portfolio.db` — **not in the
+  project folder.** A portfolio is personal data; keeping it out of the repo means
+  it cannot be committed by accident. A legacy `Test.db` is copied once to the new
+  location on first run. Full map in [DATABASE.md](DATABASE.md).
+* Tables:
+  * `Portfolio` — the assets you hold. Starts empty; there is no demo data.
+  * `Favorites` — symbols starred on the Markets screen.
+  * `Alarms` — target price alerts.
+* **`Quantity` is decimal, not an integer**: 0.0025 BTC or 1.234567 fund units are
+  valid, to 8 decimal places. New databases declare the column `DECIMAL`; older
+  `INTEGER` columns still store fractions correctly thanks to SQLite's dynamic
+  typing, so the table is never rebuilt.
+* Schema upgrades check `pragma_table_info` first. **Never wrap an ALTER in an
+  empty `catch`**: SQLite refuses a non-constant default such as
+  `CURRENT_TIMESTAMP` on a column added later, and a silently swallowed failure
+  crashes the app on the next query.
+* **Dapper** for querying (`Query`/`Execute`).
 
-### 4. Arayüz ve İş Mantığı (MainWindow.xaml.cs)
-* Arayüz (UI) iki ana `Grid` (PortfolioView ve PricesView) üzerinden kontrol edilir, menü butonlarına tıklanınca sadece görünümlerin `Visibility` değerleri değiştirilir (SPA - Single Page Application benzeri yapı).
-* API istekleri her **2 saniyede bir** asenkron `DispatcherTimer` ile yenilenir.
-* Asenkron istekler sıralı (foreach) değil, eşzamanlı ve hızlandırılmış olarak `Task.WhenAll()` dizilimiyle (Concurrency) çalıştırılır.
-* Tablodaki `Favorites` verileri LINQ ile `.OrderByDescending(x => x.IsFavorite)` yapılarak her zaman otomatik olarak en üste pinlenir.
+### 3. Tests (`NexusFolio.Tests`)
 
-## 🚀 Terminal Komutları
+* Run with `dotnet test NexusFolio.Tests` — 92 tests.
+* Every test builds its own database in a temporary folder and never touches the
+  user's real portfolio. That is why `DatabaseService` and `AssetCatalogService`
+  each have a second constructor taking an explicit path.
+* `AssetSearch` keeps Turkish character folding on purpose. It is about keyboard
+  input, not interface language: many catalog entries are Turkish companies and
+  people type them unaccented, so "sisecam" has to find "Şişecam".
 
-| İşlem | Komut |
+### 4. Market data (`Services/MarketDataService.cs`)
+
+* **Currency conversion:** everything is shown in **USD**. Borsa Istanbul symbols
+  (ending in `.IS`) are converted with the live `TRY=X` rate, cached for 5 minutes.
+* **Bulk fetching:** one request per symbol gets rate-limited by Yahoo almost
+  immediately (HTTP 429). All symbols are collected and fetched in batches from
+  the `spark?symbols=` endpoint instead.
+* Index points and currency pairs are never converted — they are not monetary
+  amounts, and dividing them by a rate produces nonsense.
+
+### 5. UI and logic (`MainWindow.xaml.cs`)
+
+* Views are `Grid`s toggled by `Visibility` from the sidebar buttons — an SPA-like
+  structure in one window.
+* A `DispatcherTimer` refreshes every **2 seconds**, asynchronously.
+* Requests run concurrently via `Task.WhenAll`, not sequentially.
+* The market list refreshes in rotation, a slice per pass, and only while its tab
+  is open. Fetching hundreds of assets every pass would trip rate limits.
+* Favorites are pinned with `.OrderByDescending(x => x.IsFavorite)`.
+* Allocation chart colors come from `ChartPalette`, which is verified for contrast
+  and color-vision separation. **Slot order is a safety mechanism, not decoration**
+  — reordering slices by value breaks the adjacent-pair guarantee.
+
+## 🚀 Terminal commands
+
+| Task | Command |
 | :--- | :--- |
-| **Projeyi Derleme** | `dotnet build` |
-| **Uygulamayı Çalıştırma** | `dotnet run` |
-| **Git Yedekleme** | `git add .` ve `git commit -m "Mesaj"` |
+| **Build** | `dotnet build` |
+| **Run** | `dotnet run --project NexusFolio` |
+| **Test** | `dotnet test NexusFolio.Tests` |
+| **Inspect the database** | `python inspect_database.py` |

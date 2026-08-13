@@ -1,38 +1,67 @@
 <div align="center">
   <h1>📉 NexusFolio</h1>
-  <h3>Borsa, Kripto ve Emtia Gerçek Zamanlı Takip Sistemi</h3>
-  <p>Modern yan menü (sidebar) destekli, USD tabanlı finansal portföy ve piyasa yönetim arayüzü.</p>
+  <h3>Real-Time Tracking for Stocks, Crypto and Commodities</h3>
+  <p>A USD-based portfolio and market dashboard with a modern sidebar interface.</p>
 </div>
 
 ---
 
-## 🚀 Proje Hakkında
+## 🚀 About
 
-**NexusFolio** (eski adıyla Borsa Real-Time Takip Sistemi), kişisel portföyünüzü ve global piyasaları tek bir ekrandan gerçek zamanlı takip etmenizi sağlayan şık bir masaüstü uygulamasıdır. 
-Uygulamanın mimarisi bütünüyle **Dolar (USD)** bazlı çalışacak şekilde kurgulanmıştır. BİST 100 hisseleri (THYAO, ASELS vb.) anlık Dolar kuruna (`TRY=X`) bölünerek otomatik olarak USD cinsinden gösterilir.
+**NexusFolio** is a desktop app that lets you follow your own portfolio and the
+global markets from a single screen, in real time.
 
-## ✨ Öne Çıkan Özellikler
+Everything is denominated in **US Dollars**. Borsa Istanbul stocks (THYAO, ASELS
+and friends) are divided by the live `TRY=X` rate and shown in USD automatically,
+so every position in the portfolio is comparable.
 
-* 🧭 **Modern Yan Menü (Sidebar):** Portföy ve Canlı Piyasalar arasında akıcı geçiş sağlayan yeni nesil arayüz.
-* 💼 **Sıfır Bakiye Portföy Sistemi:** Uygulama tamamen size ait, sıfırdan başlar. Kendi işlemlerinizi (alım fiyatı/miktar) ekleyip silebilirsiniz.
-* 📊 **Kapsamlı Piyasa Takibi:** Kripto paralar (BTC, ETH, SOL vb.), BİST 100 hisseleri, ABD Hisseleri (Apple, NVIDIA) ve Emtialar (Altın, Gümüş) tek bir "Yatırım Fonları" sayfasında.
-* ⭐ **Favori (Yıldızlama) Sistemi:** Listeden takip etmek istediğiniz varlıkları yıldızlayabilirsiniz. Favoriye alınanlar kalıcı olarak kaydedilir ve her zaman listenin en üstünde yer alır.
-* ⚡ **Yüksek Performans:** 2 saniyede bir çalışan asenkron (paralel) API istekleriyle donma yapmadan kesintisiz güncellenir. Arayüzünüz asla kilitlenmez.
+## ✨ Features
 
-## 🛠 Kullanılan Teknolojiler
+* 🧭 **Sidebar navigation** — move between Portfolio, Markets and Alerts without losing your place.
+* 💼 **Your portfolio, starting from zero** — no demo data. You add your own transactions with purchase price, quantity and date.
+* 🔢 **Fractional quantities** — 0.0025 BTC or 1.234567 fund units are entered as easily as 42 shares, with 8 decimal places of precision.
+* 💵 **Enter a quantity or an amount** — type how much you spent and the quantity is worked out from the price.
+* 📊 **Wide market coverage** — 417 assets across crypto, Borsa Istanbul, US stocks, ETFs, commodities, indices and forex.
+* ⭐ **Favorites** — star anything you want to watch. Starred assets persist and stay pinned to the top.
+* 🔔 **Price alerts** — get told when an asset reaches the price you set.
+* ⚡ **Stays responsive** — prices refresh every 2 seconds through batched, concurrent API requests. The window never freezes.
 
-* **Ön Yüz (UI):** C#, WPF (.NET 9.0)
-* **Veritabanı:** SQLite & Dapper ORM
-* **Veri Kaynağı:** Yahoo Finance API (Bulk Spark API & Chart API)
-* **Asenkron Mimari:** `Task.WhenAll` ile aynı anda onlarca verinin paralel (concurrent) çekilmesi.
+## 🔒 Where your data lives
 
-## 💻 Nasıl Çalıştırılır?
+Your portfolio is **not** stored inside this repository. It lives in your own
+application folder:
 
-1. Terminali açın ve proje dizinine gidin:
-   ```bash
-   cd BorsaTakipUI
-   ```
-2. Uygulamayı derleyip çalıştırmak için:
-   ```bash
-   dotnet run
-   ```
+```
+%LOCALAPPDATA%\NexusFolio\portfolio.db
+```
+
+This is deliberate — holdings are personal data, and keeping them out of the
+project folder means they cannot be committed by accident. See
+[DATABASE.md](DATABASE.md) for the full map, including where an older `Test.db`
+would be and how it gets migrated.
+
+## 🛠 Built with
+
+* **UI:** C#, WPF (.NET 9.0)
+* **Storage:** SQLite with Dapper
+* **Data source:** Yahoo Finance (bulk spark API and chart API)
+* **Concurrency:** `Task.WhenAll` to fetch dozens of quotes in parallel
+* **Tests:** xUnit — 92 tests
+
+## 💻 Running it
+
+```bash
+dotnet run --project NexusFolio
+```
+
+Or double-click `Start.bat`, which builds first and falls back to the last
+working build if the build fails.
+
+## 🧪 Running the tests
+
+```bash
+dotnet test NexusFolio.Tests
+```
+
+Tests create their own database in a temporary folder and never touch your real
+portfolio.
