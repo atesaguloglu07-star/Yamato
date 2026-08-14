@@ -53,7 +53,7 @@ with three views: Portfolio, Markets and Alerts.
 
 ### 3. Tests (`NexusFolio.Tests`)
 
-* Run with `dotnet test NexusFolio.Tests` — 185 tests. The ones in
+* Run with `dotnet test NexusFolio.Tests` — 193 tests. The ones in
   `SymbolLookupTests` reach the network; they stay quiet rather than fail when
   there is no connection, but assert strictly when the service answers.
 * Every test builds its own database in a temporary folder and never touches the
@@ -82,6 +82,16 @@ with three views: Portfolio, Markets and Alerts.
   fraction of an ounce would be correct and unusable — 0.10 g reads as 0.0032151.
   Both `MarketDataService` and `PortfolioHistoryService` have to know about these,
   or the chart reports no history for them.
+* **How the Borsa Istanbul list was built.** Ticker codes were scraped from KAP,
+  Wikipedia and halkarz.com (1,491 candidates), then filtered through the bulk
+  `spark` endpoint — it simply omits symbols it does not know, which makes it a
+  reliable existence check. 672 survived; official names came from the JSON embedded
+  in KAP's company page. Nothing entered the catalog on the strength of a scrape
+  alone. Note `isyatirim` and the Borsa Istanbul JSON endpoints both refuse
+  unauthenticated requests (401/404), and Yahoo's `v7/quote` needs a crumb (401).
+* Turkish lowercasing maps `I` to `ı`, which is correct for Turkish words
+  ("YATIRIM" → "Yatırım") and wrong for foreign ones ("CARRIER" → "Carrıer").
+  Four names needed fixing by hand; check for it when regenerating.
 * Adding a new asset to `assets.json` means **verifying the symbol against the live
   endpoint first** — name, currency and instrument type. Never add one from memory.
   Watch the currency in particular: `CurrencyOf` derives it from the exchange

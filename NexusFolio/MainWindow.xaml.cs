@@ -22,9 +22,10 @@ public partial class MainWindow : Window
     private const int MarketRefreshEveryNTicks = 2;
 
     /// <summary>
-    /// How many symbols to fetch from the market list per pass. The catalog holds hundreds
-    /// of assets, so fetching them all every pass is not viable (batches of 20 → dozens of
-    /// requests → HTTP 429). Instead the list is walked in order and covered over a few passes.
+    /// How many symbols to fetch from the market list per pass. The catalog holds close
+    /// to a thousand assets, so fetching them all every pass is not viable (batches of
+    /// 20 → dozens of requests → HTTP 429). Instead the list is walked in order and
+    /// covered over successive passes; filtering or searching narrows it to one pass.
     /// </summary>
     private const int MarketSymbolsPerTick = 60;
 

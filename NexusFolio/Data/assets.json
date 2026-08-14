@@ -534,6 +534,3198 @@
     "quote": "usd"
   },
   {
+    "symbol": "AAGYO.IS",
+    "name": "Ağaoğlu Avrasya Gayrimenkul Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ACSEL.IS",
+    "name": "Acıselsan Acıpayam Selüloz",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ADEL.IS",
+    "name": "Adel Kalemcilik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ADESE.IS",
+    "name": "Adese Gayrimenkul Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ADGYO.IS",
+    "name": "Adra Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AFYON.IS",
+    "name": "Afyon Çimento",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AGESA.IS",
+    "name": "Agesa Hayat ve Emeklilik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AGROT.IS",
+    "name": "Agrotech Yüksek Teknoloji ve Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AGYO.IS",
+    "name": "Atakule Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AHSGY.IS",
+    "name": "Ahes Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKCNS.IS",
+    "name": "Akçansa Çimento",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKENR.IS",
+    "name": "Akenerji Elektrik Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKFIS.IS",
+    "name": "Akfen İnşaat Turizm",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKFYE.IS",
+    "name": "Akfen Yenilenebilir Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKGRT.IS",
+    "name": "Aksigorta",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKHAN.IS",
+    "name": "Akhan Un Fabrikası ve Tarım Ürünleri Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKMGY.IS",
+    "name": "Akmerkez Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKSGY.IS",
+    "name": "Akiş Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKSUE.IS",
+    "name": "Aksu Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AKYHO.IS",
+    "name": "Akdeniz Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALBRK.IS",
+    "name": "Albaraka Türk Katılım Bankası",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALBTN.IS",
+    "name": "Albayrak Hazır Beton",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALCAR.IS",
+    "name": "Alarko Carrier",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALCTL.IS",
+    "name": "Alcatel Lucent Teletaş Telekomünikasyon",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALGYO.IS",
+    "name": "Alarko Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALKA.IS",
+    "name": "Alkim Kağıt",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALKIM.IS",
+    "name": "Alkim Alkali Kimya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALKLC.IS",
+    "name": "Altınkılıç Gıda ve Süt",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALTNY.IS",
+    "name": "Altınay Savunma Teknolojileri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ALVES.IS",
+    "name": "Alves Kablo",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ANELE.IS",
+    "name": "Anel Elektrik Proje Taahhüt",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ANGEN.IS",
+    "name": "Anatolia Tanı ve Biyoteknoloji Ürünleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ANHYT.IS",
+    "name": "Anadolu Hayat Emeklilik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARASE.IS",
+    "name": "Doğu Aras Enerji Yatırımları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARDYZ.IS",
+    "name": "Ard Grup Bilişim Teknolojileri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARENA.IS",
+    "name": "Arena Bilgisayar",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARFYE.IS",
+    "name": "Arf Bio Yenilenebilir Enerji Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARMGD.IS",
+    "name": "Armada Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARSAN.IS",
+    "name": "Arsan Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARTMS.IS",
+    "name": "Artemis Halı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ARZUM.IS",
+    "name": "Arzum Elektrikli Ev Aletleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ASGYO.IS",
+    "name": "Asce Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ASUZU.IS",
+    "name": "Anadolu Isuzu Otomotiv",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ATAGY.IS",
+    "name": "Ata Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ATAKP.IS",
+    "name": "Atakey Patates Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ATATP.IS",
+    "name": "Atp Yazılım ve Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ATATR.IS",
+    "name": "Ata Turizm İşletmecilik Taşımacılık",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ATEKS.IS",
+    "name": "Akın Tekstil",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ATLAS.IS",
+    "name": "Atlas Menkul Kıymetler Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ATSYH.IS",
+    "name": "Atlantis Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AVGYO.IS",
+    "name": "Avrasya Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AVHOL.IS",
+    "name": "Avrupa Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AVOD.IS",
+    "name": "A.V.O.D. Kurutulmuş Gıda ve Tarım Ürünleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AVPGY.IS",
+    "name": "Avrupakent Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AVTUR.IS",
+    "name": "Avrasya Petrol ve Turistik Tesisler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AYCES.IS",
+    "name": "Altın Yunus Çeşme Turistik Tesisler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AYDEM.IS",
+    "name": "Aydem Yenilenebilir Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AYEN.IS",
+    "name": "Ayen Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AYES.IS",
+    "name": "Ayes Çelik Hasır ve Çit",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AYGAZ.IS",
+    "name": "Aygaz",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "AZTEK.IS",
+    "name": "Aztek Teknoloji Ürünleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BAGFS.IS",
+    "name": "Bagfaş Bandırma Gübre Fabrikaları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BAHKM.IS",
+    "name": "Bahadır Kimya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BAKAB.IS",
+    "name": "Bak Ambalaj",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BALAT.IS",
+    "name": "Balatacılar Balatacılık",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BALSU.IS",
+    "name": "Balsu Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BANVT.IS",
+    "name": "Banvit Bandırma Vitaminli Yem",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BARMA.IS",
+    "name": "Barem Ambalaj",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BASCM.IS",
+    "name": "Baştaş Başkent Çimento",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BASGZ.IS",
+    "name": "Başkent Doğalgaz Dağıtım Gayrimenkul",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BAYRK.IS",
+    "name": "Bayrak Ebt Taban",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BEGYO.IS",
+    "name": "Batı Ege Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BESLR.IS",
+    "name": "Besler Gıda ve Kimya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BESTE.IS",
+    "name": "Best Brands Grup Enerji Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BETAE.IS",
+    "name": "Beta Enerji ve Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BEYAZ.IS",
+    "name": "Beyaz Filo Oto Kiralama",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BFREN.IS",
+    "name": "Bosch Fren Sistemleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BIENY.IS",
+    "name": "Bien Yapı Ürünleri Sanayi Turizm",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BIGCH.IS",
+    "name": "Büyük Şefler Gıda Turizm Tekstil",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BIGEN.IS",
+    "name": "Birleşim Grup Enerji Yatırımları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BIGTK.IS",
+    "name": "Big Medya Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BINBN.IS",
+    "name": "Bin Ulaşım ve Akıllı Şehir Teknolojileri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BINHO.IS",
+    "name": "1000 Yatırımlar Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BIOEN.IS",
+    "name": "Biotrend Çevre ve Enerji Yatırımları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BIZIM.IS",
+    "name": "Bizim Toptan Satış Mağazaları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BJKAS.IS",
+    "name": "Beşiktaş Futbol Yatırımları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BLCYT.IS",
+    "name": "Bilici Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BLUME.IS",
+    "name": "Blume Metal Kimya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BMSCH.IS",
+    "name": "Bms Çelik Hasır",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BMSTL.IS",
+    "name": "Bms Birleşik Metal",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BNTAS.IS",
+    "name": "Bantaş Bandırma Ambalaj",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BOBET.IS",
+    "name": "Boğaziçi Beton",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BORLS.IS",
+    "name": "Borlease Otomotiv",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BORSK.IS",
+    "name": "Bor Şeker",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BOSSA.IS",
+    "name": "Bossa Ticaret ve Sanayi İşletmeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BRISA.IS",
+    "name": "Brisa Bridgestone Sabancı Lastik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BRKO.IS",
+    "name": "Birko Birleşik Koyunlulular Mensucat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BRKSN.IS",
+    "name": "Berkosan Yalıtım ve Tecrit Maddeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BRKVY.IS",
+    "name": "Birikim Varlık Yönetim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BRLSM.IS",
+    "name": "Birleşim Mühendislik Isıtma Soğutma",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BRMEN.IS",
+    "name": "Birlik Mensucat Ticaret ve Sanayi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BSOKE.IS",
+    "name": "Batıçim Çimento",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BTCIM.IS",
+    "name": "Batıçim Batı Anadolu",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BUCIM.IS",
+    "name": "Bursa Çimento Fabrikası",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BULGS.IS",
+    "name": "Bulls Girişim Sermayesi Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BURCE.IS",
+    "name": "Burçelik Bursa Çelik Döküm Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BURVA.IS",
+    "name": "Burçelik Vana",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BVSAN.IS",
+    "name": "Bülbüloğlu Vinç",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "BYDNR.IS",
+    "name": "Baydöner Restoranları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CASA.IS",
+    "name": "Casa Emtia Petrol Kimyevi ve Türevleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CATES.IS",
+    "name": "Çates Elektrik Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CELHA.IS",
+    "name": "Çelik Halat ve Tel Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CEMAS.IS",
+    "name": "Çemaş Döküm",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CEMTS.IS",
+    "name": "Çemtaş Çelik Makina",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CEMZY.IS",
+    "name": "Cem Zeytin",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CEOEM.IS",
+    "name": "Ceo Event Medya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CGCAM.IS",
+    "name": "Çağdaş Cam",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CLEBI.IS",
+    "name": "Çelebi Hava Servisi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CMBTN.IS",
+    "name": "Çimbeton Hazırbeton ve Prefabrik Yapı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CMENT.IS",
+    "name": "Çimentaş İzmir Çimento Fabrikası",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CONSE.IS",
+    "name": "Consus Enerji İşletmeciliği ve Hizmetleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "COSMO.IS",
+    "name": "Cosmos Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CRDFA.IS",
+    "name": "Creditwest Faktoring",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CRFSA.IS",
+    "name": "Carrefoursa Carrefour Sabancı Ticaret",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CUSAN.IS",
+    "name": "Çuhadaroğlu Metal Sanayi ve Pazarlama",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "CVKMD.IS",
+    "name": "Cvk Maden İşletmeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DAGI.IS",
+    "name": "Dagi Giyim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DAPGM.IS",
+    "name": "Dap Gayrimenkul Geliştirme",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DARDL.IS",
+    "name": "Dardanel Önentaş Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DCTTR.IS",
+    "name": "Dct Trading Dış",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DENGE.IS",
+    "name": "Denge Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DERHL.IS",
+    "name": "Derlüks Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DERIM.IS",
+    "name": "Derimod Konfeksiyon Ayakkabı Deri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DESA.IS",
+    "name": "Desa Deri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DESPC.IS",
+    "name": "Despec Bilgisayar Pazarlama",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DEVA.IS",
+    "name": "Deva Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DGATE.IS",
+    "name": "Datagate Bilgisayar Malzemeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DGGYO.IS",
+    "name": "Doğuş Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DGNMO.IS",
+    "name": "Doğanlar Mobilya Grubu İmalat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DIRIT.IS",
+    "name": "Diriteks Diriliş Tekstil",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DITAS.IS",
+    "name": "Ditaş Bdy Yedek Parça İmalat ve Teknik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DMRGD.IS",
+    "name": "Dmr Unlu Mamuller Üretim Gıda Toptan",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DMSAS.IS",
+    "name": "Demisaş Döküm Emaye Mamülleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DNISI.IS",
+    "name": "Dinamik Isı Makina Yalıtım Malzemeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DOCO.IS",
+    "name": "Do \\u0026 Co Aktiengesellschaft",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DOFER.IS",
+    "name": "Dofer Yapı Malzemeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DOFRB.IS",
+    "name": "Dof Robotik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DOGUB.IS",
+    "name": "Doğusan Boru",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DOKTA.IS",
+    "name": "Döktaş Dökümcülük",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DSTKF.IS",
+    "name": "Destek Finans Faktoring",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DUNYH.IS",
+    "name": "Dünya Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DURDO.IS",
+    "name": "Duran Doğan Basım ve Ambalaj",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DURKN.IS",
+    "name": "Durukan Şekerleme",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DYOBY.IS",
+    "name": "Dyo Boya Fabrikaları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "DZGYO.IS",
+    "name": "Deniz Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EBEBK.IS",
+    "name": "Ebebek Mağazacılık",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ECOGR.IS",
+    "name": "Ecogreen Enerji Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EDATA.IS",
+    "name": "E-data Teknoloji Pazarlama",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EDIP.IS",
+    "name": "Edip Gayrimenkul Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EFOR.IS",
+    "name": "Efor Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EGEGY.IS",
+    "name": "Egeyapı Avrupa Gayrimenkul Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EGEPO.IS",
+    "name": "Nasmed Özel Sağlık Hizmetleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EGGUB.IS",
+    "name": "Ege Gübre Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EGPRO.IS",
+    "name": "Ege Profil",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EGSER.IS",
+    "name": "Ege Seramik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EKDMR.IS",
+    "name": "Ekinciler Demir ve Çelik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EKIM.IS",
+    "name": "Ekim Turizm",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EKIZ.IS",
+    "name": "Ekiz Kimya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EKOS.IS",
+    "name": "Ekos Teknoloji ve Elektrik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EKSUN.IS",
+    "name": "Eksun Gıda Tarım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ELITE.IS",
+    "name": "Elite Naturel Organik Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EMKEL.IS",
+    "name": "Emek Elektrik Endüstrisi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EMNIS.IS",
+    "name": "Eminiş Ambalaj",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EMPAE.IS",
+    "name": "Empa Elektronik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ENDAE.IS",
+    "name": "Enda Enerji Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ENERY.IS",
+    "name": "Enerya Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ENPRA.IS",
+    "name": "Enpara Bank",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ENSRI.IS",
+    "name": "Ensari Sınai Yatırımlar",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ENTRA.IS",
+    "name": "Ic Enterra Yenilenebilir Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EPLAS.IS",
+    "name": "Egeplast Ege Plastik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ERBOS.IS",
+    "name": "Erbosan Erciyas Boru",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ERCB.IS",
+    "name": "Erciyas Çelik Boru",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ERSU.IS",
+    "name": "Ersu Meyve ve Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ESCAR.IS",
+    "name": "Escar Filo Kiralama Hizmetleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ESCOM.IS",
+    "name": "Escort Teknoloji Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ESEN.IS",
+    "name": "Esenboğa Elektrik Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ETILR.IS",
+    "name": "Etiler Gıda ve Ticari Yatırımlar",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ETYAT.IS",
+    "name": "Euro Trend Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EUHOL.IS",
+    "name": "Euro Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EUKYO.IS",
+    "name": "Euro Kapital Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EUREN.IS",
+    "name": "Europen Endüstri İnşaat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EUYO.IS",
+    "name": "Euro Menkul Kıymet Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "EYGYO.IS",
+    "name": "Eyg Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FADE.IS",
+    "name": "Fade Gıda Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FLAP.IS",
+    "name": "Flap Kongre Toplantı Hizmetleri Otomotiv",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FMIZP.IS",
+    "name": "Federal Mogul İzmit Piston ve Pim Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FONET.IS",
+    "name": "Fonet Bilgi Teknolojileri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FORMT.IS",
+    "name": "Formet Metal ve Cam",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FORTE.IS",
+    "name": "Forte Bilgi İletişim Teknolojileri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FRIGO.IS",
+    "name": "Frigo-pak Gıda Maddeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FRMPL.IS",
+    "name": "Formül Plastik ve Metal",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "FZLGY.IS",
+    "name": "Fuzul Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GARFA.IS",
+    "name": "Garanti Faktoring",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GATEG.IS",
+    "name": "Gate Group Teknoloji Medya ve Siber",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GEDIK.IS",
+    "name": "Gedik Yatırım Menkul Değerler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GEDZA.IS",
+    "name": "Gediz Ambalaj",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GENIL.IS",
+    "name": "Gen İlaç ve Sağlık Ürünleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GENKM.IS",
+    "name": "Gentaş Kimya Sanayi ve Ticaret Pazarlama",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GENTS.IS",
+    "name": "Gentaş Dekoratif Yüzeyler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GEREL.IS",
+    "name": "Gersan Elektrik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GIPTA.IS",
+    "name": "Gıpta Ofis Kırtasiye ve Promosyon",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GLBMD.IS",
+    "name": "Global Menkul Değerler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GLCVY.IS",
+    "name": "Gelecek Varlık Yönetimi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GLRMK.IS",
+    "name": "Gülermak Ağır Sanayi İnşaat ve Taahhüt",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GLRYH.IS",
+    "name": "Güler Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GMTAS.IS",
+    "name": "Gimat Mağazacılık",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GOKNR.IS",
+    "name": "Göknur Gıda Maddeleri Enerji İmalat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GOLDA.IS",
+    "name": "Golda Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GOLTS.IS",
+    "name": "Göltaş Göller Bölgesi Çimento",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GOODY.IS",
+    "name": "Goodyear Lastikleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GOZDE.IS",
+    "name": "Gözde Girişim Sermayesi Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GRNYO.IS",
+    "name": "Garanti Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GRSEL.IS",
+    "name": "Gür-sel Turizm Taşımacılık ve Servis",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GRTHO.IS",
+    "name": "Grainturk Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GSDDE.IS",
+    "name": "Gsd Denizcilik Gayrimenkul İnşaat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GSDHO.IS",
+    "name": "Gsd Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GSRAY.IS",
+    "name": "Galatasaray Sportif Sınai ve Ticari",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GUNDG.IS",
+    "name": "Gündoğdu Gıda Süt Ürünleri Sanayi ve Dış",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "GZNMI.IS",
+    "name": "Gezinomi Seyahat Turizm",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HATEK.IS",
+    "name": "Hateks Hatay Tekstil İşletmeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HATSN.IS",
+    "name": "Hat-san Gemi İnşaa Bakım Onarım Deniz",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HDFGS.IS",
+    "name": "Hedef Girişim Sermayesi Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HEDEF.IS",
+    "name": "Hedef Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HKTM.IS",
+    "name": "Hidropar Hareket Kontrol Teknolojileri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HLGYO.IS",
+    "name": "Halk Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HOROZ.IS",
+    "name": "Horoz Lojistik Kargo Hizmetleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HRKET.IS",
+    "name": "Hareket Proje Taşımacılığı ve Yük",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HTTBT.IS",
+    "name": "Hitit Bilgisayar Hizmetleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HUBVC.IS",
+    "name": "Hub Girişim Sermayesi Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HUNER.IS",
+    "name": "Hun Yenilenebilir Enerji Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "HURGZ.IS",
+    "name": "Hürriyet Gazetecilik ve Matbaacılık",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ICBCT.IS",
+    "name": "Icbc Turkey Bank",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ICUGS.IS",
+    "name": "Icu Girişim Sermayesi Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IDGYO.IS",
+    "name": "İdealist Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IEYHO.IS",
+    "name": "Işıklar Enerji ve Yapı Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IHAAS.IS",
+    "name": "İhlas Haber Ajansı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IHEVA.IS",
+    "name": "İhlas Ev Aletleri İmalat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IHGZT.IS",
+    "name": "İhlas Gazetecilik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IHLAS.IS",
+    "name": "İhlas Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IHLGM.IS",
+    "name": "İhlas Gayrimenkul Proje Geliştirme",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IHYAY.IS",
+    "name": "İhlas Yayın Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IMASM.IS",
+    "name": "İmaş Makina",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "INDES.IS",
+    "name": "İndeks Bilgisayar Sistemleri Mühendislik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "INFO.IS",
+    "name": "İnfo Yatırım Menkul Değerler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "INGRM.IS",
+    "name": "Ingram Micro Bilişim Sistemleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "INTEK.IS",
+    "name": "İnnosa Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "INTEM.IS",
+    "name": "İntema İnşaat ve Tesisat Malzemeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "INVEO.IS",
+    "name": "Inveo Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "INVES.IS",
+    "name": "Investco Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISATR.IS",
+    "name": "Türkiye İş Bankası (ISATR)",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISBIR.IS",
+    "name": "İşbir Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISBTR.IS",
+    "name": "Türkiye İş Bankası (ISBTR)",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISFIN.IS",
+    "name": "İş Finansal Kiralama",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISGSY.IS",
+    "name": "İş Girişim Sermayesi Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISKPL.IS",
+    "name": "Işık Plastik Sanayi ve Dış Ticaret",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISKUR.IS",
+    "name": "Türkiye İş Bankası (ISKUR)",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISSEN.IS",
+    "name": "İşbir Sentetik Dokuma",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISVEA.IS",
+    "name": "İsvea Seramik ve Banyo Ürünleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ISYAT.IS",
+    "name": "İş Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IZENR.IS",
+    "name": "İzdemir Enerji Elektrik Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IZFAS.IS",
+    "name": "İzmir Fırça",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IZINV.IS",
+    "name": "İz Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "IZMDC.IS",
+    "name": "İzmir Demir Çelik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "JANTS.IS",
+    "name": "Jantsa Jant",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KAPLM.IS",
+    "name": "Kaplamin Ambalaj",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KARCL.IS",
+    "name": "Kardemir Çelik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KAREL.IS",
+    "name": "Karel Elektronik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KARTN.IS",
+    "name": "Kartonsan Karton",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KATMR.IS",
+    "name": "Katmerciler Araç Üstü Ekipman",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KAYSE.IS",
+    "name": "Kayseri Şeker Fabrikası",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KBORU.IS",
+    "name": "Kuzey Boru",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KCAER.IS",
+    "name": "Kocaer Çelik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KENT.IS",
+    "name": "Kent Gıda Maddeleri Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KERVN.IS",
+    "name": "Kervansaray Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KFEIN.IS",
+    "name": "Kafein Yazılım Hizmetleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KGYO.IS",
+    "name": "Koray Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KIMMR.IS",
+    "name": "Ersan Alışveriş Hizmetleri ve Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KLGYO.IS",
+    "name": "Kiler Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KLKIM.IS",
+    "name": "Kalekim Kimyevi Maddeler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KLMSN.IS",
+    "name": "Klimasan Klima",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KLNMA.IS",
+    "name": "Türkiye Kalkınma ve Yatırım Bankası",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KLRHO.IS",
+    "name": "Kiler Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KLSER.IS",
+    "name": "Kaleseramik Çanakkale Kalebodur Seramik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KLSYN.IS",
+    "name": "Koleksiyon Mobilya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KLYPV.IS",
+    "name": "Kalyon Güneş Teknolojileri Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KMPUR.IS",
+    "name": "Kimteks Poliüretan",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KNFRT.IS",
+    "name": "Konfrut Tarım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KOCMT.IS",
+    "name": "Koç Metalurji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KONKA.IS",
+    "name": "Konya Kağıt",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KOPOL.IS",
+    "name": "Koza Polyester",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KOTON.IS",
+    "name": "Koton Mağazacılık Tekstil",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KRDMA.IS",
+    "name": "Kardemir Karabük Demir Çelik (KRDMA)",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KRDMB.IS",
+    "name": "Kardemir Karabük Demir Çelik (KRDMB)",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KRGYO.IS",
+    "name": "Körfez Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KRONT.IS",
+    "name": "Kron Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KRPLS.IS",
+    "name": "Koroplast Temizlik Ambalaj Ürünleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KRSTL.IS",
+    "name": "Kristal Kola ve Meşrubat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KRTEK.IS",
+    "name": "Karsu Tekstil Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KRVGD.IS",
+    "name": "Kervan Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KSTUR.IS",
+    "name": "Kuştur Kuşadası Turizm Endüstrisi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KTLEV.IS",
+    "name": "Katılımevim Tasarruf Finansman",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KTSKR.IS",
+    "name": "Kütahya Şeker Fabrikası",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KUTPO.IS",
+    "name": "Kütahya Porselen",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KUVVA.IS",
+    "name": "Kuvva Gıda Ticaret ve Sanayi Yatırımları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KUYAS.IS",
+    "name": "Kuyaş Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KZBGY.IS",
+    "name": "Kızılbük Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "KZGYO.IS",
+    "name": "Kuzugrup Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LIDER.IS",
+    "name": "Ldr Turizm",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LIDFA.IS",
+    "name": "Lider Faktoring",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LILAK.IS",
+    "name": "Lila Kağıt",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LKMNH.IS",
+    "name": "Lokman Hekim Engürüsağ Sağlık Turizm",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LMKDC.IS",
+    "name": "Limak Doğu Anadolu Çimento",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LRSHO.IS",
+    "name": "Loras Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LUKSK.IS",
+    "name": "Lüks Kadife Ticaret ve Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LXGYO.IS",
+    "name": "Luxera Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LYDHO.IS",
+    "name": "Lydia Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "LYDYE.IS",
+    "name": "Lydia Yeşil Enerji Kaynakları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MAALT.IS",
+    "name": "Marmaris Altınyunus Turistik Tesisler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MACKO.IS",
+    "name": "Mackolik İnternet Hizmetleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MAGEN.IS",
+    "name": "Margün Enerji Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MAKIM.IS",
+    "name": "Makim Makina Teknolojileri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MAKTK.IS",
+    "name": "Makina Takım Endüstrisi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MANAS.IS",
+    "name": "Manas Enerji Yönetimi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MARBL.IS",
+    "name": "Tureks Turunç Madencilik İç ve Dış",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MARKA.IS",
+    "name": "Marka Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MARMR.IS",
+    "name": "Marmara Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MARTI.IS",
+    "name": "Martı Otel İşletmeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MASFN.IS",
+    "name": "Masfen Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MCARD.IS",
+    "name": "Metropal Kurumsal Hizmetler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MEDTR.IS",
+    "name": "Meditera Tıbbi Malzeme",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MEGAP.IS",
+    "name": "Mega Polietilen Köpük",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MEGMT.IS",
+    "name": "Mega Metal",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MEKAG.IS",
+    "name": "Meka Global Makine İmalat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MEPET.IS",
+    "name": "Mepet Metro Petrol ve Tesisleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MERCN.IS",
+    "name": "Mercan Kimya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MERIT.IS",
+    "name": "Merit Turizm Yatırım ve İşletme",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MERKO.IS",
+    "name": "Merko Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "METEN.IS",
+    "name": "Metgün Enerji Yatırımları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "METRO.IS",
+    "name": "Metro Ticari ve Mali Yatırımlar Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MEYSU.IS",
+    "name": "Meysu Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MHRGY.IS",
+    "name": "Mhr Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MMCAS.IS",
+    "name": "Mmc Sanayi ve Ticari Yatırımlar",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MNDRS.IS",
+    "name": "Menderes Tekstil",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MNDTR.IS",
+    "name": "Mondi Turkey Oluklu Mukavva Kağıt",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MOBTL.IS",
+    "name": "Mobiltel İletişim Hizmetleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MOGAN.IS",
+    "name": "Mogan Enerji Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MOPAS.IS",
+    "name": "Mopaş Marketçilik Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MPARK.IS",
+    "name": "Mlp Sağlık Hizmetleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MRGYO.IS",
+    "name": "Martı Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MRSHL.IS",
+    "name": "Marshall Boya ve Vernik Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MSGYO.IS",
+    "name": "Mistral Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MTRKS.IS",
+    "name": "Matriks Finansal Teknolojiler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MTRYO.IS",
+    "name": "Metro Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "MZHLD.IS",
+    "name": "Mazhar Zorlu Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NATEN.IS",
+    "name": "Naturel Yenilenebilir Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NETAS.IS",
+    "name": "Netaş Telekomünikasyon",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NETCD.IS",
+    "name": "Netcad Yazılım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NIBAS.IS",
+    "name": "Niğbaş Niğde Beton",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NTGAZ.IS",
+    "name": "Naturelgaz",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "NUGYO.IS",
+    "name": "Nurol Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OBAMS.IS",
+    "name": "Oba Makarnacılık",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OBASE.IS",
+    "name": "Obase Bilgisayar ve Danışmanlık Hizmetleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ODINE.IS",
+    "name": "Odine Solutions Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OFSYM.IS",
+    "name": "Ofis Yem Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ONCSM.IS",
+    "name": "Oncosem Onkolojik Sistemler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ONRYT.IS",
+    "name": "Onur Yüksek Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ORCAY.IS",
+    "name": "Orçay Ortaköy Çay",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ORGE.IS",
+    "name": "Orge Enerji Elektrik Taahhüt",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ORMA.IS",
+    "name": "Orma Orman Mahsülleri İntegre",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ORZAX.IS",
+    "name": "Orzaks İlaç ve Kimya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OSMEN.IS",
+    "name": "Osmanlı Yatırım Menkul Değerler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OSTIM.IS",
+    "name": "Ostim Endüstriyel Yatırımlar ve İşletme",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OTTO.IS",
+    "name": "Otto Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OYAYO.IS",
+    "name": "Oyak Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OYLUM.IS",
+    "name": "Oylum Sınai Yatırımlar",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OYYAT.IS",
+    "name": "Oyak Yatırım Menkul Değerler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OZATD.IS",
+    "name": "Özata Denizcilik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OZGYO.IS",
+    "name": "Özderici Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OZKGY.IS",
+    "name": "Özak Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OZRDN.IS",
+    "name": "Özerden Ambalaj",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OZSUB.IS",
+    "name": "Özsu Balık Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "OZYSR.IS",
+    "name": "Özyaşar Tel ve Galvanizleme",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PAGYO.IS",
+    "name": "Panora Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PAHOL.IS",
+    "name": "Pasifik Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PAMEL.IS",
+    "name": "Pamel Yenilenebilir Elektrik Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PAPIL.IS",
+    "name": "Papilon Savunma Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PARSN.IS",
+    "name": "Parsan Makina Parçaları Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PASEU.IS",
+    "name": "Pasifik Eurasia Lojistik Dış",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PATEK.IS",
+    "name": "Pasifik Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PCILT.IS",
+    "name": "Pc İletişim ve Medya Hizmetleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PEKGY.IS",
+    "name": "Peker Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PENGD.IS",
+    "name": "Penguen Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PETUN.IS",
+    "name": "Pınar Entegre Et ve Un Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PINSU.IS",
+    "name": "Pınar Su ve İçecek",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PKART.IS",
+    "name": "Plastikkart Akıllı Kart İletişim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PKENT.IS",
+    "name": "Petrokent Turizm",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PLTUR.IS",
+    "name": "Platform Turizm Taşımacılık Gıda İnşaat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PNLSN.IS",
+    "name": "Panelsan Çatı Cephe Sistemleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PNSUT.IS",
+    "name": "Pınar Süt Mamülleri Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "POLHO.IS",
+    "name": "Polisan Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "POLTK.IS",
+    "name": "Politeknik Metal",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PRDGS.IS",
+    "name": "Pardus Girişim Sermayesi Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PRKAB.IS",
+    "name": "Türk Prysmian Kablo ve Sistemleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PRKME.IS",
+    "name": "Park Elektrik Üretim Madencilik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PRZMA.IS",
+    "name": "Prizma Pres Matbaacılık Yayıncılık",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PSDTC.IS",
+    "name": "Pergamon Status Dış",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "PSGYO.IS",
+    "name": "Pasifik Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "QNBFK.IS",
+    "name": "Qnb Finansal Kiralama",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "QNBTR.IS",
+    "name": "Qnb Bank",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "QUICK.IS",
+    "name": "Quick Sigorta",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RALYH.IS",
+    "name": "Ral Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RAYSG.IS",
+    "name": "Ray Sigorta",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "REEDR.IS",
+    "name": "Reeder Teknoloji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RGYAS.IS",
+    "name": "Rönesans Gayrimenkul Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RNPOL.IS",
+    "name": "Rainbow Polikarbonat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RODRG.IS",
+    "name": "Rodrigo Tekstil",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RTALB.IS",
+    "name": "Rta Laboratuvarları Biyolojik Ürünler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RUBNS.IS",
+    "name": "Rubenis Tekstil",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RUZYE.IS",
+    "name": "Ruzy Madencilik ve Enerji Yatırımları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RYGYO.IS",
+    "name": "Reysaş Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "RYSAS.IS",
+    "name": "Reysaş Taşımacılık ve Lojistik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SAFKR.IS",
+    "name": "Safkar Ege Soğutmacılık Klima Soğuk Hava",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SAMAT.IS",
+    "name": "Saray Matbaacılık Kağıtçılık",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SANEL.IS",
+    "name": "San-el Mühendislik Elektrik Taahhüt",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SANFM.IS",
+    "name": "Sanifoam Endüstri ve Tüketim Ürünleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SANKO.IS",
+    "name": "Sanko Pazarlama İthalat İhracat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SARAE.IS",
+    "name": "Şa-ra Enerji İnşaat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SARKY.IS",
+    "name": "Sarkuysan Elektrolitik Bakır",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SAYAS.IS",
+    "name": "Say Yenilenebilir Enerji Ekipmanları",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SDTTR.IS",
+    "name": "Sdt Uzay ve Savunma Teknolojileri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SEGMN.IS",
+    "name": "Seğmen Kardeşler Gıda Üretim ve Ambalaj",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SEGYO.IS",
+    "name": "Şeker Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SEKFK.IS",
+    "name": "Şeker Finansal Kiralama",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SEKUR.IS",
+    "name": "Sekuro Plastik Ambalaj",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SELVA.IS",
+    "name": "Selva Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SERNT.IS",
+    "name": "Seranit Granit Seramik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SEYKM.IS",
+    "name": "Seyitler Kimya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SILVR.IS",
+    "name": "Silverline Endüstri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SKTAS.IS",
+    "name": "Söktaş Tekstil",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SKYLP.IS",
+    "name": "Skyalp Finansal Teknolojiler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SKYMD.IS",
+    "name": "Şeker Yatırım Menkul Değerler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SMART.IS",
+    "name": "Smartiks Yazılım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SMRVA.IS",
+    "name": "Sümer Varlık Yönetim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SNGYO.IS",
+    "name": "Sinpaş Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SNICA.IS",
+    "name": "Sanica Isı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SNPAM.IS",
+    "name": "Sönmez Pamuklu Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SODSN.IS",
+    "name": "Sodaş Sodyum Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SOHOE.IS",
+    "name": "Soho Giyim ve Enerji",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SOKE.IS",
+    "name": "Söke Değirmencilik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SONME.IS",
+    "name": "Sönmez Filament Sentetik İplik ve Elyaf",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SRVGY.IS",
+    "name": "Servet Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SSAAT.IS",
+    "name": "Saat ve Saat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SUMAS.IS",
+    "name": "Sumaş Suni Tahta ve Mobilya Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SUNTK.IS",
+    "name": "Sun Tekstil",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SURGY.IS",
+    "name": "Sur Tatil Evleri Gayrimenkul Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SUWEN.IS",
+    "name": "Suwen Tekstil Sanayi Pazarlama",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "SVGYO.IS",
+    "name": "Savur Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TABGD.IS",
+    "name": "Tab Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TARKM.IS",
+    "name": "Tarkim Bitki Koruma",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TATEN.IS",
+    "name": "Tatlıpınar Enerji Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TATGD.IS",
+    "name": "Tat Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TBORG.IS",
+    "name": "Türk Tuborg Bira ve Malt Sanayii",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TCKRC.IS",
+    "name": "Kıraç Galvaniz Telekominikasyon Metal",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TDGYO.IS",
+    "name": "Trend Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TEHOL.IS",
+    "name": "Tera Yatırım Teknoloji Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TEKTU.IS",
+    "name": "Tek-art İnşaat Ticaret Turizm Sanayi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TERA.IS",
+    "name": "Tera Yatırım Menkul Değerler",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TEZOL.IS",
+    "name": "Europap Tezol Kağıt",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TGSAS.IS",
+    "name": "Tgs Dış",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TKNSA.IS",
+    "name": "Teknosa İç ve Dış",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TLMAN.IS",
+    "name": "Trabzon Liman İşletmeciliği",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TMPOL.IS",
+    "name": "Temapol Polimer Plastik ve İnşaat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TNZTP.IS",
+    "name": "Tapdi Oksijen Özel Sağlık ve Eğitim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TRALT.IS",
+    "name": "Türk Altın İşletmeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TRCAS.IS",
+    "name": "Turcas Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TRENJ.IS",
+    "name": "Tr Doğal Enerji Kaynakları Araştırma",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TRGYO.IS",
+    "name": "Torunlar Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TRHOL.IS",
+    "name": "Tera Finansal Yatırımlar Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TRILC.IS",
+    "name": "Turk İlaç ve Serum",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TRMET.IS",
+    "name": "Tr Anadolu Metal Madencilik İşletmeleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TSGYO.IS",
+    "name": "Tskb Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TSPOR.IS",
+    "name": "Trabzonspor Sportif Yatırım ve Futbol",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TUCLK.IS",
+    "name": "Tuğçelik Alüminyum ve Metal Mamülleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TUREX.IS",
+    "name": "Tureks Turizm Taşımacılık",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TURGG.IS",
+    "name": "Türker Proje Gayrimenkul ve Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "UCAYM.IS",
+    "name": "Üçay Mühendislik Enerji ve İklimlendirme",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "UFUK.IS",
+    "name": "Ufuk Yatırım Yönetim ve Gayrimenkul",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ULAS.IS",
+    "name": "Ulaşlar Turizm Enerji Tarım Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ULUFA.IS",
+    "name": "Ulusal Faktoring",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ULUSE.IS",
+    "name": "Ulusoy Elektrik İmalat Taahhüt",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ULUUN.IS",
+    "name": "Ulusoy Un",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "UMPAS.IS",
+    "name": "Umpaş Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "UNLU.IS",
+    "name": "Ünlü Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "USAK.IS",
+    "name": "Uşak Seramik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VAKFA.IS",
+    "name": "Vakıf Faktoring",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VAKFN.IS",
+    "name": "Vakıf Finansal Kiralama",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VAKKO.IS",
+    "name": "Vakko Tekstil ve Hazır Giyim Sanayi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VANGD.IS",
+    "name": "Vanet Gıda Sanayi İç ve Dış",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VBTYZ.IS",
+    "name": "Vbt Yazılım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VERTU.IS",
+    "name": "Verusaturk Girişim Sermayesi Yatırım",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VERUS.IS",
+    "name": "Verusa Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VKFYO.IS",
+    "name": "Vakıf Menkul Kıymet Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VKGYO.IS",
+    "name": "Vakıf Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VKING.IS",
+    "name": "Viking Kağıt ve Selüloz",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VRGYO.IS",
+    "name": "Vera Konsept Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "VSNMD.IS",
+    "name": "Vişne Madencilik Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YAPRK.IS",
+    "name": "Yaprak Süt ve Besi Çiftlikleri",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YATAS.IS",
+    "name": "Yataş Yatak ve Yorgan",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YAYLA.IS",
+    "name": "Yayla Enerji Üretim Turizm ve İnşaat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YBTAS.IS",
+    "name": "Yibitaş Yozgat İşçi Birliği İnşaat",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YESIL.IS",
+    "name": "Yeşil Yatırım Holding",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YGGYO.IS",
+    "name": "Yeni Gimat Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YIGIT.IS",
+    "name": "Yiğit Akü Malzemeleri Nakliyat Turizm",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YKSLN.IS",
+    "name": "Yükselen Çelik",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YONGA.IS",
+    "name": "Yonga Mobilya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YUNSA.IS",
+    "name": "Yünsa Yünlü",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YYAPI.IS",
+    "name": "Yeşil Yapı Endüstrisi",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "YYLGD.IS",
+    "name": "Yayla Agro Gıda",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZEDUR.IS",
+    "name": "Zedur Enerji Elektrik Üretim",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZERGY.IS",
+    "name": "Zeray Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZGYO.IS",
+    "name": "Z Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "ZRGYO.IS",
+    "name": "Ziraat Gayrimenkul Yatırım Ortaklığı",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
     "symbol": "AAPL",
     "name": "Apple",
     "category": "US Stocks",
@@ -2448,6 +5640,18 @@
   {
     "symbol": "^TNX",
     "name": "US 10-Year Treasury Yield",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "XHARZ.IS",
+    "name": "BIST IPO Index",
+    "category": "Indices",
+    "quote": "native"
+  },
+  {
+    "symbol": "XUTUM.IS",
+    "name": "BIST All Shares",
     "category": "Indices",
     "quote": "native"
   },

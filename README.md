@@ -24,7 +24,8 @@ so every position in the portfolio is comparable.
 * 💸 **Sell, in lira or dollars** — record a full or partial sale and the trade is kept, not deleted: what you sold, when, and what it actually made. Gold sold at a jeweller pays out in lira, so proceeds can be entered that way and are converted at the live rate.
 * ✎ **Edit any transaction** — fix a mistyped quantity or price without deleting the row and losing its purchase date.
 * 📈 **Performance history** — a value-vs-invested chart over 1M / 3M / 1Y, rebuilt from your purchase dates and historical closes, so it is useful from the first day rather than only going forward.
-* 📊 **Wide market coverage** — 452 assets across crypto, Borsa Istanbul, US stocks, mutual funds, ETFs, commodities, indices and forex.
+* 📊 **Wide market coverage** — 986 assets, including most of Borsa Istanbul (621 companies), plus crypto, US stocks, mutual funds, ETFs, commodities, indices and forex.
+* 🆕 **New listings** — companies that IPO on Borsa Istanbul are in the catalog, so a recent listing can be found by name instead of by memorising its ticker. `XHARZ.IS` tracks the BIST IPO index as a whole.
 * ⚖️ **Gram gold and silver** — held by the gram as they are in Turkey, priced automatically from the ounce contracts. A 0.10 g holding reads as `0.1`, not `0.0032151`.
 * 🏦 **Funds** — US mutual funds (VFIAX, FCNTX, VBTLX…) and Borsa Istanbul ETFs, priced live like anything else.
 * ✏️ **Hand-priced assets** — Turkish TEFAS funds are not carried by any public price feed, so you can enter their price yourself and still get profit/loss. Those rows are never sent to the price service.
@@ -53,7 +54,7 @@ would be and how it gets migrated.
 * **Storage:** SQLite with Dapper
 * **Data source:** Yahoo Finance (bulk spark API and chart API)
 * **Concurrency:** `Task.WhenAll` to fetch dozens of quotes in parallel
-* **Tests:** xUnit — 185 tests
+* **Tests:** xUnit — 193 tests
 
 ## 💻 Running it
 

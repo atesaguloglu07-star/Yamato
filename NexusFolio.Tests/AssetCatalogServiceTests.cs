@@ -251,6 +251,58 @@ public class AssetCatalogServiceTests
         Assert.Null(apple.Source);
     }
 
+    [Theory]
+    // Companies that listed on Borsa Istanbul recently. They were missing entirely
+    // until the catalog was widened, so an IPO could not be found by searching —
+    // you had to know its ticker by heart.
+    [InlineData("BINBN.IS")]   // listed 2024-10-11
+    [InlineData("GRTHO.IS")]   // listed 2024-03-21
+    [InlineData("OBAMS.IS")]   // listed 2024-03-01
+    [InlineData("ALVES.IS")]   // listed 2024-02-29
+    public void RecentlyListedCompaniesAreInTheCatalog(string symbol)
+    {
+        var definition = Assert.Single(new AssetCatalogService().Definitions, d => d.Symbol == symbol);
+
+        Assert.Equal("Turkish Stocks", definition.Category);
+        Assert.False(string.IsNullOrWhiteSpace(definition.Name));
+    }
+
+    [Theory]
+    [InlineData("XHARZ.IS")]   // BIST IPO index
+    [InlineData("XUTUM.IS")]   // BIST all shares
+    public void MarketWideIndicesAreNotConvertedToDollars(string symbol)
+    {
+        // Index points are not a monetary amount; dividing them by a rate is nonsense.
+        var definition = Assert.Single(new AssetCatalogService().Definitions, d => d.Symbol == symbol);
+
+        Assert.True(definition.IsNativeQuote);
+        Assert.Equal("Indices", definition.Category);
+    }
+
+    [Fact]
+    public void TheCatalogCoversMostOfBorsaIstanbul()
+    {
+        var turkish = new AssetCatalogService().Definitions
+            .Where(d => d.Category == "Turkish Stocks").ToList();
+
+        Assert.True(turkish.Count > 500, $"Expected most of the market, found {turkish.Count}");
+        Assert.All(turkish, d => Assert.EndsWith(".IS", d.Symbol));
+        Assert.All(turkish, d => Assert.False(string.IsNullOrWhiteSpace(d.Name)));
+    }
+
+    [Fact]
+    public void NoNameWasLeftDanglingByTheCleanup()
+    {
+        // Stripping legal suffixes ("... SANAYİ VE TİCARET A.Ş.") can leave a trailing
+        // conjunction behind, which reads as an unfinished sentence in the table.
+        var names = new AssetCatalogService().Definitions.Select(d => d.Name).ToList();
+
+        Assert.All(names, n => Assert.False(
+            n.EndsWith(" ve", System.StringComparison.OrdinalIgnoreCase) ||
+            n.EndsWith(" ile", System.StringComparison.OrdinalIgnoreCase),
+            $"Name ends with a dangling conjunction: {n}"));
+    }
+
     [Fact]
     public void TheFundsCategoryIsNotEmpty()
     {
