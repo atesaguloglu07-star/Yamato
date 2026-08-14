@@ -12,6 +12,16 @@ namespace NexusFolio.Models;
 public class SaleItem
 {
     public int Id { get; set; }
+
+    /// <summary>
+    /// The portfolio row these units came from, so undoing a sale can return them to
+    /// the exact lot. Matching on price instead is unreliable: Microsoft.Data.Sqlite
+    /// binds decimals as TEXT, so <c>AveragePrice = @BuyPrice</c> compares TEXT to
+    /// REAL and never matches — which silently created a duplicate row instead.
+    /// 0 for sales recorded before this was tracked.
+    /// </summary>
+    public int PortfolioId { get; set; }
+
     public string Symbol { get; set; } = string.Empty;
     public string CompanyName { get; set; } = string.Empty;
 

@@ -169,6 +169,15 @@ public class DatabaseService
 
         AddColumnIfMissing(connection, "ManualPrice", "DECIMAL DEFAULT 0");
         connection.Execute("UPDATE Portfolio SET ManualPrice = 0 WHERE ManualPrice IS NULL");
+
+        // Alert direction. Defaulting to 0 ("above") keeps existing alerts behaving
+        // exactly as they did before the option existed.
+        AddColumnIfMissing(connection, "TriggerBelow", "INTEGER DEFAULT 0", "Alarms");
+        connection.Execute("UPDATE Alarms SET TriggerBelow = 0 WHERE TriggerBelow IS NULL");
+
+        // Which lot a sale came from, so undo can return the units to it.
+        AddColumnIfMissing(connection, "PortfolioId", "INTEGER DEFAULT 0", "Sales");
+        connection.Execute("UPDATE Sales SET PortfolioId = 0 WHERE PortfolioId IS NULL");
     }
 
     /// <summary>
@@ -176,14 +185,15 @@ public class DatabaseService
     /// block, which swallowed a failing ALTER silently and left the app to crash
     /// on the next query.
     /// </summary>
-    private static void AddColumnIfMissing(SqliteConnection connection, string column, string definition)
+    private static void AddColumnIfMissing(SqliteConnection connection, string column, string definition,
+                                           string table = "Portfolio")
     {
-        var existing = connection.Query<string>("SELECT name FROM pragma_table_info('Portfolio')");
+        var existing = connection.Query<string>($"SELECT name FROM pragma_table_info('{table}')");
 
         if (existing.Contains(column, StringComparer.OrdinalIgnoreCase)) return;
 
-        // The column name and definition come from code, not from user input.
-        connection.Execute($"ALTER TABLE Portfolio ADD COLUMN {column} {definition}");
+        // Table, column and definition come from code, not from user input.
+        connection.Execute($"ALTER TABLE {table} ADD COLUMN {column} {definition}");
     }
 
     public List<PortfolioItem> GetPortfolio()
@@ -241,7 +251,8 @@ public class DatabaseService
     {
         using var connection = new SqliteConnection(_connectionString);
         return connection.Query<SaleItem>(
-            "SELECT Id, Symbol, CompanyName, CAST(Quantity AS REAL) AS Quantity, " +
+            "SELECT Id, IFNULL(PortfolioId, 0) AS PortfolioId, Symbol, CompanyName, " +
+            "CAST(Quantity AS REAL) AS Quantity, " +
             "CAST(BuyPrice AS REAL) AS BuyPrice, CAST(SellPrice AS REAL) AS SellPrice, " +
             "PurchaseDate, SaleDate FROM Sales ORDER BY SaleDate DESC, Id DESC").ToList();
     }
@@ -274,10 +285,11 @@ public class DatabaseService
         if (position == null || quantity > position.Quantity) return false;
 
         connection.Execute(
-            "INSERT INTO Sales (Symbol, CompanyName, Quantity, BuyPrice, SellPrice, PurchaseDate, SaleDate) " +
-            "VALUES (@Symbol, @CompanyName, @Quantity, @BuyPrice, @SellPrice, @PurchaseDate, @SaleDate)",
+            "INSERT INTO Sales (PortfolioId, Symbol, CompanyName, Quantity, BuyPrice, SellPrice, PurchaseDate, SaleDate) " +
+            "VALUES (@PortfolioId, @Symbol, @CompanyName, @Quantity, @BuyPrice, @SellPrice, @PurchaseDate, @SaleDate)",
             new
             {
+                PortfolioId = portfolioId,
                 position.Symbol,
                 position.CompanyName,
                 Quantity = quantity,
@@ -304,10 +316,59 @@ public class DatabaseService
         return true;
     }
 
-    public void DeleteSale(int id)
+    /// <summary>
+    /// Reverses a sale: removes the record and puts the units back in the portfolio.
+    ///
+    /// Deleting the row alone would be worse than useless — the units would stay
+    /// gone and the portfolio would silently understate what is held. Someone who
+    /// mistypes a sale wants it as though it never happened, so both halves are
+    /// undone together.
+    ///
+    /// The units rejoin their original position when it still exists; when the sale
+    /// closed the position entirely, the row is recreated from the sale record.
+    /// </summary>
+    /// <returns>False when the sale no longer exists.</returns>
+    public bool UndoSale(int saleId)
     {
         using var connection = new SqliteConnection(_connectionString);
-        connection.Execute("DELETE FROM Sales WHERE Id = @Id", new { Id = id });
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        var sale = connection.QuerySingleOrDefault<SaleItem>(
+            "SELECT Id, IFNULL(PortfolioId, 0) AS PortfolioId, Symbol, CompanyName, " +
+            "CAST(Quantity AS REAL) AS Quantity, " +
+            "CAST(BuyPrice AS REAL) AS BuyPrice, CAST(SellPrice AS REAL) AS SellPrice, " +
+            "PurchaseDate, SaleDate FROM Sales WHERE Id = @Id",
+            new { Id = saleId }, transaction);
+
+        if (sale == null) return false;
+
+        // The lot is found by id, and the symbol is checked in case that id has since
+        // been reused by a different position.
+        var existingId = connection.QuerySingleOrDefault<int?>(
+            "SELECT Id FROM Portfolio WHERE Id = @PortfolioId AND Symbol = @Symbol",
+            new { sale.PortfolioId, sale.Symbol }, transaction);
+
+        if (existingId.HasValue)
+        {
+            connection.Execute(
+                "UPDATE Portfolio SET Quantity = Quantity + @Quantity WHERE Id = @Id",
+                new { Id = existingId.Value, sale.Quantity }, transaction);
+        }
+        else
+        {
+            connection.Execute(
+                "INSERT INTO Portfolio (Symbol, CompanyName, Quantity, AveragePrice, PurchaseDate, " +
+                "DividendIncome, IsManualPrice, ManualPrice) " +
+                "VALUES (@Symbol, @CompanyName, @Quantity, @BuyPrice, @PurchaseDate, 0, 0, 0)",
+                new { sale.Symbol, sale.CompanyName, sale.Quantity, sale.BuyPrice, sale.PurchaseDate },
+                transaction);
+        }
+
+        connection.Execute("DELETE FROM Sales WHERE Id = @Id", new { Id = saleId }, transaction);
+
+        transaction.Commit();
+        return true;
     }
 
     public void DeletePortfolioItem(int id)
@@ -337,13 +398,17 @@ public class DatabaseService
     public List<AlarmItem> GetAlarms()
     {
         using var connection = new SqliteConnection(_connectionString);
-        return connection.Query<AlarmItem>("SELECT Id, Symbol, CAST(TargetPrice AS REAL) AS TargetPrice, IsTriggered FROM Alarms").ToList();
+        return connection.Query<AlarmItem>(
+            "SELECT Id, Symbol, CAST(TargetPrice AS REAL) AS TargetPrice, IsTriggered, " +
+            "IFNULL(TriggerBelow, 0) AS TriggerBelow FROM Alarms").ToList();
     }
 
     public void AddAlarm(AlarmItem alarm)
     {
         using var connection = new SqliteConnection(_connectionString);
-        connection.Execute("INSERT INTO Alarms (Symbol, TargetPrice, IsTriggered) VALUES (@Symbol, @TargetPrice, 0)", alarm);
+        connection.Execute(
+            "INSERT INTO Alarms (Symbol, TargetPrice, IsTriggered, TriggerBelow) " +
+            "VALUES (@Symbol, @TargetPrice, 0, @TriggerBelow)", alarm);
     }
 
     public void MarkAlarmTriggered(int id)

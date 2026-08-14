@@ -157,7 +157,7 @@ public class PortfolioSeriesBuilderTests
         };
         var timeline = new[] { D(2026, 1, 5), D(2026, 1, 6) };
 
-        var points = PortfolioSeriesBuilder.Build(positions, series, timeline);
+        var points = PortfolioSeriesBuilder.Build(positions, Array.Empty<SaleItem>(), series, timeline);
 
         Assert.Equal(200m, points[0].Value);
         Assert.Equal(240m, points[1].Value);
@@ -174,7 +174,7 @@ public class PortfolioSeriesBuilderTests
             ["AAPL"] = Series("AAPL", "USD", (1, 5, 100m), (1, 6, 100m))
         };
 
-        var points = PortfolioSeriesBuilder.Build(positions, series, new[] { D(2026, 1, 5), D(2026, 1, 6) });
+        var points = PortfolioSeriesBuilder.Build(positions, Array.Empty<SaleItem>(), series, new[] { D(2026, 1, 5), D(2026, 1, 6) });
 
         var only = Assert.Single(points);
         Assert.Equal(D(2026, 1, 6), only.Date);
@@ -195,7 +195,7 @@ public class PortfolioSeriesBuilderTests
             ["BTC-USD"] = Series("BTC-USD", "USD", (1, 5, 50000m))
         };
 
-        var point = Assert.Single(PortfolioSeriesBuilder.Build(positions, series, new[] { D(2026, 1, 5) }));
+        var point = Assert.Single(PortfolioSeriesBuilder.Build(positions, Array.Empty<SaleItem>(), series, new[] { D(2026, 1, 5) }));
 
         Assert.Equal(25300m, point.Value);   // 2*150 + 0.5*50000
         Assert.Equal(20200m, point.Cost);    // 2*100 + 0.5*40000
@@ -212,6 +212,7 @@ public class PortfolioSeriesBuilderTests
 
         var points = PortfolioSeriesBuilder.Build(
             new[] { position },
+            Array.Empty<SaleItem>(),
             new Dictionary<string, SymbolSeries>(),
             new[] { D(2026, 1, 5), D(2026, 1, 6) });
 
@@ -229,7 +230,7 @@ public class PortfolioSeriesBuilderTests
             ["AAPL"] = Series("AAPL", "USD", (1, 5, 150m))
         };
 
-        var points = PortfolioSeriesBuilder.Build(positions, series, new[] { D(2026, 1, 5), D(2026, 1, 6) });
+        var points = PortfolioSeriesBuilder.Build(positions, Array.Empty<SaleItem>(), series, new[] { D(2026, 1, 5), D(2026, 1, 6) });
 
         Assert.Equal(2, points.Count);
         Assert.Equal(150m, points[1].Value); // weekend keeps Friday's price
@@ -246,7 +247,7 @@ public class PortfolioSeriesBuilderTests
         };
 
         var point = Assert.Single(
-            PortfolioSeriesBuilder.Build(positions, series, new[] { D(2026, 1, 5), D(2026, 1, 6) }));
+            PortfolioSeriesBuilder.Build(positions, Array.Empty<SaleItem>(), series, new[] { D(2026, 1, 5), D(2026, 1, 6) }));
 
         Assert.Equal(D(2026, 1, 6), point.Date);
     }
@@ -264,7 +265,7 @@ public class PortfolioSeriesBuilderTests
             ["AAPL"] = Series("AAPL", "USD", (1, 5, 150m))
         };
 
-        var point = Assert.Single(PortfolioSeriesBuilder.Build(positions, series, new[] { D(2026, 1, 5) }));
+        var point = Assert.Single(PortfolioSeriesBuilder.Build(positions, Array.Empty<SaleItem>(), series, new[] { D(2026, 1, 5) }));
 
         // Value counts only what could be priced; cost still reflects what was paid.
         Assert.Equal(150m, point.Value);
@@ -276,8 +277,114 @@ public class PortfolioSeriesBuilderTests
     {
         Assert.Empty(PortfolioSeriesBuilder.Build(
             Array.Empty<PortfolioItem>(),
+            Array.Empty<SaleItem>(),
             new Dictionary<string, SymbolSeries>(),
             new[] { D(2026, 1, 5) }));
+    }
+
+    // --- Sold positions in history -----------------------------------------
+    //
+    // These cover a real defect: the chart was built from open positions only, so
+    // selling an asset held for six months redrew those six months as if it had
+    // never been owned. History has to reflect what was actually held.
+
+    private static SaleItem Sale(string symbol, decimal quantity, decimal buy, decimal sell,
+                                 DateOnly bought, DateOnly sold) => new()
+    {
+        Symbol = symbol,
+        CompanyName = symbol,
+        Quantity = quantity,
+        BuyPrice = buy,
+        SellPrice = sell,
+        PurchaseDate = bought.ToDateTime(TimeOnly.MinValue),
+        SaleDate = sold.ToDateTime(TimeOnly.MinValue)
+    };
+
+    [Fact]
+    public void Build_StillPricesAnAssetOnTheDaysItWasHeld()
+    {
+        // Bought on the 1st, sold on the 6th. The 5th must show it at market value.
+        var sales = new[] { Sale("AAPL", 2m, 100m, 130m, D(2026, 1, 1), D(2026, 1, 6)) };
+        var series = new Dictionary<string, SymbolSeries>
+        {
+            ["AAPL"] = Series("AAPL", "USD", (1, 5, 150m), (1, 6, 130m))
+        };
+
+        var points = PortfolioSeriesBuilder.Build(
+            Array.Empty<PortfolioItem>(), sales, series, new[] { D(2026, 1, 5), D(2026, 1, 6) });
+
+        Assert.Equal(300m, points[0].Value);  // still held: 2 * 150
+        Assert.All(points, p => Assert.Equal(200m, p.Cost));
+    }
+
+    [Fact]
+    public void Build_CountsProceedsAsCashAfterTheSale()
+    {
+        // Selling is not a loss. Once sold, the money is in hand and stops moving
+        // with the market — otherwise the line would crater on the day of a sale.
+        var sales = new[] { Sale("AAPL", 2m, 100m, 130m, D(2026, 1, 1), D(2026, 1, 6)) };
+        var series = new Dictionary<string, SymbolSeries>
+        {
+            ["AAPL"] = Series("AAPL", "USD", (1, 5, 150m), (1, 6, 130m), (1, 7, 50m))
+        };
+
+        var points = PortfolioSeriesBuilder.Build(
+            Array.Empty<PortfolioItem>(), sales, series,
+            new[] { D(2026, 1, 6), D(2026, 1, 7) });
+
+        Assert.Equal(260m, points[0].Value);  // proceeds: 2 * 130
+        Assert.Equal(260m, points[1].Value);  // the crash afterwards is not ours
+    }
+
+    [Fact]
+    public void Build_IgnoresASoldLotBeforeItWasBought()
+    {
+        var sales = new[] { Sale("AAPL", 2m, 100m, 130m, D(2026, 1, 5), D(2026, 1, 8)) };
+        var series = new Dictionary<string, SymbolSeries>
+        {
+            ["AAPL"] = Series("AAPL", "USD", (1, 4, 150m), (1, 5, 150m))
+        };
+
+        var points = PortfolioSeriesBuilder.Build(
+            Array.Empty<PortfolioItem>(), sales, series, new[] { D(2026, 1, 4), D(2026, 1, 5) });
+
+        var only = Assert.Single(points);
+        Assert.Equal(D(2026, 1, 5), only.Date);
+        Assert.Equal(200m, only.Cost);
+    }
+
+    [Fact]
+    public void Build_CombinesOpenPositionsAndClosedTrades()
+    {
+        var positions = new[] { Position("MSFT", 1m, 300m, D(2026, 1, 1)) };
+        var sales = new[] { Sale("AAPL", 2m, 100m, 130m, D(2026, 1, 1), D(2026, 1, 6)) };
+        var series = new Dictionary<string, SymbolSeries>
+        {
+            ["MSFT"] = Series("MSFT", "USD", (1, 6, 320m)),
+            ["AAPL"] = Series("AAPL", "USD", (1, 6, 130m))
+        };
+
+        var point = Assert.Single(
+            PortfolioSeriesBuilder.Build(positions, sales, series, new[] { D(2026, 1, 6) }));
+
+        Assert.Equal(580m, point.Value);   // 320 held + 260 cash from the sale
+        Assert.Equal(500m, point.Cost);    // 300 + 200
+        Assert.Equal(80m, point.ProfitLoss);
+    }
+
+    [Fact]
+    public void Build_KeepsCostBasisOfSoldLots()
+    {
+        // What was invested does not shrink because a position was closed; otherwise
+        // the invested line would jump around as trades are made.
+        var sales = new[] { Sale("AAPL", 2m, 100m, 130m, D(2026, 1, 1), D(2026, 1, 2)) };
+
+        var points = PortfolioSeriesBuilder.Build(
+            Array.Empty<PortfolioItem>(), sales, new Dictionary<string, SymbolSeries>(),
+            new[] { D(2026, 1, 3), D(2026, 1, 4) });
+
+        Assert.All(points, p => Assert.Equal(200m, p.Cost));
+        Assert.All(points, p => Assert.Equal(260m, p.Value));
     }
 
     [Fact]

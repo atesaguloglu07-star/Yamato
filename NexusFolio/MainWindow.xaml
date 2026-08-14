@@ -551,6 +551,26 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
+
+                                <!-- Undo puts the units back; it is not a plain delete -->
+                                <DataGridTemplateColumn Width="70">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="Undo" Background="#334155" Foreground="#CBD5E1"
+                                                    BorderThickness="0" FontSize="11" Cursor="Hand"
+                                                    Click="UndoSale_Click"
+                                                    ToolTip="Reverse this sale and return the units to the portfolio">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="9,5">
+                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
@@ -586,6 +606,14 @@
                           Foreground="White" HeadersVisibility="Column" GridLinesVisibility="None" CanUserAddRows="False">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="SYMBOL" Binding="{Binding Symbol}" Width="*" FontWeight="Bold"/>
+                        <DataGridTemplateColumn Header="CONDITION" Width="1.4*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding ConditionText}" Foreground="{Binding DirectionColor}"
+                                               FontWeight="Bold" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="TARGET PRICE ($)" Binding="{Binding TargetPrice, StringFormat='{}$ {0:N2}'}" Width="*" Foreground="#F59E0B" FontWeight="Bold"/>
                         <DataGridTextColumn Header="CURRENT PRICE ($)" Binding="{Binding CurrentPrice, StringFormat='{}$ {0:N2}'}" Width="*" Foreground="White" FontWeight="Bold"/>
                         <DataGridTemplateColumn Header="DISTANCE TO TARGET" Width="*">

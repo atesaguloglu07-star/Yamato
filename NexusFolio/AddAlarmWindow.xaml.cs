@@ -40,6 +40,7 @@ public partial class AddAlarmWindow : Window
         {
             Symbol = SymbolText.Text.ToUpper().Trim(),
             TargetPrice = target,
+            TriggerBelow = DirectionBelow.IsChecked.GetValueOrDefault(),
             IsTriggered = false
         };
 

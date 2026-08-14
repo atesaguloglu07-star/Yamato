@@ -65,15 +65,22 @@ public class PortfolioHistoryService
         _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
     }
 
-    /// <summary>Rebuilds the value and cost history for the given positions.</summary>
-    public async Task<PortfolioHistory> BuildAsync(IReadOnlyList<PortfolioItem> positions, HistoryRange range)
+    /// <summary>Rebuilds the value and cost history from open positions and closed trades.</summary>
+    public async Task<PortfolioHistory> BuildAsync(
+        IReadOnlyList<PortfolioItem> positions,
+        IReadOnlyList<SaleItem> sales,
+        HistoryRange range)
     {
-        if (positions.Count == 0)
+        if (positions.Count == 0 && sales.Count == 0)
             return new PortfolioHistory { Warning = "Add a transaction to see how your portfolio moves." };
 
         // Hand-priced rows have no history to fetch; they are held flat by the builder.
-        var priced = positions.Where(p => !p.IsManualPrice).ToList();
-        var symbols = priced.Select(p => p.Symbol).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        // Sold symbols are fetched too: they still have to be priced for the days they
+        // were held, or the chart would pretend they were never owned.
+        var symbols = positions.Where(p => !p.IsManualPrice).Select(p => p.Symbol)
+            .Concat(sales.Select(s => s.Symbol))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         var fetched = new Dictionary<string, SymbolSeries>(StringComparer.OrdinalIgnoreCase);
         var failed = new List<string>();
@@ -119,7 +126,7 @@ public class PortfolioHistoryService
         var from = to.AddDays(-range.Days());
 
         var timeline = PortfolioSeriesBuilder.TimelineOf(usdSeries.Values, from, to);
-        var points = PortfolioSeriesBuilder.Build(positions, usdSeries, timeline);
+        var points = PortfolioSeriesBuilder.Build(positions, sales, usdSeries, timeline);
 
         return new PortfolioHistory { Points = points, Warning = DescribeGaps(positions, failed) };
     }

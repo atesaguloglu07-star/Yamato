@@ -66,13 +66,39 @@ public partial class SellWindow : Window
 
     private bool SellingInLira => CurrencyTry.IsChecked.GetValueOrDefault();
 
+    /// <summary>True once the user types their own amount, so it is never overwritten.</summary>
+    private bool _proceedsEdited;
+
+    /// <summary>Set while the proceeds box is filled in code, so that does not count as editing.</summary>
+    private bool _fillingProceeds;
+
     // Event handlers keep their exact WPF signatures and delegate to the real work.
-    private void Field_TextChanged(object sender, TextChangedEventArgs e) => Recalculate();
     private void SaleDate_Changed(object sender, SelectionChangedEventArgs e) => Recalculate();
-    private void UseMarket_Click(object sender, RoutedEventArgs e) => FillProceedsFromMarket();
+    private void UseMarket_Click(object sender, RoutedEventArgs e)
+    {
+        _proceedsEdited = false;
+        FillProceedsFromMarket();
+    }
+
+    private void Field_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (ReferenceEquals(sender, ProceedsText))
+        {
+            if (!_fillingProceeds) _proceedsEdited = true;
+            Recalculate();
+            return;
+        }
+
+        // Quantity changed. The amount received has to follow, otherwise the total
+        // from a previous quantity is silently reused: selling 1 of 3.96 grams kept
+        // the 3.96-gram total and booked a 281% gain that never happened.
+        if (!_proceedsEdited) FillProceedsFromMarket();
+        else Recalculate();
+    }
 
     private void SellAll_Click(object sender, RoutedEventArgs e)
     {
+        _proceedsEdited = false;
         QuantityText.Text = PriceFormat.Quantity(_position.Quantity);
         FillProceedsFromMarket();
     }
@@ -86,7 +112,10 @@ public partial class SellWindow : Window
         var usd = _marketPrice * quantity;
         var amount = SellingInLira ? usd * _usdTryRate : usd;
 
+        _fillingProceeds = true;
         ProceedsText.Text = amount.ToString("0.##");
+        _fillingProceeds = false;
+
         Recalculate();
     }
 
@@ -129,9 +158,24 @@ public partial class SellWindow : Window
         PreviewResultText.Foreground = Brush(realized >= 0 ? "#34D399" : "#F87171");
 
         var remaining = _position.Quantity - quantity;
-        PreviewRemainingText.Text = remaining > 0
+        var note = remaining > 0
             ? $"{PriceFormat.Quantity(remaining)} left in the portfolio after this sale."
             : "This closes the position. It moves to your sales history.";
+
+        // A unit price wildly away from the market is almost always a typo — an amount
+        // meant as a total typed as a per-unit figure, or the wrong currency selected.
+        // Better to question it now than to bank a 281% "gain" that never happened.
+        if (_marketPrice > 0)
+        {
+            var ratio = sellPrice / _marketPrice;
+            if (ratio > 1.5m || ratio < 0.5m)
+            {
+                note = $"⚠ That works out to $ {PriceFormat.Money(sellPrice)} per unit, " +
+                       $"but the market is $ {PriceFormat.Money(_marketPrice)}. Check the amount.\n" + note;
+            }
+        }
+
+        PreviewRemainingText.Text = note;
     }
 
     /// <summary>Reads the form, converting lira to USD when that is what was entered.</summary>

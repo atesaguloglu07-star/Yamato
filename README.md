@@ -30,7 +30,7 @@ so every position in the portfolio is comparable.
 * ✏️ **Hand-priced assets** — Turkish TEFAS funds are not carried by any public price feed, so you can enter their price yourself and still get profit/loss. Those rows are never sent to the price service.
 * 🛡️ **Symbol confirmation** — type a ticker by hand and the app tells you what it resolved to before saving. `TTE` is a TEFAS fund code *and* TotalEnergies; without this check you would silently get an oil company's price.
 * ⭐ **Favorites** — star anything you want to watch. Starred assets persist and stay pinned to the top.
-* 🔔 **Price alerts** — get told when an asset reaches the price you set.
+* 🔔 **Price alerts, both ways** — get told when an asset rises above *or* falls below the price you set.
 * ⚡ **Stays responsive** — prices refresh every 2 seconds through batched, concurrent API requests. The window never freezes.
 
 ## 🔒 Where your data lives
@@ -53,7 +53,7 @@ would be and how it gets migrated.
 * **Storage:** SQLite with Dapper
 * **Data source:** Yahoo Finance (bulk spark API and chart API)
 * **Concurrency:** `Task.WhenAll` to fetch dozens of quotes in parallel
-* **Tests:** xUnit — 163 tests
+* **Tests:** xUnit — 185 tests
 
 ## 💻 Running it
 

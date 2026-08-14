@@ -184,8 +184,85 @@ public class SellAndEditTests
         Assert.Equal("41 days", sale.HoldingLabel);
     }
 
+    // --- Undoing a sale ----------------------------------------------------
+    //
+    // Deleting the record alone would be worse than useless: the units would stay
+    // gone and the portfolio would understate what is held. Undo has to reverse both.
+
     [Fact]
-    public void DeleteSale_RemovesOnlyThatTrade()
+    public void UndoingAPartialSaleReturnsTheUnits()
+    {
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+        service.AddPortfolioItem(Position("AAPL", 10m, 100m));
+
+        var item = Assert.Single(service.GetPortfolio());
+        service.SellPortfolioItem(item.Id, 4m, 130m, SoldOn);
+        Assert.Equal(6m, Assert.Single(service.GetPortfolio()).Quantity);
+
+        var sale = Assert.Single(service.GetSales());
+        Assert.True(service.UndoSale(sale.Id));
+
+        Assert.Equal(10m, Assert.Single(service.GetPortfolio()).Quantity);
+        Assert.Empty(service.GetSales());
+    }
+
+    [Fact]
+    public void UndoingAFullSaleRecreatesTheClosedPosition()
+    {
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+        service.AddPortfolioItem(Position("AAPL", 10m, 100m));
+
+        var item = Assert.Single(service.GetPortfolio());
+        service.SellPortfolioItem(item.Id, 10m, 130m, SoldOn);
+        Assert.Empty(service.GetPortfolio());
+
+        var sale = Assert.Single(service.GetSales());
+        Assert.True(service.UndoSale(sale.Id));
+
+        var restored = Assert.Single(service.GetPortfolio());
+        Assert.Equal("AAPL", restored.Symbol);
+        Assert.Equal(10m, restored.Quantity);
+        Assert.Equal(100m, restored.AveragePrice);
+        Assert.Equal(new DateTime(2026, 1, 10), restored.PurchaseDate);
+        Assert.Empty(service.GetSales());
+    }
+
+    [Fact]
+    public void UndoReturnsUnitsToTheSameRowRatherThanCreatingANewOne()
+    {
+        // A real bug: the lot was matched on price, but decimals bind as TEXT while
+        // the column is REAL, so the comparison never matched and undo silently
+        // created a second row for the same asset.
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+        service.AddPortfolioItem(Position("XAG-GRAM", 3.96m, 2.167916470379521m));
+
+        var item = Assert.Single(service.GetPortfolio());
+        service.SellPortfolioItem(item.Id, 1m, 2.09m, SoldOn);
+        service.UndoSale(Assert.Single(service.GetSales()).Id);
+
+        var restored = Assert.Single(service.GetPortfolio()); // exactly one row
+        Assert.Equal(item.Id, restored.Id);
+        Assert.Equal(3.96m, restored.Quantity);
+    }
+
+    [Fact]
+    public void ASaleRemembersWhichLotItCameFrom()
+    {
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+        service.AddPortfolioItem(Position("AAPL", 10m, 100m));
+
+        var item = Assert.Single(service.GetPortfolio());
+        service.SellPortfolioItem(item.Id, 4m, 130m, SoldOn);
+
+        Assert.Equal(item.Id, Assert.Single(service.GetSales()).PortfolioId);
+    }
+
+    [Fact]
+    public void UndoingOneSaleLeavesTheOtherAlone()
     {
         using var workspace = new TempWorkspace();
         var service = NewService(workspace);
@@ -193,12 +270,43 @@ public class SellAndEditTests
 
         var item = Assert.Single(service.GetPortfolio());
         service.SellPortfolioItem(item.Id, 3m, 110m, SoldOn);
-        service.SellPortfolioItem(item.Id, 3m, 120m, SoldOn);
+        service.SellPortfolioItem(item.Id, 2m, 120m, SoldOn);
 
-        var first = service.GetSales().First();
-        service.DeleteSale(first.Id);
+        var first = service.GetSales().Last(); // oldest
+        Assert.True(service.UndoSale(first.Id));
 
+        Assert.Equal(8m, Assert.Single(service.GetPortfolio()).Quantity); // 5 + 3 back
         Assert.Single(service.GetSales());
+    }
+
+    [Fact]
+    public void UndoingASaleThatIsGoneIsRefused()
+    {
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+
+        Assert.False(service.UndoSale(999));
+    }
+
+    [Fact]
+    public void UndoRestoresTheExactAmountRealized()
+    {
+        // Sell, undo, sell again the same way: the books must land where they started.
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+        service.AddPortfolioItem(Position("XAU-GRAM", 0.10m, 143.85m));
+
+        var item = Assert.Single(service.GetPortfolio());
+        service.SellPortfolioItem(item.Id, 0.04m, 150m, SoldOn);
+        var before = Assert.Single(service.GetSales()).RealizedProfitLoss;
+
+        service.UndoSale(Assert.Single(service.GetSales()).Id);
+        Assert.Equal(0.10m, Assert.Single(service.GetPortfolio()).Quantity);
+
+        var again = Assert.Single(service.GetPortfolio());
+        service.SellPortfolioItem(again.Id, 0.04m, 150m, SoldOn);
+
+        Assert.Equal(before, Assert.Single(service.GetSales()).RealizedProfitLoss);
     }
 
     // --- Sale arithmetic ---------------------------------------------------

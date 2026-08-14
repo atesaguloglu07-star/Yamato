@@ -91,12 +91,20 @@ public static class PortfolioSeriesBuilder
 
     /// <summary>
     /// Builds the value and cost series.
+    ///
+    /// Sold positions matter as much as open ones. Building the chart from today's
+    /// holdings alone rewrites the past: sell an asset you held for six months and
+    /// those six months redraw as if you never owned it. So a sold lot counts as a
+    /// holding up to its sale date, and as cash afterwards — which also stops the
+    /// line from cratering on the day of a sale, when nothing was actually lost.
     /// </summary>
-    /// <param name="positions">Portfolio rows, each with a purchase date and quantity.</param>
+    /// <param name="positions">Open portfolio rows.</param>
+    /// <param name="sales">Closed trades, kept so history stays truthful.</param>
     /// <param name="usdSeries">Historical closes per symbol, already converted to USD.</param>
     /// <param name="timeline">Days to plot, ascending.</param>
     public static List<HistoryPoint> Build(
         IReadOnlyList<PortfolioItem> positions,
+        IReadOnlyList<SaleItem> sales,
         IReadOnlyDictionary<string, SymbolSeries> usdSeries,
         IReadOnlyList<DateOnly> timeline)
     {
@@ -129,6 +137,33 @@ public static class PortfolioSeriesBuilder
                 if (close is null) continue; // price unknown this far back
 
                 value += close.Value * position.Quantity;
+                contributed = true;
+            }
+
+            foreach (var sale in sales)
+            {
+                var purchased = DateOnly.FromDateTime(sale.PurchaseDate);
+                if (purchased > date) continue;
+
+                cost += sale.CostBasis;
+
+                var sold = DateOnly.FromDateTime(sale.SaleDate);
+
+                if (date >= sold)
+                {
+                    // Already sold: the money is in hand and no longer moves with the market.
+                    value += sale.Proceeds;
+                    contributed = true;
+                    continue;
+                }
+
+                // Still held on this date — price it like any other holding.
+                if (!usdSeries.TryGetValue(sale.Symbol, out var series)) continue;
+
+                var close = CloseOn(series.Points, date);
+                if (close is null) continue;
+
+                value += close.Value * sale.Quantity;
                 contributed = true;
             }
 

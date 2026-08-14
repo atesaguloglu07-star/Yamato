@@ -53,7 +53,7 @@ with three views: Portfolio, Markets and Alerts.
 
 ### 3. Tests (`NexusFolio.Tests`)
 
-* Run with `dotnet test NexusFolio.Tests` — 163 tests. The ones in
+* Run with `dotnet test NexusFolio.Tests` — 185 tests. The ones in
   `SymbolLookupTests` reach the network; they stay quiet rather than fail when
   there is no connection, but assert strictly when the service answers.
 * Every test builds its own database in a temporary folder and never touches the
@@ -132,6 +132,24 @@ with three views: Portfolio, Markets and Alerts.
   in Turkey — would be silently unavailable.
 * Editing keeps the row id and its purchase date. The old workaround (delete and
   re-add) destroyed the date the performance chart is rebuilt from.
+* **`UndoSale` reverses both halves** — it removes the record *and* returns the units.
+  Deleting the record alone would leave them missing and the portfolio understated.
+  The lot is found by `Sales.PortfolioId`, **not** by matching on price:
+  Microsoft.Data.Sqlite binds decimals as TEXT while the column is REAL, so
+  `AveragePrice = @BuyPrice` never matched and undo silently created a duplicate row.
+* The sell dialog refills the proceeds whenever the quantity changes, unless the user
+  typed their own amount. Without that, reducing the quantity kept the total from the
+  previous one — selling 1 of 3.96 grams booked a 281% gain that never happened. It
+  also warns when the implied unit price is more than 50% away from the market.
+
+### 8. Sold positions in history
+
+* The performance chart is built from open positions **and** closed trades. Using
+  open positions alone rewrites the past: sell an asset held for six months and
+  those six months redraw as though it was never owned.
+* A sold lot is priced as a holding up to its sale date, and counts as **cash**
+  afterwards. That also stops the line cratering on the day of a sale, when nothing
+  was actually lost. Its cost basis stays in the invested line permanently.
 
 > **Change notification is not optional here.** `Quantity`, `AveragePrice`,
 > `CompanyName`, `PurchaseDate` and `DividendIncome` all raise `PropertyChanged`,

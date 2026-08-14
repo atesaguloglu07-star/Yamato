@@ -664,7 +664,10 @@ public partial class MainWindow : Window
         foreach (var alarm in Alarms.Where(a => !a.IsTriggered))
         {
             if (!_marketDataService.TryGetPrice(alarm.Symbol, out var price)) continue;
-            if (price < alarm.TargetPrice) continue;
+
+            // The alert knows which way it is watching — this used to compare upward only,
+            // which made "warn me if it drops below X" impossible to express.
+            if (!alarm.IsReached(price)) continue;
 
             _databaseService.MarkAlarmTriggered(alarm.Id);
             alarm.IsTriggered = true;
@@ -674,7 +677,7 @@ public partial class MainWindow : Window
         if (triggered.Count == 0) return;
 
         var lines = triggered.Select(t =>
-            $"• {t.Alarm.Symbol} reached its target — target $ {t.Alarm.TargetPrice:N2}, current $ {PriceFormat.Money(t.Price)}");
+            $"• {t.Alarm.Symbol} {t.Alarm.DirectionLabel} $ {t.Alarm.TargetPrice:N2} — now $ {PriceFormat.Money(t.Price)}");
 
         _alarmDialogOpen = true;
         try
@@ -758,7 +761,8 @@ public partial class MainWindow : Window
         HistoryStatusText.Text = string.Empty;
 
         var positions = PortfolioItems.ToList();
-        var history = await _historyService.BuildAsync(positions, _historyRange);
+        var sales = Sales.ToList();
+        var history = await _historyService.BuildAsync(positions, sales, _historyRange);
 
         // The range was changed while this was in flight.
         if (requestId != _historyRequestId) return;
@@ -900,6 +904,30 @@ public partial class MainWindow : Window
                 "The sale could not be recorded — the position may have changed. Please try again.",
                 "Sell", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
+        }
+
+        await RefreshAsync();
+    }
+
+    /// <summary>
+    /// Reverses a sale recorded by mistake. The units go back into the portfolio —
+    /// simply deleting the record would leave them missing.
+    /// </summary>
+    private async void UndoSale_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: SaleItem sale }) return;
+
+        var answer = MessageBox.Show(
+            $"Undo the sale of {PriceFormat.Quantity(sale.Quantity)} {sale.Symbol}?\n\n" +
+            "The units go back into your portfolio and the sale is removed from your history.",
+            "Undo Sale", MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+        if (answer != MessageBoxResult.Yes) return;
+
+        if (!_databaseService.UndoSale(sale.Id))
+        {
+            MessageBox.Show("That sale could not be found — it may already have been undone.",
+                "Undo Sale", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         await RefreshAsync();

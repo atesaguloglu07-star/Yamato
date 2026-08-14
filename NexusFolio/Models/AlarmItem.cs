@@ -9,6 +9,24 @@ public class AlarmItem : INotifyPropertyChanged
     public string Symbol { get; set; } = string.Empty;
     public decimal TargetPrice { get; set; }
 
+    /// <summary>
+    /// Which way the price has to move to fire this alert.
+    ///
+    /// Alerts used to fire only on the way up, which quietly made half of them
+    /// impossible: "tell me if gold drops below 130" could not be expressed at all.
+    /// Stored as an integer so an older database upgrades to "above" by default,
+    /// matching how existing alerts already behaved.
+    /// </summary>
+    public bool TriggerBelow { get; set; }
+
+    public string DirectionLabel => TriggerBelow ? "falls below" : "rises above";
+    public string DirectionIcon => TriggerBelow ? "▼" : "▲";
+    public string DirectionColor => TriggerBelow ? "#F87171" : "#34D399";
+
+    /// <summary>Has the price reached the level this alert is watching for?</summary>
+    public bool IsReached(decimal price) =>
+        price > 0 && (TriggerBelow ? price <= TargetPrice : price >= TargetPrice);
+
     private bool _isTriggered;
     public bool IsTriggered
     {
@@ -48,6 +66,9 @@ public class AlarmItem : INotifyPropertyChanged
     /// <summary>How far the current price sits from the target, as a percentage.</summary>
     public decimal DistancePercentage =>
         TargetPrice > 0 && CurrentPrice > 0 ? (CurrentPrice - TargetPrice) / TargetPrice * 100 : 0;
+
+    /// <summary>Description of what this alert is waiting for.</summary>
+    public string ConditionText => $"{DirectionIcon} {DirectionLabel} $ {PriceFormat.Money(TargetPrice)}";
 
     public string DistanceFormatted =>
         TargetPrice > 0 && CurrentPrice > 0 ? $"{DistancePercentage:+0.00;-0.00;0.00}%" : "-";

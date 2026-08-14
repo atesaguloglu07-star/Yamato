@@ -1,7 +1,7 @@
 <Window x:Class="NexusFolio.AddAlarmWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Set Price Alert" Height="300" Width="400"
+        Title="Set Price Alert" Height="400" Width="400"
         WindowStartupLocation="CenterOwner"
         Background="#0F172A"
         FontFamily="Segoe UI"
@@ -24,9 +24,18 @@
             <TextBox x:Name="SymbolText" Background="#1E293B" Foreground="White" BorderThickness="0" Padding="10" FontSize="14"/>
         </StackPanel>
 
-        <!-- Target Price -->
+        <!-- Direction: alerts used to fire on the way up only, which made half of
+             them impossible to express ("warn me if gold drops below 130"). -->
         <StackPanel Grid.Row="2" Margin="0,0,0,15">
-            <TextBlock Text="Target Price ($)" Foreground="#94A3B8" Margin="0,0,0,5"/>
+            <TextBlock Text="Warn me when the price..." Foreground="#94A3B8" Margin="0,0,0,8"/>
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="DirectionAbove" Content="▲ rises above" IsChecked="True" GroupName="Direction"
+                             Foreground="#34D399" FontSize="13" Cursor="Hand" Margin="0,0,20,0"/>
+                <RadioButton x:Name="DirectionBelow" Content="▼ falls below" GroupName="Direction"
+                             Foreground="#F87171" FontSize="13" Cursor="Hand"/>
+            </StackPanel>
+
+            <TextBlock Text="Target Price ($)" Foreground="#94A3B8" Margin="0,14,0,5"/>
             <TextBox x:Name="TargetPriceText" Background="#1E293B" Foreground="White" BorderThickness="0" Padding="10" FontSize="14"/>
         </StackPanel>
         
