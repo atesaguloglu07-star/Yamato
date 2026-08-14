@@ -21,6 +21,8 @@ so every position in the portfolio is comparable.
 * 💼 **Your portfolio, starting from zero** — no demo data. You add your own transactions with purchase price, quantity and date.
 * 🔢 **Fractional quantities** — 0.0025 BTC or 1.234567 fund units are entered as easily as 42 shares, with 8 decimal places of precision.
 * 💵 **Enter a quantity or an amount** — type how much you spent and the quantity is worked out from the price.
+* 💸 **Sell, in lira or dollars** — record a full or partial sale and the trade is kept, not deleted: what you sold, when, and what it actually made. Gold sold at a jeweller pays out in lira, so proceeds can be entered that way and are converted at the live rate.
+* ✎ **Edit any transaction** — fix a mistyped quantity or price without deleting the row and losing its purchase date.
 * 📈 **Performance history** — a value-vs-invested chart over 1M / 3M / 1Y, rebuilt from your purchase dates and historical closes, so it is useful from the first day rather than only going forward.
 * 📊 **Wide market coverage** — 452 assets across crypto, Borsa Istanbul, US stocks, mutual funds, ETFs, commodities, indices and forex.
 * ⚖️ **Gram gold and silver** — held by the gram as they are in Turkey, priced automatically from the ounce contracts. A 0.10 g holding reads as `0.1`, not `0.0032151`.
@@ -51,7 +53,7 @@ would be and how it gets migrated.
 * **Storage:** SQLite with Dapper
 * **Data source:** Yahoo Finance (bulk spark API and chart API)
 * **Concurrency:** `Task.WhenAll` to fetch dozens of quotes in parallel
-* **Tests:** xUnit — 141 tests
+* **Tests:** xUnit — 163 tests
 
 ## 💻 Running it
 

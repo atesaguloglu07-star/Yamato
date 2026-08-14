@@ -8,22 +8,81 @@ public class PortfolioItem : INotifyPropertyChanged
 {
     public int Id { get; set; }
     public string Symbol { get; set; } = string.Empty;
-    public string CompanyName { get; set; } = string.Empty;
+
+    private string _companyName = string.Empty;
+    public string CompanyName
+    {
+        get => _companyName;
+        set { if (_companyName != value) { _companyName = value; OnPropertyChanged(); } }
+    }
+
+    private decimal _quantity;
+
     /// <summary>
     /// The amount held. NOT an integer: 0.0025 BTC or 1.234567 fund units have to
     /// be enterable. This number stays fixed while prices move, which is why it is
     /// the portfolio's primary data — "how much did I spend" is derived from it.
+    ///
+    /// Raises change notifications because a sale or an edit alters it while the row
+    /// is on screen. Without them the table kept showing the old quantity until the
+    /// app was restarted, even though the database was already correct.
     /// </summary>
-    public decimal Quantity { get; set; }
+    public decimal Quantity
+    {
+        get => _quantity;
+        set
+        {
+            if (_quantity == value) return;
+            _quantity = value;
+            OnPropertyChanged();
+            NotifyValueChanged();
+        }
+    }
 
     /// <summary>Quantity as shown in the table: 3 shares render "3", 0.0025 BTC renders "0.0025".</summary>
     public string QuantityFormatted => PriceFormat.Quantity(Quantity);
 
     /// <summary>Cost of the position — the "how much did I spend" figure.</summary>
     public decimal TotalCost => AveragePrice * Quantity;
-    public decimal AveragePrice { get; set; }
-    public DateTime PurchaseDate { get; set; } = DateTime.Now;
-    
+
+    private decimal _averagePrice;
+    public decimal AveragePrice
+    {
+        get => _averagePrice;
+        set
+        {
+            if (_averagePrice == value) return;
+            _averagePrice = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(AveragePriceFormatted));
+            NotifyValueChanged();
+        }
+    }
+
+    private DateTime _purchaseDate = DateTime.Now;
+    public DateTime PurchaseDate
+    {
+        get => _purchaseDate;
+        set { if (_purchaseDate != value) { _purchaseDate = value; OnPropertyChanged(); } }
+    }
+
+    /// <summary>
+    /// Everything on the row that depends on quantity or cost. Editing a position or
+    /// selling part of it changes these while the row is visible.
+    /// </summary>
+    private void NotifyValueChanged()
+    {
+        OnPropertyChanged(nameof(QuantityFormatted));
+        OnPropertyChanged(nameof(TotalCost));
+        OnPropertyChanged(nameof(ProfitLoss));
+        OnPropertyChanged(nameof(ProfitLossPercentage));
+        OnPropertyChanged(nameof(ProfitLossFormatted));
+        OnPropertyChanged(nameof(ProfitLossPercentageFormatted));
+        OnPropertyChanged(nameof(ProfitLossColor));
+        OnPropertyChanged(nameof(ProfitLossBgColor));
+    }
+
+
     private decimal _currentPrice;
     public decimal CurrentPrice
     {
@@ -107,7 +166,18 @@ public class PortfolioItem : INotifyPropertyChanged
     public string PriceSourceLabel => IsManualPrice ? "manual" : string.Empty;
 
     // Dividend income
-    public decimal DividendIncome { get; set; } = 0;
+    private decimal _dividendIncome;
+    public decimal DividendIncome
+    {
+        get => _dividendIncome;
+        set
+        {
+            if (_dividendIncome == value) return;
+            _dividendIncome = value;
+            OnPropertyChanged();
+            NotifyValueChanged();
+        }
+    }
     
     public decimal ProfitLoss => ((CurrentPrice - AveragePrice) * Quantity) + DividendIncome;
     public decimal ProfitLossPercentage => (AveragePrice * Quantity) > 0 ? (ProfitLoss / (AveragePrice * Quantity)) * 100 : 0;

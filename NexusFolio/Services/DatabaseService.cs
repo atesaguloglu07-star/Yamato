@@ -128,6 +128,17 @@ public class DatabaseService
                 TargetPrice DECIMAL NOT NULL,
                 IsTriggered INTEGER DEFAULT 0
             );
+
+            CREATE TABLE IF NOT EXISTS Sales (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Symbol TEXT NOT NULL,
+                CompanyName TEXT,
+                Quantity DECIMAL NOT NULL,
+                BuyPrice DECIMAL NOT NULL,
+                SellPrice DECIMAL NOT NULL,
+                PurchaseDate DATETIME,
+                SaleDate DATETIME DEFAULT CURRENT_TIMESTAMP
+            );
         ";
         connection.Execute(createTableSql);
 
@@ -206,6 +217,97 @@ public class DatabaseService
         connection.Execute(
             "UPDATE Portfolio SET ManualPrice = @Price, IsManualPrice = 1 WHERE Id = @Id",
             new { Id = id, Price = price });
+    }
+
+    /// <summary>
+    /// Corrects an existing position. Everything except the symbol can change — a
+    /// mistyped quantity used to mean deleting the row and entering it again, which
+    /// silently threw away the original purchase date.
+    /// </summary>
+    public void UpdatePortfolioItem(PortfolioItem item)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Execute(
+            "UPDATE Portfolio SET CompanyName = @CompanyName, Quantity = @Quantity, " +
+            "AveragePrice = @AveragePrice, PurchaseDate = @PurchaseDate, " +
+            "DividendIncome = @DividendIncome, IsManualPrice = @IsManualPrice, " +
+            "ManualPrice = @ManualPrice WHERE Id = @Id",
+            item);
+    }
+
+    // --- Sales -------------------------------------------------------------
+
+    public List<SaleItem> GetSales()
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        return connection.Query<SaleItem>(
+            "SELECT Id, Symbol, CompanyName, CAST(Quantity AS REAL) AS Quantity, " +
+            "CAST(BuyPrice AS REAL) AS BuyPrice, CAST(SellPrice AS REAL) AS SellPrice, " +
+            "PurchaseDate, SaleDate FROM Sales ORDER BY SaleDate DESC, Id DESC").ToList();
+    }
+
+    /// <summary>
+    /// Records a sale and takes the sold units out of the position.
+    ///
+    /// Both halves happen in one transaction: a sale recorded without reducing the
+    /// holding (or the reverse) would leave the portfolio quietly wrong, and that is
+    /// exactly the kind of error nobody notices until the numbers stop adding up.
+    ///
+    /// Selling the whole position removes its row — the record of it now lives in
+    /// Sales, so nothing is lost.
+    /// </summary>
+    /// <returns>False when the position is gone or does not hold that many units.</returns>
+    public bool SellPortfolioItem(int portfolioId, decimal quantity, decimal sellPrice, DateTime saleDate)
+    {
+        if (quantity <= 0 || sellPrice < 0) return false;
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        var position = connection.QuerySingleOrDefault<PortfolioItem>(
+            "SELECT Id, Symbol, CompanyName, CAST(Quantity AS REAL) AS Quantity, " +
+            "CAST(AveragePrice AS REAL) AS AveragePrice, PurchaseDate " +
+            "FROM Portfolio WHERE Id = @Id",
+            new { Id = portfolioId }, transaction);
+
+        if (position == null || quantity > position.Quantity) return false;
+
+        connection.Execute(
+            "INSERT INTO Sales (Symbol, CompanyName, Quantity, BuyPrice, SellPrice, PurchaseDate, SaleDate) " +
+            "VALUES (@Symbol, @CompanyName, @Quantity, @BuyPrice, @SellPrice, @PurchaseDate, @SaleDate)",
+            new
+            {
+                position.Symbol,
+                position.CompanyName,
+                Quantity = quantity,
+                BuyPrice = position.AveragePrice,
+                SellPrice = sellPrice,
+                position.PurchaseDate,
+                SaleDate = saleDate
+            }, transaction);
+
+        var remaining = position.Quantity - quantity;
+
+        if (remaining > 0)
+        {
+            connection.Execute("UPDATE Portfolio SET Quantity = @Quantity WHERE Id = @Id",
+                new { Id = portfolioId, Quantity = remaining }, transaction);
+        }
+        else
+        {
+            connection.Execute("DELETE FROM Portfolio WHERE Id = @Id",
+                new { Id = portfolioId }, transaction);
+        }
+
+        transaction.Commit();
+        return true;
+    }
+
+    public void DeleteSale(int id)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Execute("DELETE FROM Sales WHERE Id = @Id", new { Id = id });
     }
 
     public void DeletePortfolioItem(int id)

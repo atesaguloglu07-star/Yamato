@@ -160,13 +160,23 @@
 
                     <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="10,0,10,0">
                         <StackPanel>
-                            <TextBlock Text="📈 Total Profit/Loss" Foreground="#94A3B8" FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock Text="📈 Open Profit/Loss" Foreground="#94A3B8" FontSize="15" FontWeight="SemiBold"/>
                             <TextBlock x:Name="TotalProfitLossText" Text="$ 0.00" Foreground="#10B981" FontSize="36" FontWeight="Bold" Margin="0,15,0,8"/>
                             <TextBlock x:Name="TotalProfitLossPercentageText" Text="0.00%" Foreground="#34D399" FontSize="14" FontWeight="Bold"/>
                             <TextBlock x:Name="DailyChangeText" Text="Today: -" Foreground="#64748B" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0"/>
+
+                            <!-- What has actually been banked, separate from paper gains -->
+                            <Border Background="#0F172A" CornerRadius="8" Padding="10,8" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="💰 REALIZED (SOLD)" Foreground="#64748B" FontSize="10" FontWeight="Bold"/>
+                                    <TextBlock x:Name="RealizedProfitLossText" Text="+ $ 0.00" Foreground="#10B981"
+                                               FontSize="18" FontWeight="Bold" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="RealizedCountText" Text="No sales recorded yet" Foreground="#64748B" FontSize="11"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
-                    
+
                     <Button Grid.Column="2" Content="+ Add Transaction" Background="#3B82F6" Foreground="White" FontSize="16" FontWeight="SemiBold" Margin="10,0,0,0" Click="AddNewTransaction_Click" Cursor="Hand">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
@@ -302,32 +312,31 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <!-- Only shown for hand-priced rows: there is nothing to edit on a live one -->
-                        <DataGridTemplateColumn Width="50">
+                        <!-- Sell records the trade and keeps it; delete only removes a mistake -->
+                        <DataGridTemplateColumn Width="130">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="✏" Background="Transparent" Foreground="#3B82F6" BorderThickness="0"
-                                            FontSize="15" Cursor="Hand" Click="UpdateManualPrice_Click"
-                                            ToolTip="Update the price you maintain">
-                                        <Button.Style>
-                                            <Style TargetType="Button">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsManualPrice}" Value="True">
-                                                        <Setter Property="Visibility" Value="Visible"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Content="Sell" Background="#F59E0B" Foreground="White" BorderThickness="0"
+                                                FontSize="11" FontWeight="Bold" Cursor="Hand" Click="SellTransaction_Click"
+                                                ToolTip="Record a sale of this position">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="9,5">
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
 
-                        <DataGridTemplateColumn Width="60">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <Button Content="🗑" Background="Transparent" Foreground="#EF4444" BorderThickness="0" FontSize="16" Cursor="Hand" Click="DeleteTransaction_Click"/>
+                                        <Button Content="✎" Background="Transparent" Foreground="#3B82F6" BorderThickness="0"
+                                                FontSize="15" Cursor="Hand" Margin="8,0,0,0" Click="EditTransaction_Click"
+                                                ToolTip="Edit this transaction"/>
+
+                                        <Button Content="🗑" Background="Transparent" Foreground="#EF4444" BorderThickness="0"
+                                                FontSize="14" Cursor="Hand" Margin="6,0,0,0" Click="DeleteTransaction_Click"
+                                                ToolTip="Delete — use Sell if you actually sold it"/>
+                                    </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -433,6 +442,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Margin="0,0,0,20">
@@ -496,6 +506,53 @@
                             <Border Background="#64748B" Width="14" Height="3" VerticalAlignment="Center" CornerRadius="2"/>
                             <TextBlock Text="Amount invested" Foreground="#94A3B8" FontSize="12" Margin="6,0,0,0"/>
                         </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Closed trades: what was actually banked, and when -->
+                <Border Grid.Row="3" Style="{StaticResource CardStyle}" Margin="0,20,0,0" MinHeight="150">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Text="Sales history" Foreground="White" FontSize="17"
+                                   FontWeight="Bold" Margin="0,0,0,12"/>
+
+                        <TextBlock x:Name="SalesEmptyText" Grid.Row="1"
+                                   Text="Nothing sold yet. Use the Sell button on a position and the trade is kept here — what you sold, when, and what it made."
+                                   Foreground="#64748B" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Top"/>
+
+                        <DataGrid x:Name="SalesDataGrid" Grid.Row="1" ItemsSource="{Binding Sales}"
+                                  AutoGenerateColumns="False" Background="Transparent" BorderThickness="0"
+                                  RowBackground="#1E293B" AlternatingRowBackground="#1E293B"
+                                  RowStyle="{StaticResource PremiumDataGridRow}"
+                                  ColumnHeaderStyle="{StaticResource PremiumDataGridHeader}"
+                                  Foreground="White" HeadersVisibility="Column" GridLinesVisibility="None"
+                                  CanUserAddRows="False" IsReadOnly="True" MaxHeight="260">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="SYMBOL" Binding="{Binding Symbol}" Width="*" FontWeight="Bold"/>
+                                <DataGridTextColumn Header="QUANTITY" Binding="{Binding QuantityFormatted}" Width="*"/>
+                                <DataGridTextColumn Header="BOUGHT AT" Binding="{Binding BuyPriceFormatted}" Width="*" Foreground="#94A3B8"/>
+                                <DataGridTextColumn Header="SOLD AT" Binding="{Binding SellPriceFormatted}" Width="*"/>
+                                <DataGridTextColumn Header="RECEIVED" Binding="{Binding ProceedsFormatted}" Width="*" FontWeight="Bold"/>
+                                <DataGridTextColumn Header="SALE DATE" Binding="{Binding SaleDate, StringFormat='{}{0:MMM d, yyyy}'}" Width="*" Foreground="#94A3B8"/>
+                                <DataGridTextColumn Header="HELD" Binding="{Binding HoldingLabel}" Width="*" Foreground="#64748B"/>
+                                <DataGridTemplateColumn Header="REALIZED" Width="1.2*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding RealizedProfitLossFormatted}"
+                                                           Foreground="{Binding RealizedColor}" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding RealizedProfitLossPercentageFormatted}"
+                                                           Foreground="#64748B" FontSize="11"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
                     </Grid>
                 </Border>
             </Grid>

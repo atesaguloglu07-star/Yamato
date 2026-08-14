@@ -67,6 +67,9 @@ public partial class MainWindow : Window
     public ObservableCollection<PortfolioItem> PortfolioItems { get; set; } = new();
     public ObservableCollection<AlarmItem> Alarms { get; set; } = new();
 
+    /// <summary>Closed trades. Their profit is banked and no longer moves with prices.</summary>
+    public ObservableCollection<SaleItem> Sales { get; set; } = new();
+
     /// <summary>Source for the allocation bar and the value list underneath it.</summary>
     public ObservableCollection<AllocationSlice> AllocationSlices { get; set; } = new();
 
@@ -228,6 +231,7 @@ public partial class MainWindow : Window
         {
             SyncPortfolioFromDatabase();
             SyncAlarmsFromDatabase();
+            SyncSalesFromDatabase();
 
             var symbols = CollectSymbolsToRefresh(includeMarketList);
             await _marketDataService.RefreshAsync(symbols, force);
@@ -257,6 +261,13 @@ public partial class MainWindow : Window
         symbols.AddRange(PortfolioItems.Where(p => !p.IsManualPrice).Select(p => p.Symbol));
         symbols.AddRange(Alarms.Where(a => !a.IsTriggered).Select(a => a.Symbol));
         symbols.AddRange(_allMarketAssets.Where(a => a.IsFavorite).Select(a => a.Symbol));
+
+        // The lira rate is always fetched, not only when a lira-denominated asset is
+        // held. The sidebar shows it, and the sell dialog needs it to accept proceeds
+        // in lira — which is exactly what a gold sale pays out in. A portfolio of only
+        // dollar-quoted assets would otherwise never look it up, and selling in lira
+        // would be silently unavailable.
+        symbols.Add("TRY=X");
 
         // Priority 2: the market list on screen — a slice of it in rotation, not all of it.
         if (includeMarketList && MarketItems.Count > 0)
@@ -309,6 +320,42 @@ public partial class MainWindow : Window
                 existing.ManualPrice = dbItem.ManualPrice;
             }
         }
+    }
+
+    /// <summary>
+    /// Reloads closed trades. Unlike open positions these never move, so the list is
+    /// simply rebuilt when its contents change.
+    /// </summary>
+    private void SyncSalesFromDatabase()
+    {
+        var dbSales = _databaseService.GetSales();
+
+        if (dbSales.Count == Sales.Count && dbSales.All(db => Sales.Any(s => s.Id == db.Id))) return;
+
+        Sales.Clear();
+        foreach (var sale in dbSales) Sales.Add(sale);
+
+        UpdateRealizedSummary();
+    }
+
+    /// <summary>Totals what has actually been banked, as opposed to what is still on paper.</summary>
+    private void UpdateRealizedSummary()
+    {
+        var realized = Sales.Sum(s => s.RealizedProfitLoss);
+
+        RealizedProfitLossText.Text = realized >= 0
+            ? $"+ $ {realized:N2}"
+            : $"- $ {Math.Abs(realized):N2}";
+        RealizedProfitLossText.Foreground = Brush(realized >= 0 ? "#10B981" : "#EF4444");
+
+        RealizedCountText.Text = Sales.Count switch
+        {
+            0 => "No sales recorded yet",
+            1 => "From 1 sale",
+            _ => $"From {Sales.Count} sales"
+        };
+
+        SalesEmptyText.Visibility = Sales.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void SyncAlarmsFromDatabase()
@@ -820,18 +867,41 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// Updates the price of a hand-priced position. Only these rows expose the button:
-    /// a live row's price is not the user's to set.
-    /// </summary>
-    private async void UpdateManualPrice_Click(object sender, RoutedEventArgs e)
+    /// <summary>Corrects an existing position, including its hand-entered price.</summary>
+    private async void EditTransaction_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: PortfolioItem item } || !item.IsManualPrice) return;
+        if (sender is not FrameworkElement { DataContext: PortfolioItem item }) return;
 
-        var dialog = new UpdatePriceWindow(item) { Owner = this };
+        var dialog = new EditTransactionWindow(item) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.UpdatedItem == null) return;
+
+        _databaseService.UpdatePortfolioItem(dialog.UpdatedItem);
+        await RefreshAsync();
+    }
+
+    /// <summary>
+    /// Records a sale. Unlike deleting, this keeps the trade: what was sold, when,
+    /// and what it actually made.
+    /// </summary>
+    private async void SellTransaction_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: PortfolioItem item }) return;
+
+        var marketPrice = item.IsManualPrice
+            ? item.ManualPrice
+            : _marketDataService.TryGetPrice(item.Symbol, out var live) ? live : 0m;
+
+        var dialog = new SellWindow(item, marketPrice, _marketDataService.UsdTryRate) { Owner = this };
         if (dialog.ShowDialog() != true) return;
 
-        _databaseService.UpdateManualPrice(item.Id, dialog.NewPrice);
+        if (!_databaseService.SellPortfolioItem(item.Id, dialog.SoldQuantity, dialog.SellPrice, dialog.SaleDate))
+        {
+            MessageBox.Show(
+                "The sale could not be recorded — the position may have changed. Please try again.",
+                "Sell", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         await RefreshAsync();
     }
 

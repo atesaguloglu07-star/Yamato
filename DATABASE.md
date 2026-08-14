@@ -59,6 +59,11 @@ warning below first.
 | `Portfolio` | Your positions: symbol, company, quantity, average price, purchase date, dividend income, and whether the price is hand-entered |
 | `Favorites` | Symbols starred on the Markets screen |
 | `Alarms` | Price alerts, with target price and whether they have fired |
+| `Sales` | Closed trades: what was sold, at what price, when it was bought and sold |
+
+Selling writes to `Sales` and reduces (or removes) the `Portfolio` row **in one
+transaction**. Doing only half of that would leave the portfolio quietly wrong — the
+kind of error nobody notices until the numbers stop adding up.
 
 `IsManualPrice` and `ManualPrice` cover assets no price feed carries — Turkish
 TEFAS funds are not on Yahoo, and TEFAS blocks automated access. Those rows are

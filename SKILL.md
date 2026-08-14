@@ -53,7 +53,7 @@ with three views: Portfolio, Markets and Alerts.
 
 ### 3. Tests (`NexusFolio.Tests`)
 
-* Run with `dotnet test NexusFolio.Tests` — 141 tests. The ones in
+* Run with `dotnet test NexusFolio.Tests` — 163 tests. The ones in
   `SymbolLookupTests` reach the network; they stay quiet rather than fail when
   there is no connection, but assert strictly when the service answers.
 * Every test builds its own database in a temporary folder and never touches the
@@ -119,6 +119,26 @@ with three views: Portfolio, Markets and Alerts.
   * Hand-priced assets are held flat, and the user is told so in the status line.
 * History is fetched on demand and cached for 30 minutes — it is off the 2-second
   refresh loop, since yesterday's closes do not change.
+
+### 7. Selling and editing
+
+* **Selling is not deleting.** `SellPortfolioItem` records the trade in `Sales` and
+  reduces the position **in a single transaction** — doing one without the other
+  leaves the portfolio wrong in a way nobody notices for weeks. Selling the whole
+  position removes its row; the record lives on in `Sales`.
+* Proceeds can be entered in lira. `TRY=X` is therefore fetched on **every** refresh,
+  not only when a lira-denominated asset is held: a portfolio of dollar-quoted assets
+  would otherwise never look up the rate, and selling gold in lira — the normal case
+  in Turkey — would be silently unavailable.
+* Editing keeps the row id and its purchase date. The old workaround (delete and
+  re-add) destroyed the date the performance chart is rebuilt from.
+
+> **Change notification is not optional here.** `Quantity`, `AveragePrice`,
+> `CompanyName`, `PurchaseDate` and `DividendIncome` all raise `PropertyChanged`,
+> because a sale or an edit alters them while the row is on screen. They were plain
+> auto-properties once: selling 2 of 3.96 grams updated the database correctly but
+> the table kept showing 3.96 until restart. Every data-layer test passed — only
+> running the app caught it.
 
 ## 🚀 Terminal commands
 
