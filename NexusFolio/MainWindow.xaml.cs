@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -71,6 +73,25 @@ public partial class MainWindow : Window
     /// <summary>Closed trades. Their profit is banked and no longer moves with prices.</summary>
     public ObservableCollection<SaleItem> Sales { get; set; } = new();
 
+    /// <summary>How each part of the portfolio is doing — crypto against gold, and so on.</summary>
+    public ObservableCollection<CategoryPerformance> Categories { get; set; } = new();
+
+    /// <summary>
+    /// One group per symbol, reused across refreshes. The same instance has to come
+    /// back every time or the grouped table would collapse and redraw on every tick.
+    /// </summary>
+    private readonly Dictionary<string, PositionGroup> _groupBySymbol = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Symbol → catalog category, for the category breakdown.</summary>
+    private readonly Dictionary<string, string> _categoryBySymbol = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The portfolio table, grouped by asset so several purchases read as one position.
+    /// Named GroupedPortfolio rather than PortfolioView because the latter is already
+    /// the x:Name of the Portfolio screen itself.
+    /// </summary>
+    public ICollectionView? GroupedPortfolio { get; private set; }
+
     /// <summary>Source for the allocation bar and the value list underneath it.</summary>
     public ObservableCollection<AllocationSlice> AllocationSlices { get; set; } = new();
 
@@ -87,7 +108,16 @@ public partial class MainWindow : Window
         _historyService = new PortfolioHistoryService();
         _historyService.RegisterDerivedSymbols(_catalogService.DerivedSymbols);
 
+        // Several purchases of one asset appear under a single summary row, which the
+        // detail can be expanded from. Grouping on the shared PositionGroup instance
+        // keeps the groups stable across refreshes.
+        GroupedPortfolio = CollectionViewSource.GetDefaultView(PortfolioItems);
+        GroupedPortfolio.GroupDescriptions.Add(new PropertyGroupDescription(nameof(PortfolioItem.Group)));
+
         _allMarketAssets = _catalogService.CreateMarketItems();
+
+        foreach (var definition in _catalogService.Definitions)
+            _categoryBySymbol[definition.Symbol] = definition.Category;
         _marketDataService.RegisterNativeQuoteSymbols(_catalogService.NativeQuoteSymbols);
         _marketDataService.RegisterDerivedSymbols(_catalogService.DerivedSymbols);
 
@@ -99,8 +129,11 @@ public partial class MainWindow : Window
         _statusTimer.Tick += (s, e) => UpdateStatusBar();
 
         PricesGrid.ItemsSource = MarketItems;
-        PortfolioDataGrid.ItemsSource = PortfolioItems;
+        // The portfolio grid binds to PortfolioView in XAML — the grouped view of the
+        // same collection — so it is deliberately not assigned here.
+        PortfolioDataGrid.ItemsSource = GroupedPortfolio;
         AlarmsGrid.ItemsSource = Alarms;
+        CategoryList.ItemsSource = Categories;
         AllocationLegend.ItemsSource = AllocationSlices;
         Loaded += MainWindow_Loaded;
         Closed += (s, e) => { _refreshTimer.Stop(); _statusTimer.Stop(); };
@@ -239,6 +272,7 @@ public partial class MainWindow : Window
 
             // Control returns to the UI thread after await; no Dispatcher.Invoke needed.
             ApplyPrices();
+            RefreshGroupsAndCategories();
             UpdateSummary();
             UpdateAllocation();
             UpdateStatusBar();
@@ -307,6 +341,7 @@ public partial class MainWindow : Window
 
         foreach (var dbItem in dbPortfolio)
         {
+            dbItem.Group = GroupFor(dbItem.Symbol);
             var existing = PortfolioItems.FirstOrDefault(p => p.Id == dbItem.Id);
             if (existing == null)
             {
@@ -321,6 +356,40 @@ public partial class MainWindow : Window
                 existing.ManualPrice = dbItem.ManualPrice;
             }
         }
+    }
+
+    /// <summary>
+    /// The group for a symbol, created once and reused. Returning a fresh instance
+    /// each refresh would make the grouped table collapse and redraw every tick.
+    /// </summary>
+    private PositionGroup GroupFor(string symbol)
+    {
+        if (!_groupBySymbol.TryGetValue(symbol, out var group))
+        {
+            group = new PositionGroup(symbol);
+            _groupBySymbol[symbol] = group;
+        }
+        return group;
+    }
+
+    /// <summary>Recomputes each asset's combined totals and the per-category breakdown.</summary>
+    private void RefreshGroupsAndCategories()
+    {
+        foreach (var (symbol, group) in _groupBySymbol)
+        {
+            var lots = PortfolioItems
+                .Where(p => string.Equals(p.Symbol, symbol, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (lots.Count > 0) group.Refresh(lots);
+        }
+
+        var breakdown = CategoryPerformance.Build(PortfolioItems, _categoryBySymbol);
+
+        Categories.Clear();
+        foreach (var row in breakdown) Categories.Add(row);
+
+        CategoryEmptyText.Visibility = breakdown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>
@@ -436,6 +505,18 @@ public partial class MainWindow : Window
 
         var totalProfitLoss = (totalValue - totalCost) + totalDividend;
         var totalProfitLossPercentage = totalCost > 0 ? (totalProfitLoss / totalCost) * 100 : 0;
+
+        // What the whole exercise has actually produced: gains still on paper, gains
+        // already banked, and dividends collected. Each was shown separately before,
+        // and the one number that answers "am I ahead" existed nowhere.
+        var realized = Sales.Sum(s => s.RealizedProfitLoss);
+        var totalReturn = totalProfitLoss + realized;
+
+        TotalReturnText.Text = totalReturn >= 0 ? $"+ $ {totalReturn:N2}" : $"- $ {Math.Abs(totalReturn):N2}";
+        TotalReturnText.Foreground = Brush(totalReturn >= 0 ? "#10B981" : "#EF4444");
+        TotalReturnBreakdownText.Text =
+            $"open {totalProfitLoss:+0.00;-0.00;0.00}  ·  realized {realized:+0.00;-0.00;0.00}" +
+            (totalDividend > 0 ? $"  ·  dividends +{totalDividend:N2}" : string.Empty);
 
         TotalBalanceText.Text = $"$ {totalValue:N2}";
 
@@ -729,7 +810,9 @@ public partial class MainWindow : Window
 
     private void ShowView(UIElement view, Button nav)
     {
-        foreach (var candidate in new[] { PortfolioView, PerformanceView, PricesView, AlarmsView })
+        // Typed explicitly: the portfolio screen is a ScrollViewer while the others are
+        // Grids, so the array has no single inferred element type.
+        foreach (UIElement candidate in new UIElement[] { PortfolioView, PerformanceView, PricesView, AlarmsView })
             candidate.Visibility = ReferenceEquals(candidate, view) ? Visibility.Visible : Visibility.Collapsed;
 
         SetActiveNav(nav);
@@ -785,7 +868,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        var first = _history[0];
         var last = _history[^1];
 
         // Portfolio totals always use 2 decimals, like the summary cards. PriceFormat.Money
@@ -794,13 +876,17 @@ public partial class MainWindow : Window
         HistoryValueText.Text = $"$ {last.Value:N2}";
         HistoryCostText.Text = $"$ {last.Cost:N2}";
 
-        var change = last.Value - first.Value;
-        var percentage = first.Value > 0 ? change / first.Value * 100 : 0;
+        // Value against what was paid, NOT value now against value then. Comparing the
+        // ends of the line counts money paid in during the period as if it were a gain:
+        // adding a second gold purchase mid-period showed "+104%" when the holdings had
+        // barely moved.
+        var profit = last.ProfitLoss;
+        var percentage = last.ProfitLossPercentage;
 
-        HistoryChangeText.Text = first.Value > 0
-            ? $"{(change >= 0 ? "+" : "-")}$ {Math.Abs(change):N2}  ({percentage:+0.00;-0.00;0.00}%)"
+        HistoryChangeText.Text = last.Cost > 0
+            ? $"{(profit >= 0 ? "+" : "-")}$ {Math.Abs(profit):N2}  ({percentage:+0.00;-0.00;0.00}%)"
             : "-";
-        HistoryChangeText.Foreground = Brush(change >= 0 ? "#34D399" : "#F87171");
+        HistoryChangeText.Foreground = Brush(profit >= 0 ? "#34D399" : "#F87171");
     }
 
     private void RedrawChart()

@@ -53,7 +53,7 @@ with three views: Portfolio, Markets and Alerts.
 
 ### 3. Tests (`NexusFolio.Tests`)
 
-* Run with `dotnet test NexusFolio.Tests` — 193 tests. The ones in
+* Run with `dotnet test NexusFolio.Tests` — 208 tests. The ones in
   `SymbolLookupTests` reach the network; they stay quiet rather than fail when
   there is no connection, but assert strictly when the service answers.
 * Every test builds its own database in a temporary folder and never touches the
@@ -167,6 +167,27 @@ with three views: Portfolio, Markets and Alerts.
 > auto-properties once: selling 2 of 3.96 grams updated the database correctly but
 > the table kept showing 3.96 until restart. Every data-layer test passed — only
 > running the app caught it.
+
+### 9. Several purchases of one asset
+
+* Buying gold twice writes two rows — each keeps its own date and price, and that
+  record is the point of the app. `PositionGroup` sits on top: total quantity,
+  **weighted** average cost, combined profit. Averaging the two prices instead
+  would be wrong whenever the amounts differ.
+* The table groups on `PortfolioItem.Group`, and `GroupFor` returns the **same
+  instance** per symbol every refresh. A fresh instance each tick would make the
+  grouped table collapse and redraw twice a second.
+* Annualised return is withheld under a week. Scaling two days of movement to a
+  year produces spectacular figures that mean nothing.
+* `CategoryPerformance.Build` puts unknown symbols under "Other" rather than
+  dropping them, so the parts always add up to the whole.
+* The Performance summary shows **value against cost**, not value now against value
+  at the start of the window. Comparing the ends of the line counts money paid in
+  during the period as if it were profit — adding a second gold purchase mid-period
+  displayed "+104%" when the holdings had barely moved.
+* The portfolio screen is a `ScrollViewer`. With summary cards, allocation and the
+  table stacked it is taller than a laptop screen, and the table was previously
+  pushed off the bottom where it could not be reached at all.
 
 ## 🚀 Terminal commands
 

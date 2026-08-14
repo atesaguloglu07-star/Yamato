@@ -165,6 +165,40 @@ public class PortfolioItem : INotifyPropertyChanged
     /// <summary>Marks hand-entered rows in the table so their price is not mistaken for live.</summary>
     public string PriceSourceLabel => IsManualPrice ? "manual" : string.Empty;
 
+    /// <summary>
+    /// The group this purchase belongs to. Several purchases of one asset are shown
+    /// under a single summary, so the table answers "how much do I hold in total"
+    /// without losing what each individual purchase cost.
+    /// </summary>
+    public PositionGroup? Group { get; set; }
+
+    /// <summary>How long this particular purchase has been held.</summary>
+    public int HoldingDays => Math.Max(0, (DateTime.Now.Date - PurchaseDate.Date).Days);
+
+    /// <summary>
+    /// Return scaled to a year. Withheld under a week: annualising a couple of days
+    /// of movement produces impressive figures that mean nothing.
+    /// </summary>
+    public decimal? AnnualizedReturn
+    {
+        get
+        {
+            var cost = AveragePrice * Quantity;
+            if (HoldingDays < 7 || cost <= 0) return null;
+            return ProfitLossPercentage * 365m / HoldingDays;
+        }
+    }
+
+    public string HoldingLabel => HoldingDays switch
+    {
+        0 => "today",
+        1 => "1 day",
+        _ => $"{HoldingDays} days"
+    };
+
+    public string AnnualizedLabel =>
+        AnnualizedReturn is { } annual ? $"{annual:+0.0;-0.0;0.0}%/yr" : "—";
+
     // Dividend income
     private decimal _dividendIncome;
     public decimal DividendIncome

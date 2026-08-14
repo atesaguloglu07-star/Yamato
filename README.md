@@ -23,6 +23,8 @@ so every position in the portfolio is comparable.
 * 💵 **Enter a quantity or an amount** — type how much you spent and the quantity is worked out from the price.
 * 💸 **Sell, in lira or dollars** — record a full or partial sale and the trade is kept, not deleted: what you sold, when, and what it actually made. Gold sold at a jeweller pays out in lira, so proceeds can be entered that way and are converted at the live rate.
 * ✎ **Edit any transaction** — fix a mistyped quantity or price without deleting the row and losing its purchase date.
+* 🧮 **Buy the same asset again and it reads as one holding** — a summary row shows total quantity, weighted average cost and combined profit; expand it to see what each individual purchase cost and when.
+* 🔍 **Profit in detail** — open, realized and dividends totalled into one figure; profit split by category; how long each position has been held and what that is worth annualised.
 * 📈 **Performance history** — a value-vs-invested chart over 1M / 3M / 1Y, rebuilt from your purchase dates and historical closes, so it is useful from the first day rather than only going forward.
 * 📊 **Wide market coverage** — 986 assets, including most of Borsa Istanbul (621 companies), plus crypto, US stocks, mutual funds, ETFs, commodities, indices and forex.
 * 🆕 **New listings** — companies that IPO on Borsa Istanbul are in the catalog, so a recent listing can be found by name instead of by memorising its ticker. `XHARZ.IS` tracks the BIST IPO index as a whole.
@@ -54,7 +56,7 @@ would be and how it gets migrated.
 * **Storage:** SQLite with Dapper
 * **Data source:** Yahoo Finance (bulk spark API and chart API)
 * **Concurrency:** `Task.WhenAll` to fetch dozens of quotes in parallel
-* **Tests:** xUnit — 193 tests
+* **Tests:** xUnit — 208 tests
 
 ## 💻 Running it
 

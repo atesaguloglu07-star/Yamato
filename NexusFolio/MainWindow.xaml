@@ -130,8 +130,13 @@
         <!-- Main Content Area -->
         <Grid Grid.Column="1" Margin="30">
             
-            <!-- PORTFOLIO VIEW -->
-            <Grid x:Name="PortfolioView" Visibility="Visible">
+            <!-- PORTFOLIO VIEW
+                 Scrollable: with the summary cards, allocation and the holdings table
+                 stacked, the page is taller than a laptop screen. Without this the
+                 table was pushed off the bottom and could not be reached at all. -->
+            <ScrollViewer x:Name="PortfolioView" Visibility="Visible"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -154,7 +159,7 @@
                     <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
                         <StackPanel>
                             <TextBlock Text="💰 Total Balance" Foreground="#94A3B8" FontSize="15" FontWeight="SemiBold"/>
-                            <TextBlock x:Name="TotalBalanceText" Text="$ 0.00" Foreground="White" FontSize="36" FontWeight="Bold" Margin="0,15,0,8"/>
+                            <TextBlock x:Name="TotalBalanceText" Text="$ 0.00" Foreground="White" FontSize="34" FontWeight="Bold" Margin="0,12,0,6"/>
                         </StackPanel>
                     </Border>
 
@@ -165,15 +170,36 @@
                             <TextBlock x:Name="TotalProfitLossPercentageText" Text="0.00%" Foreground="#34D399" FontSize="14" FontWeight="Bold"/>
                             <TextBlock x:Name="DailyChangeText" Text="Today: -" Foreground="#64748B" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0"/>
 
-                            <!-- What has actually been banked, separate from paper gains -->
-                            <Border Background="#0F172A" CornerRadius="8" Padding="10,8" Margin="0,14,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="💰 REALIZED (SOLD)" Foreground="#64748B" FontSize="10" FontWeight="Bold"/>
-                                    <TextBlock x:Name="RealizedProfitLossText" Text="+ $ 0.00" Foreground="#10B981"
-                                               FontSize="18" FontWeight="Bold" Margin="0,4,0,0"/>
-                                    <TextBlock x:Name="RealizedCountText" Text="No sales recorded yet" Foreground="#64748B" FontSize="11"/>
-                                </StackPanel>
-                            </Border>
+                            <!-- Banked gains and the overall figure, side by side so the card
+                                 stays short enough to leave the holdings table on screen. -->
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Background="#0F172A" CornerRadius="8" Padding="10,8" Margin="0,0,4,0">
+                                    <StackPanel>
+                                        <TextBlock Text="💰 REALIZED" Foreground="#64748B" FontSize="9" FontWeight="Bold"/>
+                                        <TextBlock x:Name="RealizedProfitLossText" Text="+ $ 0.00" Foreground="#10B981"
+                                                   FontSize="16" FontWeight="Bold" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="RealizedCountText" Text="No sales yet" Foreground="#64748B"
+                                                   FontSize="10" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- The single number that answers "am I ahead": paper gains,
+                                     banked gains and dividends together. -->
+                                <Border Grid.Column="1" Background="#0F172A" CornerRadius="8" Padding="10,8" Margin="4,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="🎯 TOTAL RETURN" Foreground="#64748B" FontSize="9" FontWeight="Bold"/>
+                                        <TextBlock x:Name="TotalReturnText" Text="+ $ 0.00" Foreground="#10B981"
+                                                   FontSize="16" FontWeight="Bold" Margin="0,2,0,0"/>
+                                        <TextBlock x:Name="TotalReturnBreakdownText" Text="" Foreground="#64748B"
+                                                   FontSize="10" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
                         </StackPanel>
                     </Border>
 
@@ -217,8 +243,11 @@
                                    Text="No assets yet — start with &quot;+ Add Transaction&quot;."
                                    Foreground="#64748B" FontSize="13" Margin="0,18,0,0" Visibility="Collapsed"/>
 
-                        <!-- Value list: each slice's amount and share, readable without a tooltip -->
-                        <ItemsControl x:Name="AllocationLegend" Grid.Row="2" Margin="0,16,0,0">
+                        <!-- Value list: each slice's amount and share, readable without a tooltip.
+                             Height is capped so a portfolio with many assets cannot push the
+                             holdings table off the screen; it scrolls within the card instead. -->
+                        <ItemsControl x:Name="AllocationLegend" Grid.Row="2" Margin="0,16,0,0"
+                                      MaxHeight="150" ScrollViewer.VerticalScrollBarVisibility="Auto">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Grid Margin="0,5">
@@ -261,16 +290,106 @@
                     </Grid>
                 </Border>
 
-                <DataGrid x:Name="PortfolioDataGrid" Grid.Row="3" AutoGenerateColumns="False" Background="Transparent" 
+                <DataGrid x:Name="PortfolioDataGrid" Grid.Row="3" AutoGenerateColumns="False" Background="Transparent"
                           BorderThickness="0" RowBackground="#1E293B" AlternatingRowBackground="#1E293B"
                           RowStyle="{StaticResource PremiumDataGridRow}" ColumnHeaderStyle="{StaticResource PremiumDataGridHeader}"
-                          Foreground="White" HeadersVisibility="Column" GridLinesVisibility="None" CanUserAddRows="False">
+                          Foreground="White" HeadersVisibility="Column" GridLinesVisibility="None" CanUserAddRows="False"
+                          ItemsSource="{Binding GroupedPortfolio}" MinHeight="180">
+
+                    <!-- One summary row per asset; the individual purchases sit underneath
+                         it, collapsed by default. Buying gold twice should read as one
+                         holding without losing what each purchase cost. -->
+                    <DataGrid.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.ContainerStyle>
+                                <Style TargetType="GroupItem">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="GroupItem">
+                                                <Expander IsExpanded="False" Background="Transparent" BorderThickness="0"
+                                                          Margin="0,0,0,6">
+                                                    <Expander.Header>
+                                                        <Grid Margin="0,6">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="2.6*"/>
+                                                                <ColumnDefinition Width="0.9*"/>
+                                                                <ColumnDefinition Width="1.1*"/>
+                                                                <ColumnDefinition Width="1.1*"/>
+                                                                <ColumnDefinition Width="1.5*"/>
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <TextBlock Text="{Binding Name.Symbol}" Foreground="White"
+                                                                               FontWeight="Bold" FontSize="14"/>
+                                                                    <TextBlock Text="{Binding Name.Name}" Foreground="#94A3B8"
+                                                                               FontSize="12" Margin="10,1,0,0"
+                                                                               TextTrimming="CharacterEllipsis"/>
+                                                                </StackPanel>
+                                                                <TextBlock Foreground="#64748B" FontSize="10" Margin="0,2,0,0">
+                                                                    <Run Text="{Binding Name.LotSummary, Mode=OneWay}"/>
+                                                                    <Run Text=" · "/>
+                                                                    <Run Text="{Binding Name.HoldingSummary, Mode=OneWay}"/>
+                                                                </TextBlock>
+                                                            </StackPanel>
+
+                                                            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                                                <TextBlock Text="HOLDING" Foreground="#64748B" FontSize="9"/>
+                                                                <TextBlock Text="{Binding Name.QuantityFormatted}" Foreground="White"
+                                                                           FontWeight="Bold" FontSize="13"/>
+                                                            </StackPanel>
+
+                                                            <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                                                                <TextBlock Text="AVG COST" Foreground="#64748B" FontSize="9"/>
+                                                                <TextBlock Text="{Binding Name.AverageCostFormatted}" Foreground="#CBD5E1"
+                                                                           FontSize="13"/>
+                                                            </StackPanel>
+
+                                                            <StackPanel Grid.Column="3" Margin="0,0,12,0">
+                                                                <TextBlock Text="VALUE" Foreground="#64748B" FontSize="9"/>
+                                                                <TextBlock Text="{Binding Name.CurrentValueFormatted}" Foreground="White"
+                                                                           FontWeight="Bold" FontSize="13"/>
+                                                            </StackPanel>
+
+                                                            <StackPanel Grid.Column="4">
+                                                                <TextBlock Text="PROFIT / LOSS" Foreground="#64748B" FontSize="9"/>
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <TextBlock Text="{Binding Name.ProfitLossFormatted}"
+                                                                               Foreground="{Binding Name.ProfitLossColor}"
+                                                                               FontWeight="Bold" FontSize="14"/>
+                                                                    <TextBlock Text="{Binding Name.ProfitLossPercentageFormatted}"
+                                                                               Foreground="#64748B" FontSize="11" Margin="8,2,0,0"/>
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Expander.Header>
+
+                                                    <ItemsPresenter Margin="14,4,0,0"/>
+                                                </Expander>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </GroupStyle.ContainerStyle>
+                        </GroupStyle>
+                    </DataGrid.GroupStyle>
+
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="SYMBOL" Binding="{Binding Symbol}" Width="*" FontWeight="Bold"/>
                         <DataGridTextColumn Header="COMPANY" Binding="{Binding CompanyName}" Width="1.5*"/>
                         <DataGridTextColumn Header="QUANTITY" Binding="{Binding QuantityFormatted}" Width="*"/>
                         <DataGridTextColumn Header="PURCHASE PRICE ($)" Binding="{Binding AveragePriceFormatted}" Width="*"/>
                         <DataGridTextColumn Header="PURCHASE DATE" Binding="{Binding PurchaseDate, StringFormat='{}{0:MMM d, yyyy}'}" Width="*" Foreground="#94A3B8"/>
+                        <DataGridTemplateColumn Header="HELD" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding HoldingLabel}" Foreground="#94A3B8" FontSize="12"/>
+                                        <TextBlock Text="{Binding AnnualizedLabel}" Foreground="#64748B" FontSize="10"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <!-- Hand-priced rows carry a "manual" tag so their price is not read as live -->
                         <DataGridTemplateColumn Header="CURRENT PRICE ($)" Width="*">
                             <DataGridTemplateColumn.CellTemplate>
@@ -343,6 +462,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>
+            </ScrollViewer>
 
             <!-- PRICES VIEW -->
             <Grid x:Name="PricesView" Visibility="Collapsed">
@@ -443,6 +563,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0" Margin="0,0,0,20">
@@ -479,7 +600,7 @@
                                 <TextBlock x:Name="HistoryValueText" Text="$ 0.00" Foreground="White" FontSize="24" FontWeight="Bold"/>
                             </StackPanel>
                             <StackPanel Margin="0,0,40,0">
-                                <TextBlock Text="CHANGE OVER PERIOD" Foreground="#64748B" FontSize="11" FontWeight="Bold"/>
+                                <TextBlock Text="PROFIT / LOSS" Foreground="#64748B" FontSize="11" FontWeight="Bold"/>
                                 <TextBlock x:Name="HistoryChangeText" Text="-" Foreground="#34D399" FontSize="24" FontWeight="Bold"/>
                             </StackPanel>
                             <StackPanel>
@@ -509,8 +630,58 @@
                     </Grid>
                 </Border>
 
+                <!-- Where the portfolio is winning and losing. The overall figure hides
+                     this: flat overall can mean a big gain here and an equal loss there. -->
+                <Border Grid.Row="3" Style="{StaticResource CardStyle}" Margin="0,20,0,0">
+                    <StackPanel>
+                        <TextBlock Text="By category" Foreground="White" FontSize="17" FontWeight="Bold" Margin="0,0,0,12"/>
+
+                        <TextBlock x:Name="CategoryEmptyText" Text="Nothing held yet."
+                                   Foreground="#64748B" FontSize="13"/>
+
+                        <ItemsControl x:Name="CategoryList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.4*"/>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="1.2*"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="{Binding Category}" Foreground="White" FontWeight="SemiBold" FontSize="13"/>
+                                            <TextBlock Text="{Binding AssetSummary}" Foreground="#64748B" FontSize="10"/>
+                                        </StackPanel>
+
+                                        <!-- Share of the portfolio, drawn rather than only stated -->
+                                        <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0"
+                                              HorizontalAlignment="Left" Width="200">
+                                            <Border Background="#0F172A" CornerRadius="4" Height="8"/>
+                                            <Border Background="#3B82F6" CornerRadius="4" Height="8"
+                                                    HorizontalAlignment="Left" Width="{Binding BarWidth}"/>
+                                        </Grid>
+
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="{Binding ValueFormatted}" Foreground="White" FontSize="13" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding ShareFormatted}" Foreground="#64748B" FontSize="10"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="3">
+                                            <TextBlock Text="{Binding ProfitLossFormatted}" Foreground="{Binding ProfitLossColor}"
+                                                       FontWeight="Bold" FontSize="13"/>
+                                            <TextBlock Text="{Binding ProfitLossPercentageFormatted}" Foreground="#64748B" FontSize="10"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
                 <!-- Closed trades: what was actually banked, and when -->
-                <Border Grid.Row="3" Style="{StaticResource CardStyle}" Margin="0,20,0,0" MinHeight="150">
+                <Border Grid.Row="4" Style="{StaticResource CardStyle}" Margin="0,20,0,0" MinHeight="150">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
