@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NexusFolio.Models;
+
+namespace NexusFolio.Services;
+
+/// <summary>
+/// Rebuilds what the portfolio was worth on each past day, from the purchase dates
+/// already recorded and the historical closing prices of the assets held.
+///
+/// This is pure arithmetic with no network access, which is the point: the awkward
+/// parts here are date alignment and carrying values forward, and those need to be
+/// testable without a live price service.
+///
+/// The rules it encodes:
+///  • A position contributes nothing before its purchase date.
+///  • Markets have different calendars — a stock has ~252 trading days a year while
+///    crypto has 365, and exchange rates are published on their own schedule. So a
+///    missing day never means "worth nothing"; the last known price is carried
+///    forward instead.
+///  • Hand-priced assets (TEFAS funds) have no history at all, so they are held flat
+///    at their current price. That is an approximation, and the caller is told.
+/// </summary>
+public static class PortfolioSeriesBuilder
+{
+    /// <summary>
+    /// Reads a series on a given day, using the most recent close at or before it.
+    ///
+    /// Returns null when the date falls before the series starts — that is genuinely
+    /// unknown, and guessing would invent a value that never existed.
+    /// </summary>
+    public static decimal? CloseOn(IReadOnlyList<PricePoint> points, DateOnly date)
+    {
+        if (points.Count == 0) return null;
+
+        decimal? carried = null;
+
+        foreach (var point in points)
+        {
+            if (point.Date > date) break;
+            carried = point.Close;
+        }
+
+        return carried;
+    }
+
+    /// <summary>
+    /// Converts a series into USD using an exchange-rate series quoted as units per
+    /// USD (the shape Yahoo returns for TRY=X). Rates are carried forward too, since
+    /// currency and equity calendars do not line up.
+    ///
+    /// Days whose rate is not yet known are dropped rather than converted at a
+    /// guessed rate — a wrong rate would silently distort the whole chart.
+    /// </summary>
+    public static SymbolSeries ToUsd(SymbolSeries series, IReadOnlyList<PricePoint> ratePerUsd)
+    {
+        if (string.Equals(series.Currency, "USD", StringComparison.OrdinalIgnoreCase))
+            return series;
+
+        var converted = new List<PricePoint>(series.Points.Count);
+
+        foreach (var point in series.Points)
+        {
+            var rate = CloseOn(ratePerUsd, point.Date);
+            if (rate is null or <= 0) continue;
+
+            converted.Add(new PricePoint(point.Date, point.Close / rate.Value));
+        }
+
+        return new SymbolSeries { Symbol = series.Symbol, Currency = "USD", Points = converted };
+    }
+
+    /// <summary>
+    /// The days the chart will plot: every day any held asset has a price for,
+    /// bounded by <paramref name="from"/>. Using the union rather than one asset's
+    /// calendar means a crypto-only portfolio still gets weekend points, and a
+    /// stock-only one does not get empty ones.
+    /// </summary>
+    public static List<DateOnly> TimelineOf(IEnumerable<SymbolSeries> series, DateOnly from, DateOnly to)
+    {
+        var dates = new SortedSet<DateOnly>();
+
+        foreach (var s in series)
+            foreach (var point in s.Points)
+                if (point.Date >= from && point.Date <= to)
+                    dates.Add(point.Date);
+
+        return dates.ToList();
+    }
+
+    /// <summary>
+    /// Builds the value and cost series.
+    /// </summary>
+    /// <param name="positions">Portfolio rows, each with a purchase date and quantity.</param>
+    /// <param name="usdSeries">Historical closes per symbol, already converted to USD.</param>
+    /// <param name="timeline">Days to plot, ascending.</param>
+    public static List<HistoryPoint> Build(
+        IReadOnlyList<PortfolioItem> positions,
+        IReadOnlyDictionary<string, SymbolSeries> usdSeries,
+        IReadOnlyList<DateOnly> timeline)
+    {
+        var points = new List<HistoryPoint>(timeline.Count);
+
+        foreach (var date in timeline)
+        {
+            decimal value = 0m;
+            decimal cost = 0m;
+            var contributed = false;
+
+            foreach (var position in positions)
+            {
+                var purchased = DateOnly.FromDateTime(position.PurchaseDate);
+                if (purchased > date) continue; // not owned yet
+
+                cost += position.AveragePrice * position.Quantity;
+
+                if (position.IsManualPrice)
+                {
+                    // No history exists for these; held flat at the price the user maintains.
+                    value += position.ManualPrice * position.Quantity;
+                    contributed = true;
+                    continue;
+                }
+
+                if (!usdSeries.TryGetValue(position.Symbol, out var series)) continue;
+
+                var close = CloseOn(series.Points, date);
+                if (close is null) continue; // price unknown this far back
+
+                value += close.Value * position.Quantity;
+                contributed = true;
+            }
+
+            // A day where nothing could be priced is left out rather than drawn as
+            // zero, which would show a crash that never happened.
+            if (contributed) points.Add(new HistoryPoint(date, value, cost));
+        }
+
+        return points;
+    }
+}

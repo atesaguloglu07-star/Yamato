@@ -67,6 +67,11 @@ public class MarketDataService
     private readonly ConcurrentDictionary<string, decimal> _fxRates = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, DateTime> _fallbackCooldown = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _nativeQuoteSymbols = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Symbol → the symbol it is priced from, and the unit divisor.</summary>
+    private readonly ConcurrentDictionary<string, (string Source, decimal Divisor)> _derived =
+        new(StringComparer.OrdinalIgnoreCase);
+
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
     private int _consecutiveFailures;
@@ -104,6 +109,38 @@ public class MarketDataService
             _nativeQuoteSymbols.Add(symbol.Trim().ToUpperInvariant());
     }
 
+    /// <summary>
+    /// Registers symbols priced from another symbol in a different unit.
+    ///
+    /// Gold and silver are quoted per troy ounce, but in Turkey they are bought and
+    /// held by the gram. Storing a gram holding as a fraction of an ounce
+    /// (0.10 g = 0.0032151 oz) is technically correct and practically unusable, so
+    /// "gram gold" is its own asset priced at the ounce contract divided by 31.1035.
+    /// </summary>
+    public void RegisterDerivedSymbols(IEnumerable<(string Symbol, string Source, decimal Divisor)> derived)
+    {
+        foreach (var (symbol, source, divisor) in derived)
+        {
+            if (string.IsNullOrWhiteSpace(symbol) || string.IsNullOrWhiteSpace(source) || divisor <= 0) continue;
+
+            _derived[symbol.Trim().ToUpperInvariant()] =
+                (source.Trim().ToUpperInvariant(), divisor);
+        }
+    }
+
+    /// <summary>Computes a derived symbol's quote from its source, if the source has one.</summary>
+    private void DeriveQuote(string symbol)
+    {
+        if (!_derived.TryGetValue(symbol, out var rule)) return;
+        if (!_quotes.TryGetValue(rule.Source, out var source) || source.Price <= 0) return;
+
+        var quote = _quotes.GetOrAdd(symbol, s => new Quote { Symbol = s });
+        quote.Price = source.Price / rule.Divisor;
+        quote.PreviousClose = source.PreviousClose / rule.Divisor;
+        quote.Currency = source.Currency;
+        quote.UpdatedAt = source.UpdatedAt;
+    }
+
     /// <summary>Returns the cached price in USD; false when the symbol was never resolved.</summary>
     public bool TryGetPrice(string symbol, out decimal price)
     {
@@ -128,13 +165,20 @@ public class MarketDataService
     /// <returns>True when at least one symbol could be refreshed.</returns>
     public async Task<bool> RefreshAsync(IEnumerable<string> symbols, bool force = false)
     {
-        var wanted = symbols
+        var requested = symbols
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .Select(s => s.Trim().ToUpperInvariant())
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        if (wanted.Count == 0) return true;
+        if (requested.Count == 0) return true;
+
+        // Derived symbols have no quote of their own; their source is fetched instead
+        // and the price is divided afterwards (gram gold from an ounce contract).
+        var wanted = requested
+            .Select(s => _derived.TryGetValue(s, out var d) ? d.Source : s)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         // Skip this pass if the previous one is still running (prevents request pile-up).
         if (!await _refreshLock.WaitAsync(0)) return false;
@@ -200,6 +244,9 @@ public class MarketDataService
                 if (await FetchSingleAsync(symbol)) resolved++;
                 else _fallbackCooldown[symbol] = DateTime.Now + FallbackCooldown;
             }
+
+            // 6) Derive the symbols that are expressed in another unit of their source.
+            foreach (var symbol in requested) DeriveQuote(symbol);
 
             if (resolved > 0)
             {

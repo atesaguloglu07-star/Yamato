@@ -1,0 +1,297 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NexusFolio.Models;
+using NexusFolio.Services;
+using Xunit;
+
+namespace NexusFolio.Tests;
+
+/// <summary>
+/// Tests for rebuilding portfolio history.
+///
+/// The hard part is not the arithmetic, it is the calendars: a stock trades ~252
+/// days a year, crypto trades 365, and exchange rates are published on their own
+/// schedule. A naive exact-date join drops most days and draws a chart full of
+/// holes. These tests pin the alignment rules down.
+/// </summary>
+public class PortfolioSeriesBuilderTests
+{
+    private static DateOnly D(int year, int month, int day) => new(year, month, day);
+
+    private static SymbolSeries Series(string symbol, string currency, params (int m, int d, decimal close)[] points) =>
+        new()
+        {
+            Symbol = symbol,
+            Currency = currency,
+            Points = points.Select(p => new PricePoint(D(2026, p.m, p.d), p.close)).ToList()
+        };
+
+    private static PortfolioItem Position(string symbol, decimal quantity, decimal cost, DateOnly purchased) => new()
+    {
+        Symbol = symbol,
+        CompanyName = symbol,
+        Quantity = quantity,
+        AveragePrice = cost,
+        PurchaseDate = purchased.ToDateTime(TimeOnly.MinValue)
+    };
+
+    // --- CloseOn -----------------------------------------------------------
+
+    [Fact]
+    public void CloseOn_ReturnsThePriceOfTheDayItself()
+    {
+        var points = Series("X", "USD", (1, 5, 10m), (1, 6, 11m)).Points;
+
+        Assert.Equal(11m, PortfolioSeriesBuilder.CloseOn(points, D(2026, 1, 6)));
+    }
+
+    [Fact]
+    public void CloseOn_CarriesTheLastKnownPriceOverAGap()
+    {
+        // Friday close, then Saturday and Sunday. A weekend does not make a stock
+        // worthless; it keeps Friday's price.
+        var points = Series("X", "USD", (1, 2, 10m), (1, 5, 12m)).Points;
+
+        Assert.Equal(10m, PortfolioSeriesBuilder.CloseOn(points, D(2026, 1, 3)));
+        Assert.Equal(10m, PortfolioSeriesBuilder.CloseOn(points, D(2026, 1, 4)));
+        Assert.Equal(12m, PortfolioSeriesBuilder.CloseOn(points, D(2026, 1, 5)));
+    }
+
+    [Fact]
+    public void CloseOn_ReturnsNullBeforeTheSeriesStarts()
+    {
+        // Genuinely unknown. Inventing a value here would draw a price that never existed.
+        var points = Series("X", "USD", (1, 5, 10m)).Points;
+
+        Assert.Null(PortfolioSeriesBuilder.CloseOn(points, D(2026, 1, 4)));
+    }
+
+    [Fact]
+    public void CloseOn_ReturnsNullForAnEmptySeries()
+    {
+        Assert.Null(PortfolioSeriesBuilder.CloseOn(Array.Empty<PricePoint>(), D(2026, 1, 1)));
+    }
+
+    // --- ToUsd -------------------------------------------------------------
+
+    [Fact]
+    public void ToUsd_LeavesADollarSeriesAlone()
+    {
+        var series = Series("AAPL", "USD", (1, 5, 200m));
+
+        Assert.Same(series, PortfolioSeriesBuilder.ToUsd(series, Array.Empty<PricePoint>()));
+    }
+
+    [Fact]
+    public void ToUsd_DividesByTheRateOfThatDay()
+    {
+        var series = Series("THYAO.IS", "TRY", (1, 5, 300m), (1, 6, 320m));
+        var rates = Series("TRY=X", "TRY", (1, 5, 30m), (1, 6, 32m)).Points;
+
+        var usd = PortfolioSeriesBuilder.ToUsd(series, rates);
+
+        Assert.Equal(10m, usd.Points[0].Close);
+        Assert.Equal(10m, usd.Points[1].Close);
+        Assert.Equal("USD", usd.Currency);
+    }
+
+    [Fact]
+    public void ToUsd_CarriesTheRateForwardWhenCalendarsDoNotAlign()
+    {
+        // Real behaviour: only 3 of 5 recent days had a matching FX date. Without
+        // carrying the rate forward those days would vanish from the chart.
+        var series = Series("THYAO.IS", "TRY", (1, 5, 300m), (1, 6, 300m), (1, 7, 300m));
+        var rates = Series("TRY=X", "TRY", (1, 5, 30m)).Points;
+
+        var usd = PortfolioSeriesBuilder.ToUsd(series, rates);
+
+        Assert.Equal(3, usd.Points.Count);
+        Assert.All(usd.Points, p => Assert.Equal(10m, p.Close));
+    }
+
+    [Fact]
+    public void ToUsd_DropsDaysBeforeAnyRateIsKnown()
+    {
+        // Converting at a guessed rate would silently distort the whole chart.
+        var series = Series("THYAO.IS", "TRY", (1, 4, 300m), (1, 5, 300m));
+        var rates = Series("TRY=X", "TRY", (1, 5, 30m)).Points;
+
+        var usd = PortfolioSeriesBuilder.ToUsd(series, rates);
+
+        Assert.Equal(D(2026, 1, 5), Assert.Single(usd.Points).Date);
+    }
+
+    // --- TimelineOf --------------------------------------------------------
+
+    [Fact]
+    public void TimelineOf_UnionsTheCalendarsAndSorts()
+    {
+        var stock = Series("AAPL", "USD", (1, 5, 1m), (1, 6, 1m));
+        var crypto = Series("BTC-USD", "USD", (1, 4, 1m), (1, 5, 1m), (1, 7, 1m));
+
+        var timeline = PortfolioSeriesBuilder.TimelineOf(new[] { stock, crypto }, D(2026, 1, 1), D(2026, 12, 31));
+
+        Assert.Equal(new[] { D(2026, 1, 4), D(2026, 1, 5), D(2026, 1, 6), D(2026, 1, 7) }, timeline);
+    }
+
+    [Fact]
+    public void TimelineOf_RespectsTheRequestedWindow()
+    {
+        var series = Series("X", "USD", (1, 1, 1m), (1, 5, 1m), (1, 9, 1m));
+
+        var timeline = PortfolioSeriesBuilder.TimelineOf(new[] { series }, D(2026, 1, 4), D(2026, 1, 6));
+
+        Assert.Equal(D(2026, 1, 5), Assert.Single(timeline));
+    }
+
+    // --- Build -------------------------------------------------------------
+
+    [Fact]
+    public void Build_MultipliesQuantityByThePriceOfEachDay()
+    {
+        var positions = new[] { Position("AAPL", 2m, 100m, D(2026, 1, 1)) };
+        var series = new Dictionary<string, SymbolSeries>
+        {
+            ["AAPL"] = Series("AAPL", "USD", (1, 5, 100m), (1, 6, 120m))
+        };
+        var timeline = new[] { D(2026, 1, 5), D(2026, 1, 6) };
+
+        var points = PortfolioSeriesBuilder.Build(positions, series, timeline);
+
+        Assert.Equal(200m, points[0].Value);
+        Assert.Equal(240m, points[1].Value);
+        Assert.All(points, p => Assert.Equal(200m, p.Cost));
+    }
+
+    [Fact]
+    public void Build_IgnoresAPositionBeforeItWasBought()
+    {
+        // Owning nothing on a date must not show as a loss, and must not add cost.
+        var positions = new[] { Position("AAPL", 1m, 100m, D(2026, 1, 6)) };
+        var series = new Dictionary<string, SymbolSeries>
+        {
+            ["AAPL"] = Series("AAPL", "USD", (1, 5, 100m), (1, 6, 100m))
+        };
+
+        var points = PortfolioSeriesBuilder.Build(positions, series, new[] { D(2026, 1, 5), D(2026, 1, 6) });
+
+        var only = Assert.Single(points);
+        Assert.Equal(D(2026, 1, 6), only.Date);
+        Assert.Equal(100m, only.Cost);
+    }
+
+    [Fact]
+    public void Build_AddsUpSeveralPositions()
+    {
+        var positions = new[]
+        {
+            Position("AAPL", 2m, 100m, D(2026, 1, 1)),
+            Position("BTC-USD", 0.5m, 40000m, D(2026, 1, 1))
+        };
+        var series = new Dictionary<string, SymbolSeries>
+        {
+            ["AAPL"] = Series("AAPL", "USD", (1, 5, 150m)),
+            ["BTC-USD"] = Series("BTC-USD", "USD", (1, 5, 50000m))
+        };
+
+        var point = Assert.Single(PortfolioSeriesBuilder.Build(positions, series, new[] { D(2026, 1, 5) }));
+
+        Assert.Equal(25300m, point.Value);   // 2*150 + 0.5*50000
+        Assert.Equal(20200m, point.Cost);    // 2*100 + 0.5*40000
+        Assert.Equal(5100m, point.ProfitLoss);
+    }
+
+    [Fact]
+    public void Build_HoldsHandPricedAssetsFlat()
+    {
+        // TEFAS funds have no history anywhere, so they contribute a constant.
+        var position = Position("AFA", 1000m, 0.40m, D(2026, 1, 1));
+        position.IsManualPrice = true;
+        position.ManualPrice = 0.52m;
+
+        var points = PortfolioSeriesBuilder.Build(
+            new[] { position },
+            new Dictionary<string, SymbolSeries>(),
+            new[] { D(2026, 1, 5), D(2026, 1, 6) });
+
+        Assert.Equal(2, points.Count);
+        Assert.All(points, p => Assert.Equal(520m, p.Value));
+        Assert.All(points, p => Assert.Equal(400m, p.Cost));
+    }
+
+    [Fact]
+    public void Build_CarriesAPriceForwardAcrossAGap()
+    {
+        var positions = new[] { Position("AAPL", 1m, 100m, D(2026, 1, 1)) };
+        var series = new Dictionary<string, SymbolSeries>
+        {
+            ["AAPL"] = Series("AAPL", "USD", (1, 5, 150m))
+        };
+
+        var points = PortfolioSeriesBuilder.Build(positions, series, new[] { D(2026, 1, 5), D(2026, 1, 6) });
+
+        Assert.Equal(2, points.Count);
+        Assert.Equal(150m, points[1].Value); // weekend keeps Friday's price
+    }
+
+    [Fact]
+    public void Build_SkipsDaysWhereNothingCanBePriced()
+    {
+        // Drawing 0 here would show a crash that never happened.
+        var positions = new[] { Position("AAPL", 1m, 100m, D(2026, 1, 1)) };
+        var series = new Dictionary<string, SymbolSeries>
+        {
+            ["AAPL"] = Series("AAPL", "USD", (1, 6, 150m))
+        };
+
+        var point = Assert.Single(
+            PortfolioSeriesBuilder.Build(positions, series, new[] { D(2026, 1, 5), D(2026, 1, 6) }));
+
+        Assert.Equal(D(2026, 1, 6), point.Date);
+    }
+
+    [Fact]
+    public void Build_SkipsASymbolWithNoSeriesAtAll()
+    {
+        var positions = new[]
+        {
+            Position("AAPL", 1m, 100m, D(2026, 1, 1)),
+            Position("MISSING", 1m, 50m, D(2026, 1, 1))
+        };
+        var series = new Dictionary<string, SymbolSeries>
+        {
+            ["AAPL"] = Series("AAPL", "USD", (1, 5, 150m))
+        };
+
+        var point = Assert.Single(PortfolioSeriesBuilder.Build(positions, series, new[] { D(2026, 1, 5) }));
+
+        // Value counts only what could be priced; cost still reflects what was paid.
+        Assert.Equal(150m, point.Value);
+        Assert.Equal(150m, point.Cost);
+    }
+
+    [Fact]
+    public void Build_ReturnsNothingForAnEmptyPortfolio()
+    {
+        Assert.Empty(PortfolioSeriesBuilder.Build(
+            Array.Empty<PortfolioItem>(),
+            new Dictionary<string, SymbolSeries>(),
+            new[] { D(2026, 1, 5) }));
+    }
+
+    [Fact]
+    public void HistoryPoint_ReportsProfitAndPercentage()
+    {
+        var point = new HistoryPoint(D(2026, 1, 5), Value: 120m, Cost: 100m);
+
+        Assert.Equal(20m, point.ProfitLoss);
+        Assert.Equal(20m, point.ProfitLossPercentage);
+    }
+
+    [Fact]
+    public void HistoryPoint_PercentageIsZeroWhenNothingWasPaid()
+    {
+        Assert.Equal(0m, new HistoryPoint(D(2026, 1, 5), 120m, 0m).ProfitLossPercentage);
+    }
+}

@@ -18,7 +18,19 @@ public class AssetDefinition
     /// <summary>"usd" = converted to USD, "native" = left in its own unit (index points, FX pairs).</summary>
     [JsonPropertyName("quote")] public string Quote { get; set; } = "usd";
 
+    /// <summary>
+    /// Symbol this asset is priced from, when it has no quote of its own.
+    /// Used for unit conversions — gram gold is priced from the ounce contract.
+    /// </summary>
+    [JsonPropertyName("source")] public string? Source { get; set; }
+
+    /// <summary>How many of this asset's units make up one unit of <see cref="Source"/>.</summary>
+    [JsonPropertyName("divisor")] public decimal Divisor { get; set; }
+
     public bool IsNativeQuote => string.Equals(Quote, "native", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True when the price comes from another symbol in a different unit.</summary>
+    public bool IsDerived => !string.IsNullOrWhiteSpace(Source) && Divisor > 0;
 }
 
 /// <summary>
@@ -75,6 +87,11 @@ public class AssetCatalogService
             Unit = d.IsNativeQuote ? string.Empty : "$"
         })
         .ToList();
+
+    /// <summary>Assets priced from another symbol, with the unit divisor to apply.</summary>
+    public IEnumerable<(string Symbol, string Source, decimal Divisor)> DerivedSymbols => Definitions
+        .Where(d => d.IsDerived)
+        .Select(d => (d.Symbol, d.Source!, d.Divisor));
 
     /// <summary>Symbols that must not be converted to USD (indices, currency pairs).</summary>
     public IEnumerable<string> NativeQuoteSymbols => Definitions.Where(d => d.IsNativeQuote).Select(d => d.Symbol);

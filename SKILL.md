@@ -53,7 +53,7 @@ with three views: Portfolio, Markets and Alerts.
 
 ### 3. Tests (`NexusFolio.Tests`)
 
-* Run with `dotnet test NexusFolio.Tests` — 117 tests. The ones in
+* Run with `dotnet test NexusFolio.Tests` — 141 tests. The ones in
   `SymbolLookupTests` reach the network; they stay quiet rather than fail when
   there is no connection, but assert strictly when the service answers.
 * Every test builds its own database in a temporary folder and never touches the
@@ -76,6 +76,12 @@ with three views: Portfolio, Markets and Alerts.
   silent: `TTE` is a TEFAS fund code, but Yahoo resolves it to TotalEnergies SE.
   The dialog shows the resolved name, currency and instrument type so the mismatch
   is visible before anything is saved.
+* **Derived assets** (`source` + `divisor` in `assets.json`) are priced from another
+  symbol in a different unit. `XAU-GRAM` is `GC=F` divided by 31.1034768, because
+  gold is quoted per troy ounce but held by the gram in Turkey. Storing grams as a
+  fraction of an ounce would be correct and unusable — 0.10 g reads as 0.0032151.
+  Both `MarketDataService` and `PortfolioHistoryService` have to know about these,
+  or the chart reports no history for them.
 * Adding a new asset to `assets.json` means **verifying the symbol against the live
   endpoint first** — name, currency and instrument type. Never add one from memory.
   Watch the currency in particular: `CurrencyOf` derives it from the exchange
@@ -94,6 +100,25 @@ with three views: Portfolio, Markets and Alerts.
 * Allocation chart colors come from `ChartPalette`, which is verified for contrast
   and color-vision separation. **Slot order is a safety mechanism, not decoration**
   — reordering slices by value breaks the adjacent-pair guarantee.
+
+### 6. Performance history (`Services/PortfolioHistoryService.cs`)
+
+* The app stores **no historical snapshots**. The chart is reconstructed instead
+  from each position's purchase date plus historical closes, so it is useful
+  immediately rather than only from the day the feature shipped.
+* The network fetching and the arithmetic are deliberately separate.
+  `PortfolioSeriesBuilder` is pure and carries the awkward rules, which is what
+  makes them testable without a live service:
+  * A position contributes nothing before its purchase date.
+  * Calendars differ — stocks trade ~252 days a year, crypto 365, and FX rates
+    publish on their own schedule. A missing day never means "worth nothing"; the
+    last known price is carried forward.
+  * FX rates are carried forward too. In practice only 3 of 5 recent days had a
+    matching rate date, so an exact join would riddle the chart with holes.
+  * Days before any rate is known are **dropped**, not converted at a guessed rate.
+  * Hand-priced assets are held flat, and the user is told so in the status line.
+* History is fetched on demand and cached for 30 minutes — it is off the 2-second
+  refresh loop, since yesterday's closes do not change.
 
 ## 🚀 Terminal commands
 

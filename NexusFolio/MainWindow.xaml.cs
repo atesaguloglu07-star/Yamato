@@ -36,8 +36,16 @@ public partial class MainWindow : Window
     private readonly DatabaseService _databaseService;
     private readonly MarketDataService _marketDataService;
     private readonly AssetCatalogService _catalogService;
+    private readonly PortfolioHistoryService _historyService;
     private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _statusTimer;
+
+    /// <summary>Rebuilt value history for the Performance screen.</summary>
+    private IReadOnlyList<HistoryPoint> _history = Array.Empty<HistoryPoint>();
+    private HistoryRange _historyRange = HistoryRange.OneYear;
+
+    /// <summary>Guards against a slow history response landing after the range changed.</summary>
+    private int _historyRequestId;
 
     // Stops passes from overlapping; only read and written on the UI thread.
     private bool _isRefreshing;
@@ -72,9 +80,12 @@ public partial class MainWindow : Window
         _databaseService = new DatabaseService();
         _marketDataService = new MarketDataService();
         _catalogService = new AssetCatalogService();
+        _historyService = new PortfolioHistoryService();
+        _historyService.RegisterDerivedSymbols(_catalogService.DerivedSymbols);
 
         _allMarketAssets = _catalogService.CreateMarketItems();
         _marketDataService.RegisterNativeQuoteSymbols(_catalogService.NativeQuoteSymbols);
+        _marketDataService.RegisterDerivedSymbols(_catalogService.DerivedSymbols);
 
         _refreshTimer = new DispatcherTimer { Interval = RefreshInterval };
         _refreshTimer.Tick += async (s, e) => await OnRefreshTickAsync();
@@ -643,18 +654,12 @@ public partial class MainWindow : Window
 
     private void NavPortfolio_Click(object sender, RoutedEventArgs e)
     {
-        PortfolioView.Visibility = Visibility.Visible;
-        PricesView.Visibility = Visibility.Collapsed;
-        AlarmsView.Visibility = Visibility.Collapsed;
-        SetActiveNav(NavPortfolio);
+        ShowView(PortfolioView, NavPortfolio);
     }
 
     private async void NavPrices_Click(object sender, RoutedEventArgs e)
     {
-        PortfolioView.Visibility = Visibility.Collapsed;
-        PricesView.Visibility = Visibility.Visible;
-        AlarmsView.Visibility = Visibility.Collapsed;
-        SetActiveNav(NavPrices);
+        ShowView(PricesView, NavPrices);
 
         // Do not make the user wait for the list's prices when switching to the tab.
         await RefreshAsync(includeMarketList: true);
@@ -662,20 +667,121 @@ public partial class MainWindow : Window
 
     private void NavAlarms_Click(object sender, RoutedEventArgs e)
     {
-        PortfolioView.Visibility = Visibility.Collapsed;
-        PricesView.Visibility = Visibility.Collapsed;
-        AlarmsView.Visibility = Visibility.Visible;
-        SetActiveNav(NavAlarms);
+        ShowView(AlarmsView, NavAlarms);
+    }
+
+    private async void NavPerformance_Click(object sender, RoutedEventArgs e)
+    {
+        ShowView(PerformanceView, NavPerformance);
+        await LoadHistoryAsync();
+    }
+
+    private void ShowView(UIElement view, Button nav)
+    {
+        foreach (var candidate in new[] { PortfolioView, PerformanceView, PricesView, AlarmsView })
+            candidate.Visibility = ReferenceEquals(candidate, view) ? Visibility.Visible : Visibility.Collapsed;
+
+        SetActiveNav(nav);
     }
 
     private void SetActiveNav(Button active)
     {
-        foreach (var button in new[] { NavPortfolio, NavPrices, NavAlarms })
+        foreach (var button in new[] { NavPortfolio, NavPerformance, NavPrices, NavAlarms })
         {
             var isActive = ReferenceEquals(button, active);
             button.Background = isActive ? Brush("#334155") : Brushes.Transparent;
             button.Foreground = isActive ? Brushes.White : Brush("#94A3B8");
         }
+    }
+
+    // --- Performance history ----------------------------------------------
+
+    /// <summary>
+    /// Loads and draws the value history. Kept off the 2-second refresh loop on
+    /// purpose: a year of daily closes for every holding is a heavy request, and
+    /// yesterday's closing prices do not change while you watch.
+    /// </summary>
+    private async Task LoadHistoryAsync()
+    {
+        var requestId = ++_historyRequestId;
+
+        ChartEmptyText.Visibility = Visibility.Visible;
+        ChartEmptyText.Text = "Loading history...";
+        ChartCanvas.Children.Clear();
+        HistoryStatusText.Text = string.Empty;
+
+        var positions = PortfolioItems.ToList();
+        var history = await _historyService.BuildAsync(positions, _historyRange);
+
+        // The range was changed while this was in flight.
+        if (requestId != _historyRequestId) return;
+
+        _history = history.Points;
+        HistoryStatusText.Text = history.Warning ?? string.Empty;
+
+        UpdateHistorySummary();
+        RedrawChart();
+    }
+
+    private void UpdateHistorySummary()
+    {
+        if (_history.Count == 0)
+        {
+            HistoryValueText.Text = "$ 0.00";
+            HistoryChangeText.Text = "-";
+            HistoryCostText.Text = "$ 0.00";
+            return;
+        }
+
+        var first = _history[0];
+        var last = _history[^1];
+
+        // Portfolio totals always use 2 decimals, like the summary cards. PriceFormat.Money
+        // scales its digits to the magnitude, which is right for a unit price spanning
+        // SHIB to Bitcoin but wrong here: it renders a small change as "$ 0.3087".
+        HistoryValueText.Text = $"$ {last.Value:N2}";
+        HistoryCostText.Text = $"$ {last.Cost:N2}";
+
+        var change = last.Value - first.Value;
+        var percentage = first.Value > 0 ? change / first.Value * 100 : 0;
+
+        HistoryChangeText.Text = first.Value > 0
+            ? $"{(change >= 0 ? "+" : "-")}$ {Math.Abs(change):N2}  ({percentage:+0.00;-0.00;0.00}%)"
+            : "-";
+        HistoryChangeText.Foreground = Brush(change >= 0 ? "#34D399" : "#F87171");
+    }
+
+    private void RedrawChart()
+    {
+        var drawn = PerformanceChart.Draw(
+            ChartCanvas, _history, ChartCanvas.ActualWidth, ChartCanvas.ActualHeight);
+
+        ChartEmptyText.Visibility = drawn ? Visibility.Collapsed : Visibility.Visible;
+
+        if (!drawn && _history.Count == 0)
+        {
+            ChartEmptyText.Text = PortfolioItems.Count == 0
+                ? "No positions yet. Add a transaction and your history will build from its purchase date."
+                : "No price history could be retrieved for these holdings.";
+        }
+        else if (!drawn)
+        {
+            ChartEmptyText.Text = "Not enough history to draw a line yet — at least two days are needed.";
+        }
+    }
+
+    private void ChartHost_SizeChanged(object sender, SizeChangedEventArgs e) => RedrawChart();
+
+    private async void HistoryRange_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string tag } || !Enum.TryParse<HistoryRange>(tag, out var range)) return;
+
+        _historyRange = range;
+
+        foreach (var button in new[] { Range1M, Range3M, Range1Y })
+            button.Background = Brush(ReferenceEquals(button, sender) ? "#3B82F6" : "#1E293B");
+
+        await LoadHistoryAsync();
     }
 
     // --- User actions ------------------------------------------------------

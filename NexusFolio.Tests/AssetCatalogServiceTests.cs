@@ -218,6 +218,39 @@ public class AssetCatalogServiceTests
         Assert.False(string.IsNullOrWhiteSpace(definition.Name));
     }
 
+    [Theory]
+    // Gold and silver are quoted per troy ounce, but in Turkey they are bought by the
+    // gram. These entries price from the ounce contract and divide by grams-per-ounce.
+    [InlineData("XAU-GRAM", "GC=F")]
+    [InlineData("XAG-GRAM", "SI=F")]
+    public void GramMetalsArePricedFromTheOunceContract(string symbol, string source)
+    {
+        var definition = Assert.Single(new AssetCatalogService().Definitions, d => d.Symbol == symbol);
+
+        Assert.True(definition.IsDerived);
+        Assert.Equal(source, definition.Source);
+        Assert.Equal(31.1034768m, definition.Divisor);
+    }
+
+    [Fact]
+    public void DerivedSymbols_ListsOnlyAssetsPricedFromAnother()
+    {
+        var derived = new AssetCatalogService().DerivedSymbols.ToList();
+
+        Assert.Equal(2, derived.Count);
+        Assert.All(derived, d => Assert.True(d.Divisor > 0));
+        Assert.All(derived, d => Assert.False(string.IsNullOrWhiteSpace(d.Source)));
+    }
+
+    [Fact]
+    public void AnOrdinaryAssetIsNotDerived()
+    {
+        var apple = Assert.Single(new AssetCatalogService().Definitions, d => d.Symbol == "AAPL");
+
+        Assert.False(apple.IsDerived);
+        Assert.Null(apple.Source);
+    }
+
     [Fact]
     public void TheFundsCategoryIsNotEmpty()
     {

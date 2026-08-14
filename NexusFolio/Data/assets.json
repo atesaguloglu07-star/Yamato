@@ -2346,6 +2346,22 @@
     "quote": "usd"
   },
   {
+    "symbol": "XAU-GRAM",
+    "name": "Gold (gram)",
+    "category": "Commodities",
+    "quote": "usd",
+    "source": "GC=F",
+    "divisor": 31.1034768
+  },
+  {
+    "symbol": "XAG-GRAM",
+    "name": "Silver (gram)",
+    "category": "Commodities",
+    "quote": "usd",
+    "source": "SI=F",
+    "divisor": 31.1034768
+  },
+  {
     "symbol": "^GSPC",
     "name": "S&P 500",
     "category": "Indices",
