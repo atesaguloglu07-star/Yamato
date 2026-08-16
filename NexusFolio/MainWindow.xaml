@@ -1,10 +1,24 @@
 <Window x:Class="NexusFolio.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="NexusFolio" Height="740" Width="1180"
         MinHeight="560" MinWidth="940"
         FontFamily="{StaticResource UiFont}"
         Background="{StaticResource AppBackground}" WindowStartupLocation="CenterScreen">
+
+    <!-- The window draws its own caption.
+
+         Windows paints the system title bar in the user's accent colour, which put a
+         bright blue band across the top of an otherwise near-black app and ignored
+         every attempt to darken it. WindowChrome hands the caption area to us while
+         Windows keeps doing the parts worth keeping: snapping, aero-snap layouts,
+         double-click to maximise and the resize borders. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="38" ResizeBorderThickness="6"
+                      GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
 
     <Window.Resources>
 
@@ -143,9 +157,81 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
 
+        <!-- Minimise / maximise / close. Close turns red on hover, the two others
+             lighten — the same language every Windows app uses, so the buttons are
+             recognisable without a legend. -->
+        <Style x:Key="CaptionButton" TargetType="Button">
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Foreground" Value="#CBD5E1"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="Cursor" Value="Arrow"/>
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Shell" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Shell" Property="Background" Value="#22314A"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CloseButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Shell" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Shell" Property="Background" Value="#C42B1C"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
     </Window.Resources>
 
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="38"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Custom caption. Dragging and double-click-to-maximise come from
+             WindowChrome; only the buttons need handlers. -->
+        <Border Grid.Row="0" Background="{StaticResource SidebarBackground}"
+                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,0,1">
+            <Grid>
+                <TextBlock Text="NexusFolio" Foreground="{StaticResource TextSecondary}"
+                           FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Margin="16,0,0,0"/>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="MinimizeButton" Content="&#xE921;" Click="Minimize_Click"
+                            Style="{StaticResource CaptionButton}" ToolTip="Minimise"/>
+                    <Button x:Name="MaximizeButton" Content="&#xE922;" Click="MaximizeRestore_Click"
+                            Style="{StaticResource CaptionButton}" ToolTip="Maximise"/>
+                    <Button Content="&#xE8BB;" Click="CloseWindow_Click"
+                            Style="{StaticResource CloseButton}" ToolTip="Close"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="204"/>
             <ColumnDefinition Width="*"/>
@@ -446,6 +532,7 @@
                               Foreground="{StaticResource TextPrimary}" HeadersVisibility="Column"
                               GridLinesVisibility="None" CanUserAddRows="False"
                               ItemsSource="{Binding GroupedPortfolio}" MinHeight="170"
+                              CanUserResizeColumns="False"
                               PreviewMouseWheel="ForwardWheelToPage"
                               EnableRowVirtualization="False"
                               VirtualizingPanel.IsVirtualizingWhenGrouping="False">
@@ -573,17 +660,22 @@
                              the text clipped away. The floor makes that impossible. -->
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="QUANTITY" Binding="{Binding QuantityFormatted}"
-                                                Width="*" MinWidth="78"/>
+                                                Width="*" MinWidth="78"
+                                                ElementStyle="{StaticResource NumberCell}"
+                                                HeaderStyle="{StaticResource NumberHeaderStyle}"/>
                             <DataGridTextColumn Header="BUY PRICE" Binding="{Binding AveragePriceFormatted}"
-                                                Width="*" MinWidth="84"/>
-                            <DataGridTextColumn Header="BOUGHT" Width="*" MinWidth="88"
+                                                Width="*" MinWidth="84"
+                                                ElementStyle="{StaticResource NumberCell}"
+                                                HeaderStyle="{StaticResource NumberHeaderStyle}"/>
+                            <DataGridTextColumn Header="BOUGHT" Width="*" MinWidth="104"
                                                 Binding="{Binding PurchaseDate, StringFormat='{}{0:MMM d, yyyy}'}"
-                                                Foreground="{StaticResource TextSecondary}"/>
+                                                Foreground="{StaticResource TextSecondary}"
+                                                ElementStyle="{StaticResource TextCell}"/>
 
                             <DataGridTemplateColumn Header="HELD" Width="*" MinWidth="74">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <StackPanel VerticalAlignment="Center">
+                                        <StackPanel VerticalAlignment="Center" Margin="14,0,10,0">
                                             <TextBlock Text="{Binding HoldingLabel}"
                                                        Foreground="{StaticResource TextSecondary}" FontSize="11.5"/>
                                             <TextBlock Text="{Binding AnnualizedLabel}"
@@ -594,10 +686,12 @@
                             </DataGridTemplateColumn>
 
                             <!-- Price, with the reason when there is not one -->
-                            <DataGridTemplateColumn Header="CURRENT PRICE" Width="1.3*" MinWidth="140">
+                            <DataGridTemplateColumn Header="CURRENT PRICE" Width="1.3*" MinWidth="128"
+                                                    HeaderStyle="{StaticResource NumberHeaderStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                    Margin="10,0,14,0">
                                             <TextBlock Text="{Binding CurrentPriceFormatted}" Foreground="White"
                                                        FontWeight="Bold" VerticalAlignment="Center"/>
 
@@ -638,24 +732,30 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <DataGridTemplateColumn Header="24H" Width="*" MinWidth="64">
+                            <DataGridTemplateColumn Header="24H" Width="*" MinWidth="64"
+                                                    HeaderStyle="{StaticResource NumberHeaderStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding DailyChangeFormatted}" Foreground="{Binding DailyChangeColor}"
-                                                   FontWeight="Bold" VerticalAlignment="Center"/>
+                                                   FontWeight="Bold" VerticalAlignment="Center"
+                                                   HorizontalAlignment="Right" Margin="10,0,14,0"/>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <DataGridTextColumn Header="DIVIDEND" Width="*" MinWidth="86" FontWeight="Bold"
+                            <DataGridTextColumn Header="DIVIDEND" Width="*" MinWidth="82" FontWeight="Bold"
                                                 Binding="{Binding DividendIncome, StringFormat='{}$ {0:N2}'}"
-                                                Foreground="{StaticResource PositiveSoftBrush}"/>
+                                                Foreground="{StaticResource PositiveSoftBrush}"
+                                                ElementStyle="{StaticResource NumberCell}"
+                                                HeaderStyle="{StaticResource NumberHeaderStyle}"/>
 
-                            <DataGridTemplateColumn Header="PROFIT / LOSS" Width="1.1*" MinWidth="100">
+                            <DataGridTemplateColumn Header="PROFIT / LOSS" Width="1.1*" MinWidth="100"
+                                                    HeaderStyle="{StaticResource NumberHeaderStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Background="{Binding ProfitLossBgColor}" CornerRadius="6"
-                                                Padding="9,4" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                Padding="9,4" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                Margin="10,0,14,0">
                                             <TextBlock Text="{Binding ProfitLossFormatted}"
                                                        Foreground="{Binding ProfitLossColor}" FontWeight="Bold"/>
                                         </Border>
@@ -1224,6 +1324,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </Grid>
+        </Grid>
         </Grid>
     </Grid>
 </Window>

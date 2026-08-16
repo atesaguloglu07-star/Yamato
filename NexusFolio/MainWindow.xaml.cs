@@ -940,6 +940,36 @@ public partial class MainWindow : Window
         await RefreshAsync(force: true, includeMarketList: PricesView.Visibility == Visibility.Visible);
     }
 
+    // --- Window caption ----------------------------------------------------
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void MaximizeRestore_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    /// <summary>
+    /// Keeps the maximise button showing what it will do next: the restore glyph
+    /// while maximised, the maximise glyph otherwise. A button whose icon never
+    /// changes leaves you guessing which state the window is in.
+    /// </summary>
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+
+        var maximized = WindowState == WindowState.Maximized;
+
+        // Segoe MDL2 Assets: E923 is "restore", E922 is "maximise". Written as
+        // escapes so the glyphs survive whatever encoding this file is saved in.
+        MaximizeButton.Content = maximized ? "" : "";
+        MaximizeButton.ToolTip = maximized ? "Restore" : "Maximise";
+
+        // Maximised with a custom caption, the window would otherwise spill its
+        // border past the work area and clip its own edges against the screen.
+        Padding = maximized ? new Thickness(7) : new Thickness(0);
+    }
+
     // --- Gezinme ----------------------------------------------------------
 
     private void NavPortfolio_Click(object sender, RoutedEventArgs e)

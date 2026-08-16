@@ -3,9 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Sell" Height="640" Width="440"
         WindowStartupLocation="CenterOwner"
-        Background="#0F172A"
-        FontFamily="Segoe UI"
-        AllowsTransparency="False" WindowStyle="ToolWindow">
+        Style="{StaticResource DialogWindowStyle}">
 
     <!-- Same three keys as the other dialogs, layered over the shared styles in
          App.xaml so every dialog input matches the main window. -->

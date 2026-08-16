@@ -68,3 +68,6 @@ env/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Claude Code kisisel ayarlari (izin kurallari) — makineye ozel, paylasilmaz
+.claude/settings.local.json
