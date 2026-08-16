@@ -280,6 +280,75 @@ public class SellAndEditTests
     }
 
     [Fact]
+    public void UndoingAFullSaleKeepsTheHandPricedFlag()
+    {
+        // The restored row used to come back with IsManualPrice = 0, which quietly
+        // turned a TEFAS fund into a live-priced asset. From then on its code was sent
+        // to the price service — and some fund codes resolve to unrelated listed
+        // companies, so the position would show a real price for the wrong instrument.
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+
+        var fund = Position("TTE", 100m, 12.40m);
+        fund.IsManualPrice = true;
+        fund.ManualPrice = 13.10m;
+        service.AddPortfolioItem(fund);
+
+        var item = Assert.Single(service.GetPortfolio());
+        service.SellPortfolioItem(item.Id, 100m, 13.50m, SoldOn);
+        Assert.Empty(service.GetPortfolio());
+
+        service.UndoSale(Assert.Single(service.GetSales()).Id);
+
+        var restored = Assert.Single(service.GetPortfolio());
+        Assert.True(restored.IsManualPrice);
+        Assert.Equal(13.10m, restored.ManualPrice);
+    }
+
+    [Fact]
+    public void UndoingAFullSaleKeepsTheDividendAlreadyBooked()
+    {
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+
+        var stock = Position("THYAO.IS", 50m, 8m);
+        stock.DividendIncome = 42.50m;
+        service.AddPortfolioItem(stock);
+
+        var item = Assert.Single(service.GetPortfolio());
+        service.SellPortfolioItem(item.Id, 50m, 9m, SoldOn);
+        service.UndoSale(Assert.Single(service.GetSales()).Id);
+
+        Assert.Equal(42.50m, Assert.Single(service.GetPortfolio()).DividendIncome);
+    }
+
+    [Fact]
+    public void UndoingAPartialSaleDoesNotDisturbTheSurvivingRow()
+    {
+        // The row is still there, so undo only adds units back to it. Its own flags
+        // are the live ones and must not be overwritten by the sale's snapshot.
+        using var workspace = new TempWorkspace();
+        var service = NewService(workspace);
+
+        var fund = Position("AFA", 200m, 5m);
+        fund.IsManualPrice = true;
+        fund.ManualPrice = 5.40m;
+        fund.DividendIncome = 10m;
+        service.AddPortfolioItem(fund);
+
+        var item = Assert.Single(service.GetPortfolio());
+        service.SellPortfolioItem(item.Id, 80m, 6m, SoldOn);
+        service.UndoSale(Assert.Single(service.GetSales()).Id);
+
+        var restored = Assert.Single(service.GetPortfolio());
+        Assert.Equal(item.Id, restored.Id);
+        Assert.Equal(200m, restored.Quantity);
+        Assert.True(restored.IsManualPrice);
+        Assert.Equal(5.40m, restored.ManualPrice);
+        Assert.Equal(10m, restored.DividendIncome);
+    }
+
+    [Fact]
     public void UndoingASaleThatIsGoneIsRefused()
     {
         using var workspace = new TempWorkspace();
@@ -459,6 +528,38 @@ public class SellAndEditTests
         Assert.Contains(nameof(PortfolioItem.PurchaseDate), changed);
         Assert.Contains(nameof(PortfolioItem.DividendIncome), changed);
         Assert.Contains(nameof(PortfolioItem.ProfitLoss), changed);
+    }
+
+    [Fact]
+    public void ChangingThePurchaseDateRedrawsHowLongItHasBeenHeld()
+    {
+        // "Held 210 days · +14.2%/yr" is computed from the date, not stored. Correcting
+        // a mistyped purchase date has to redraw that column too, or the row shows a new
+        // date next to a holding period measured from the old one.
+        var item = Position("AAPL", 10m, 100m);
+        var changed = new List<string>();
+        item.PropertyChanged += (_, e) => changed.Add(e.PropertyName!);
+
+        item.PurchaseDate = new DateTime(2025, 5, 5);
+
+        Assert.Contains(nameof(PortfolioItem.HoldingDays), changed);
+        Assert.Contains(nameof(PortfolioItem.HoldingLabel), changed);
+        Assert.Contains(nameof(PortfolioItem.AnnualizedReturn), changed);
+        Assert.Contains(nameof(PortfolioItem.AnnualizedLabel), changed);
+    }
+
+    [Fact]
+    public void TogglingTheHandPricedFlagRedrawsItsLabel()
+    {
+        var item = Position("AFA", 100m, 5m);
+        var changed = new List<string>();
+        item.PropertyChanged += (_, e) => changed.Add(e.PropertyName!);
+
+        item.IsManualPrice = true;
+
+        Assert.Contains(nameof(PortfolioItem.IsManualPrice), changed);
+        Assert.Contains(nameof(PortfolioItem.PriceSourceLabel), changed);
+        Assert.Equal("manual", item.PriceSourceLabel);
     }
 
     [Fact]

@@ -43,8 +43,19 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _statusTimer;
 
-    /// <summary>Rebuilt value history for the Performance screen.</summary>
+    /// <summary>The window of history the chart is drawing.</summary>
     private IReadOnlyList<HistoryPoint> _history = Array.Empty<HistoryPoint>();
+
+    /// <summary>
+    /// A full year of history, whatever the chart is showing.
+    ///
+    /// The period breakdown needs a year of readings to answer "how did the last six
+    /// months go", and fetching a separate series per chart range would both double
+    /// the requests and leave the longer periods blank whenever 1M was selected. One
+    /// year is fetched once and the chart draws a slice of it.
+    /// </summary>
+    private IReadOnlyList<HistoryPoint> _fullHistory = Array.Empty<HistoryPoint>();
+
     private HistoryRange _historyRange = HistoryRange.OneYear;
 
     /// <summary>Guards against a slow history response landing after the range changed.</summary>
@@ -53,6 +64,9 @@ public partial class MainWindow : Window
     // Stops passes from overlapping; only read and written on the UI thread.
     private bool _isRefreshing;
     private bool _alarmDialogOpen;
+
+    /// <summary>Set when a refresh pass throws locally (database trouble, not the network).</summary>
+    private string? _refreshError;
 
     private int _tickCounter;
     private int _marketCursor;
@@ -75,6 +89,12 @@ public partial class MainWindow : Window
 
     /// <summary>How each part of the portfolio is doing — crypto against gold, and so on.</summary>
     public ObservableCollection<CategoryPerformance> Categories { get; set; } = new();
+
+    /// <summary>Earnings over today, this week, this month and so on — deposits excluded.</summary>
+    public ObservableCollection<PeriodReturn> Periods { get; set; } = new();
+
+    /// <summary>Money paid into the portfolio and taken back out of it. Never profit.</summary>
+    public ObservableCollection<CashFlow> CashFlows { get; set; } = new();
 
     /// <summary>
     /// One group per symbol, reused across refreshes. The same instance has to come
@@ -196,6 +216,9 @@ public partial class MainWindow : Window
         MarketItems.Clear();
         foreach (var item in matched) MarketItems.Add(item);
 
+        MarketsEmptyText.Visibility = matched.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        PricesGrid.Visibility = matched.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+
         UpdateResultCount();
     }
 
@@ -275,8 +298,18 @@ public partial class MainWindow : Window
             RefreshGroupsAndCategories();
             UpdateSummary();
             UpdateAllocation();
+            _refreshError = null;
             UpdateStatusBar();
             CheckAlarms();
+        }
+        catch (Exception ex)
+        {
+            // This runs off a timer through an async void handler, so an escaping
+            // exception closes the app outright. The market service already contains
+            // its own failures; what reaches here is the database — a locked file or
+            // a full disk. A stale screen and a warning beat a window that vanishes.
+            _refreshError = $"Could not read the portfolio: {ex.Message}";
+            UpdateStatusBar();
         }
         finally
         {
@@ -349,6 +382,13 @@ public partial class MainWindow : Window
             }
             else
             {
+                // Every editable field is copied across, not just the numeric ones.
+                // Name and purchase date were missing here: editing them wrote to the
+                // database correctly but the row on screen kept the old value until
+                // restart — and the group header, which rebuilds wholesale, showed the
+                // new name next to a detail row still showing the old one.
+                existing.CompanyName = dbItem.CompanyName;
+                existing.PurchaseDate = dbItem.PurchaseDate;
                 existing.Quantity = dbItem.Quantity;
                 existing.AveragePrice = dbItem.AveragePrice;
                 existing.DividendIncome = dbItem.DividendIncome;
@@ -375,13 +415,17 @@ public partial class MainWindow : Window
     /// <summary>Recomputes each asset's combined totals and the per-category breakdown.</summary>
     private void RefreshGroupsAndCategories()
     {
-        foreach (var (symbol, group) in _groupBySymbol)
+        // A symbol sold out of the portfolio entirely leaves a group behind with
+        // nothing to refresh from. Nothing displays it — the table groups on the rows
+        // themselves — so it is dropped rather than kept holding its last totals.
+        foreach (var (symbol, group) in _groupBySymbol.ToList())
         {
             var lots = PortfolioItems
                 .Where(p => string.Equals(p.Symbol, symbol, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
             if (lots.Count > 0) group.Refresh(lots);
+            else _groupBySymbol.Remove(symbol);
         }
 
         var breakdown = CategoryPerformance.Build(PortfolioItems, _categoryBySymbol);
@@ -390,6 +434,10 @@ public partial class MainWindow : Window
         foreach (var row in breakdown) Categories.Add(row);
 
         CategoryEmptyText.Visibility = breakdown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var noPositions = PortfolioItems.Count == 0;
+        PortfolioEmptyText.Visibility = noPositions ? Visibility.Visible : Visibility.Collapsed;
+        PortfolioDataGrid.Visibility = noPositions ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>
@@ -448,6 +496,12 @@ public partial class MainWindow : Window
                 existing.IsTriggered = dbAlarm.IsTriggered;
             }
         }
+
+        // The grid goes with it: a header row floating over empty space reads as a
+        // screen that failed to load rather than one with nothing in it yet.
+        var isEmpty = Alarms.Count == 0;
+        AlarmsEmptyText.Visibility = isEmpty ? Visibility.Visible : Visibility.Collapsed;
+        AlarmsGrid.Visibility = isEmpty ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>Distributes cached prices to every object on screen.</summary>
@@ -462,6 +516,11 @@ public partial class MainWindow : Window
             item.PreviousClose = quote.PreviousClose;
         }
 
+        // Whether the service has ever completed a pass. Before that, a missing
+        // quote means "not fetched yet" and must not be reported as a problem —
+        // otherwise every row wears a warning for the first ten seconds.
+        var hasFetched = _marketDataService.LastSuccessfulUpdate != DateTime.MinValue;
+
         foreach (var item in PortfolioItems)
         {
             if (item.IsManualPrice)
@@ -470,14 +529,23 @@ public partial class MainWindow : Window
                 // shows "-" rather than implying a movement nobody measured.
                 item.CurrentPrice = item.ManualPrice;
                 item.PreviousClose = 0m;
+                item.IsPriceUnavailable = false;
                 continue;
             }
 
             var quote = _marketDataService.GetQuote(item.Symbol);
-            if (quote == null || quote.Price <= 0) continue;
+            if (quote == null || quote.Price <= 0)
+            {
+                // Every portfolio symbol goes into each request, so once a pass has
+                // succeeded a still-missing quote means the source does not carry
+                // this symbol — not that its turn has not come round yet.
+                item.IsPriceUnavailable = hasFetched;
+                continue;
+            }
 
             item.CurrentPrice = quote.Price;
             item.PreviousClose = quote.PreviousClose;
+            item.IsPriceUnavailable = false;
         }
 
         foreach (var alarm in Alarms)
@@ -493,8 +561,22 @@ public partial class MainWindow : Window
         decimal totalDividend = 0;
         decimal previousValue = 0;
 
+        // Holdings the data source cannot price are counted separately rather than
+        // folded in at a value of zero. Folding them in reported their entire cost
+        // as a loss and pulled the headline percentage down with it — a number that
+        // looked like a market move but only meant "symbol not found".
+        var unpricedCount = 0;
+        decimal unpricedCost = 0;
+
         foreach (var item in PortfolioItems)
         {
+            if (!item.HasPrice)
+            {
+                unpricedCount++;
+                unpricedCost += item.AveragePrice * item.Quantity;
+                continue;
+            }
+
             totalCost += item.AveragePrice * item.Quantity;
             totalValue += item.CurrentPrice * item.Quantity;
             totalDividend += item.DividendIncome;
@@ -502,6 +584,8 @@ public partial class MainWindow : Window
             // When the previous close is unknown, the current price is used so the daily change is not skewed.
             previousValue += (item.PreviousClose > 0 ? item.PreviousClose : item.CurrentPrice) * item.Quantity;
         }
+
+        UpdatePriceWarning(unpricedCount, unpricedCost);
 
         var totalProfitLoss = (totalValue - totalCost) + totalDividend;
         var totalProfitLossPercentage = totalCost > 0 ? (totalProfitLoss / totalCost) * 100 : 0;
@@ -533,6 +617,17 @@ public partial class MainWindow : Window
             ? $"Today: {(dailyChange >= 0 ? "+" : "-")}$ {Math.Abs(dailyChange):N2}  ({dailyChangePercentage:+0.00;-0.00;0.00}%)"
             : "Today: -";
         DailyChangeText.Foreground = Brush(dailyChange >= 0 ? "#34D399" : "#F87171");
+
+        // The same balance in lira. Everything is stored and computed in dollars, but
+        // the money was spent in lira and that is the figure that means something day
+        // to day. Blank rather than zero when the rate has not arrived — a balance of
+        // "₺ 0.00" would be read as a balance, not as a missing exchange rate.
+        var rate = _marketDataService.UsdTryRate;
+        TotalBalanceTryText.Text = rate > 0 ? $"≈ ₺ {totalValue * rate:N2}" : string.Empty;
+
+        UpdateMoneyLedger();
+        UpdatePeriodBreakdown();
+        UpdateHistorySummary();
     }
 
     /// <summary>
@@ -698,11 +793,73 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Names the holdings the price service could not value, above the totals.
+    ///
+    /// Without this the only clue was a dash in one column of one row. The money
+    /// was missing from the balance, the percentage was computed from a smaller
+    /// portfolio than the one actually held, and nothing said so. The banner
+    /// states the amount involved and what to do about it.
+    /// </summary>
+    private void UpdatePriceWarning(int count, decimal cost)
+    {
+        if (count == 0)
+        {
+            PriceWarningBanner.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        PriceWarningBanner.Visibility = Visibility.Visible;
+
+        var symbols = PortfolioItems
+            .Where(p => !p.HasPrice)
+            .Select(p => p.Symbol)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var listed = string.Join(", ", symbols.Take(5));
+        if (symbols.Count > 5) listed += $" +{symbols.Count - 5} more";
+
+        PriceWarningHeadline.Text = count == 1
+            ? "1 holding has no price in the system"
+            : $"{count} holdings have no price in the system";
+
+        PriceWarningDetail.Text =
+            $"{listed} — $ {cost:N2} at cost is left out of the totals below. " +
+            "Open the position with ✎ and tick “I’ll enter the price myself” to value it by hand.";
+    }
+
+    /// <summary>
+    /// Passes the mouse wheel on to the page.
+    ///
+    /// A DataGrid marks the wheel handled even when its own scrolling is turned
+    /// off, so the event never reached the scrolling page underneath it. The
+    /// table became a dead zone: the wheel worked everywhere on the screen except
+    /// over the rows, which is most of it.
+    /// </summary>
+    private void ForwardWheelToPage(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Handled || sender is not DependencyObject source) return;
+
+        e.Handled = true;
+
+        var bubbled = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+        {
+            RoutedEvent = UIElement.MouseWheelEvent,
+            Source = sender
+        };
+
+        (VisualTreeHelper.GetParent(source) as UIElement)?.RaiseEvent(bubbled);
+    }
+
     /// <summary>Shows data freshness and connection status in the sidebar.</summary>
     private void UpdateStatusBar()
     {
         var last = _marketDataService.LastSuccessfulUpdate;
-        var error = _marketDataService.LastError ?? _catalogService.LoadWarning;
+
+        // A local failure comes first: prices may still be arriving while the
+        // portfolio itself cannot be read, and that is the more serious of the two.
+        var error = _refreshError ?? _marketDataService.LastError ?? _catalogService.LoadWarning;
 
         if (last == DateTime.MinValue)
         {
@@ -721,8 +878,9 @@ public partial class MainWindow : Window
             LastUpdateText.Text = error ?? $"Last update: {last:HH:mm:ss} ({FormatAge(age)})";
         }
 
+        // Value only — the "USD / TRY" caption is beside it in the layout.
         var rate = _marketDataService.UsdTryRate;
-        UsdTryText.Text = rate > 0 ? $"USD/TRY: {rate:N4}" : "USD/TRY: -";
+        UsdTryText.Text = rate > 0 ? $"{rate:N4}" : "-";
     }
 
     private static string FormatAge(TimeSpan age) => age.TotalSeconds switch
@@ -818,22 +976,27 @@ public partial class MainWindow : Window
         SetActiveNav(nav);
     }
 
+    /// <summary>
+    /// Marks the current screen in the sidebar.
+    ///
+    /// Only a flag is set; the appearance lives in the button's style. Setting
+    /// Background here directly, as this used to, meant a locally set value that
+    /// style triggers cannot override — so hovering the selected item left it
+    /// looking selected-and-hovered at once, and the two states were impossible
+    /// to tell apart.
+    /// </summary>
     private void SetActiveNav(Button active)
     {
         foreach (var button in new[] { NavPortfolio, NavPerformance, NavPrices, NavAlarms })
-        {
-            var isActive = ReferenceEquals(button, active);
-            button.Background = isActive ? Brush("#334155") : Brushes.Transparent;
-            button.Foreground = isActive ? Brushes.White : Brush("#94A3B8");
-        }
+            button.Tag = ReferenceEquals(button, active) ? "active" : null;
     }
 
     // --- Performance history ----------------------------------------------
 
     /// <summary>
-    /// Loads and draws the value history. Kept off the 2-second refresh loop on
-    /// purpose: a year of daily closes for every holding is a heavy request, and
-    /// yesterday's closing prices do not change while you watch.
+    /// Loads and draws the value history. Kept off the live refresh loop on purpose:
+    /// a year of daily closes for every holding is a heavy request, and yesterday's
+    /// closing prices do not change while you watch.
     /// </summary>
     private async Task LoadHistoryAsync()
     {
@@ -846,21 +1009,69 @@ public partial class MainWindow : Window
 
         var positions = PortfolioItems.ToList();
         var sales = Sales.ToList();
-        var history = await _historyService.BuildAsync(positions, sales, _historyRange);
+
+        // Always a year, whichever range the chart is set to — see _fullHistory.
+        var history = await _historyService.BuildAsync(positions, sales, HistoryRange.OneYear);
 
         // The range was changed while this was in flight.
         if (requestId != _historyRequestId) return;
 
-        _history = history.Points;
+        _fullHistory = history.Points;
         HistoryStatusText.Text = history.Warning ?? string.Empty;
 
+        ApplyChartWindow();
         UpdateHistorySummary();
+        UpdatePeriodBreakdown();
         RedrawChart();
+    }
+
+    /// <summary>Narrows the year of history down to the range the chart is showing.</summary>
+    private void ApplyChartWindow()
+    {
+        var from = DateOnly.FromDateTime(DateTime.Now.AddDays(-_historyRange.Days()));
+        _history = _fullHistory.Where(p => p.Date >= from).ToList();
+
+        // A portfolio younger than the selected range would otherwise leave the chart
+        // blank; showing everything there is beats showing nothing.
+        if (_history.Count == 0) _history = _fullHistory;
+    }
+
+    /// <summary>
+    /// Where the value and cost lines stand right now, assembled the way the history
+    /// is: priced holdings plus the proceeds of anything sold, against what all of it
+    /// cost. Anything that cannot be priced is left out of both sides.
+    ///
+    /// Shared so the Performance figures, the period breakdown and the history series
+    /// all mean the same thing. They did not before: "VALUE NOW" was read off the last
+    /// daily close while the Portfolio screen showed live prices, so the two screens
+    /// quietly disagreed about the same portfolio.
+    /// </summary>
+    private (decimal Value, decimal Cost) LiveTotals()
+    {
+        decimal value = 0m;
+        decimal cost = 0m;
+
+        foreach (var item in PortfolioItems)
+        {
+            if (!item.HasPrice) continue;
+            value += item.CurrentPrice * item.Quantity;
+            cost += item.AveragePrice * item.Quantity;
+        }
+
+        foreach (var sale in Sales)
+        {
+            value += sale.Proceeds;
+            cost += sale.CostBasis;
+        }
+
+        return (value, cost);
     }
 
     private void UpdateHistorySummary()
     {
-        if (_history.Count == 0)
+        var (value, cost) = LiveTotals();
+
+        if (_history.Count == 0 && cost <= 0)
         {
             HistoryValueText.Text = "$ 0.00";
             HistoryChangeText.Text = "-";
@@ -868,25 +1079,62 @@ public partial class MainWindow : Window
             return;
         }
 
-        var last = _history[^1];
-
         // Portfolio totals always use 2 decimals, like the summary cards. PriceFormat.Money
         // scales its digits to the magnitude, which is right for a unit price spanning
         // SHIB to Bitcoin but wrong here: it renders a small change as "$ 0.3087".
-        HistoryValueText.Text = $"$ {last.Value:N2}";
-        HistoryCostText.Text = $"$ {last.Cost:N2}";
+        HistoryValueText.Text = $"$ {value:N2}";
+        HistoryCostText.Text = $"$ {cost:N2}";
 
         // Value against what was paid, NOT value now against value then. Comparing the
         // ends of the line counts money paid in during the period as if it were a gain:
         // adding a second gold purchase mid-period showed "+104%" when the holdings had
         // barely moved.
-        var profit = last.ProfitLoss;
-        var percentage = last.ProfitLossPercentage;
+        var profit = value - cost;
+        var percentage = cost > 0 ? profit / cost * 100m : 0m;
 
-        HistoryChangeText.Text = last.Cost > 0
+        HistoryChangeText.Text = cost > 0
             ? $"{(profit >= 0 ? "+" : "-")}$ {Math.Abs(profit):N2}  ({percentage:+0.00;-0.00;0.00}%)"
             : "-";
         HistoryChangeText.Foreground = Brush(profit >= 0 ? "#34D399" : "#F87171");
+    }
+
+    /// <summary>
+    /// Recomputes what the portfolio earned over each window of time.
+    ///
+    /// The live end of the series is assembled exactly the way the history is —
+    /// priced holdings plus the proceeds of anything sold, against what all of it
+    /// cost. Assembling it any other way would make the newest reading incomparable
+    /// with the older ones, and every period figure would be wrong by the difference.
+    /// </summary>
+    private void UpdatePeriodBreakdown()
+    {
+        var (liveValue, liveCost) = LiveTotals();
+
+        Periods.Clear();
+        foreach (var period in PerformanceBreakdown.Build(_fullHistory, liveValue, liveCost, DateTime.Now))
+            Periods.Add(period);
+
+        PeriodsEmptyText.Visibility = _fullHistory.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// Restates what has been paid in and taken out. Kept well away from the return
+    /// figures: a deposit is not a gain, and this is the panel that says so.
+    /// </summary>
+    private void UpdateMoneyLedger()
+    {
+        var ledger = CashFlowLedger.Build(PortfolioItems.ToList(), Sales.ToList());
+
+        StartedWithText.Text = ledger.StartedSummary;
+        TopUpsText.Text = ledger.TopUpSummary;
+        PaidInText.Text = ledger.TotalInFormatted;
+        TakenOutText.Text = ledger.TotalOutFormatted;
+        NetInvestedText.Text = ledger.NetInvestedFormatted;
+
+        CashFlows.Clear();
+        foreach (var flow in ledger.Flows.Take(12)) CashFlows.Add(flow);
+
+        CashFlowEmptyText.Visibility = ledger.HasFlows ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void RedrawChart()
@@ -918,6 +1166,16 @@ public partial class MainWindow : Window
 
         foreach (var button in new[] { Range1M, Range3M, Range1Y })
             button.Background = Brush(ReferenceEquals(button, sender) ? "#3B82F6" : "#1E293B");
+
+        // The year is already in hand, so switching range is just a different slice
+        // of it — no refetch, and no waiting.
+        if (_fullHistory.Count > 0)
+        {
+            ApplyChartWindow();
+            UpdateHistorySummary();
+            RedrawChart();
+            return;
+        }
 
         await LoadHistoryAsync();
     }

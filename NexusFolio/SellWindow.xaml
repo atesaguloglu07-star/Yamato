@@ -7,40 +7,48 @@
         FontFamily="Segoe UI"
         AllowsTransparency="False" WindowStyle="ToolWindow">
 
+    <!-- Same three keys as the other dialogs, layered over the shared styles in
+         App.xaml so every dialog input matches the main window. -->
     <Window.Resources>
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#94A3B8"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Margin" Value="0,0,0,6"/>
-        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource FieldLabelStyle}"/>
 
-        <Style x:Key="FieldBox" TargetType="TextBox">
-            <Setter Property="Background" Value="#1E293B"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="CaretBrush" Value="White"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="10"/>
-            <Setter Property="FontSize" Value="14"/>
-        </Style>
+        <Style x:Key="FieldBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"/>
 
         <Style x:Key="DialogButton" TargetType="Button">
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="18,10">
+                        <Border x:Name="Shell" Background="{TemplateBinding Background}"
+                                CornerRadius="10" Padding="20,11">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Shell" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
     </Window.Resources>
 
-    <Grid Margin="20">
+    <!-- Fields scroll, buttons stay pinned, so "Record sale" is reachable however
+         tall the preview panel grows. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" Padding="20,20,14,0">
+        <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -48,7 +56,6 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -94,8 +101,7 @@
 
         <StackPanel Grid.Row="4" Margin="0,0,0,14">
             <TextBlock Text="Sale date" Style="{StaticResource FieldLabel}"/>
-            <DatePicker x:Name="SaleDatePicker" Background="#1E293B" Foreground="Black"
-                        BorderThickness="0" Padding="5" FontSize="14" SelectedDateChanged="SaleDate_Changed"/>
+            <DatePicker x:Name="SaleDatePicker" SelectedDateChanged="SaleDate_Changed"/>
         </StackPanel>
 
         <!-- What this sale actually books, shown before committing to it -->
@@ -109,13 +115,19 @@
             </StackPanel>
         </Border>
 
-        <TextBlock x:Name="ErrorText" Grid.Row="6" Foreground="#EF4444" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        <TextBlock x:Name="ErrorText" Grid.Row="6" Foreground="{StaticResource NegativeBrush}"
+                   TextWrapping="Wrap" Margin="0,6,0,20"/>
+        </Grid>
+        </ScrollViewer>
 
-        <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-            <Button Content="Cancel" Click="CancelButton_Click" Style="{StaticResource DialogButton}"
-                    Background="#334155" Margin="0,0,10,0"/>
-            <Button Content="Record sale" Click="SaveButton_Click" Style="{StaticResource DialogButton}"
-                    Background="#F59E0B" FontWeight="Bold"/>
-        </StackPanel>
+        <Border Grid.Row="1" Background="#111C33" BorderBrush="{StaticResource BorderBrushSoft}"
+                BorderThickness="0,1,0,0" Padding="20,14">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Click="CancelButton_Click" Style="{StaticResource DialogButton}"
+                        Background="{StaticResource SurfaceRaised}" Margin="0,0,10,0"/>
+                <Button Content="Record sale" Click="SaveButton_Click" Style="{StaticResource DialogButton}"
+                        Background="{StaticResource WarningDeepBrush}"/>
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

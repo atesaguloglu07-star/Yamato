@@ -253,7 +253,7 @@ public class PortfolioSeriesBuilderTests
     }
 
     [Fact]
-    public void Build_SkipsASymbolWithNoSeriesAtAll()
+    public void Build_LeavesOutBothSidesOfAnUnpricedHolding()
     {
         var positions = new[]
         {
@@ -267,9 +267,15 @@ public class PortfolioSeriesBuilderTests
 
         var point = Assert.Single(PortfolioSeriesBuilder.Build(positions, Array.Empty<SaleItem>(), series, new[] { D(2026, 1, 5) }));
 
-        // Value counts only what could be priced; cost still reflects what was paid.
+        // A holding that cannot be priced is left out of both lines rather than
+        // counted as cost against a value of nothing. Counting one side alone booked
+        // its whole cost as a loss: AAPL is genuinely up $50, but including MISSING's
+        // $50 cost with no value against it reported the day as exactly break-even —
+        // a market movement that never happened, and one that fed straight into every
+        // period return measured from the gap between the two lines.
         Assert.Equal(150m, point.Value);
-        Assert.Equal(150m, point.Cost);
+        Assert.Equal(100m, point.Cost);
+        Assert.Equal(50m, point.ProfitLoss);
     }
 
     [Fact]

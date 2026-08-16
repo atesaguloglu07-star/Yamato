@@ -36,8 +36,16 @@ public class PositionGroup : INotifyPropertyChanged
     /// <summary>
     /// Weighted average cost per unit. Not the average of the prices: buying 0.1 g at
     /// $143 and 0.25 g at $135 averages to $137.29, not $139.
+    ///
+    /// Taken from everything held, including lots with no current price. What was
+    /// paid is known whether or not the asset can be valued today — reading it off
+    /// <see cref="TotalCost"/>, which covers priced lots only, reported "$ 0.00
+    /// average cost" for a holding that plainly cost money.
     /// </summary>
-    public decimal AverageCost => TotalQuantity > 0 ? TotalCost / TotalQuantity : 0m;
+    public decimal AverageCost => TotalQuantity > 0 ? TotalPaid / TotalQuantity : 0m;
+
+    /// <summary>What every lot cost, priced or not.</summary>
+    public decimal TotalPaid => TotalCost + UnpricedCost;
 
     public decimal ProfitLoss => (CurrentValue - TotalCost) + DividendIncome;
     public decimal ProfitLossPercentage => TotalCost > 0 ? ProfitLoss / TotalCost * 100 : 0m;
@@ -58,33 +66,79 @@ public class PositionGroup : INotifyPropertyChanged
         }
     }
 
+    /// <summary>How many of the lots the price service could not value.</summary>
+    public int UnpricedLotCount { get; private set; }
+
+    /// <summary>Every lot in this position is missing a price.</summary>
+    public bool HasPrice => UnpricedLotCount < LotCount;
+
+    /// <summary>Shows the "needs a price" marker on the position's summary row.</summary>
+    public bool NeedsManualPrice => UnpricedLotCount > 0;
+
     /// <summary>Recomputes the totals from the lots currently held.</summary>
     public void Refresh(IReadOnlyList<PortfolioItem> lots)
     {
         LotCount = lots.Count;
         Name = lots.FirstOrDefault()?.CompanyName ?? Symbol;
         TotalQuantity = lots.Sum(l => l.Quantity);
-        TotalCost = lots.Sum(l => l.AveragePrice * l.Quantity);
-        CurrentValue = lots.Sum(l => l.CurrentPrice * l.Quantity);
         DividendIncome = lots.Sum(l => l.DividendIncome);
         FirstPurchase = lots.Count > 0 ? lots.Min(l => l.PurchaseDate) : DateTime.Now;
 
+        // Cost and value are taken from the lots that actually have a price.
+        // Including an unpriced lot's cost against its value of zero reported a
+        // total loss on a holding whose price simply had not been found — the
+        // position looked wiped out rather than unknown.
+        var priced = lots.Where(l => l.HasPrice).ToList();
+        UnpricedLotCount = lots.Count - priced.Count;
+
+        TotalCost = priced.Sum(l => l.AveragePrice * l.Quantity);
+        CurrentValue = priced.Sum(l => l.CurrentPrice * l.Quantity);
+
+        // What was paid for everything held, priced or not. The summary row shows
+        // this so an unpriced lot is not simply invisible.
+        UnpricedCost = lots.Where(l => !l.HasPrice).Sum(l => l.AveragePrice * l.Quantity);
+
         OnPropertyChanged(string.Empty); // every displayed value may have moved
     }
+
+    /// <summary>What the unpriced lots cost, so the money is still accounted for.</summary>
+    public decimal UnpricedCost { get; private set; }
 
     // --- Display helpers ---------------------------------------------------
 
     public string QuantityFormatted => PriceFormat.Quantity(TotalQuantity);
     public string AverageCostFormatted => $"$ {PriceFormat.Money(AverageCost)}";
-    public string CurrentValueFormatted => $"$ {CurrentValue:N2}";
+    public string CurrentValueFormatted => HasPrice ? $"$ {CurrentValue:N2}" : "—";
     public string TotalCostFormatted => $"$ {TotalCost:N2}";
 
-    public string ProfitLossFormatted => ProfitLoss >= 0
-        ? $"+$ {ProfitLoss:N2}"
-        : $"-$ {Math.Abs(ProfitLoss):N2}";
+    public string ProfitLossFormatted => !HasPrice
+        ? "—"
+        : ProfitLoss >= 0
+            ? $"+$ {ProfitLoss:N2}"
+            : $"-$ {Math.Abs(ProfitLoss):N2}";
 
-    public string ProfitLossPercentageFormatted => $"{ProfitLossPercentage:+0.00;-0.00;0.00}%";
-    public string ProfitLossColor => ProfitLoss >= 0 ? "#10B981" : "#EF4444";
+    public string ProfitLossPercentageFormatted =>
+        HasPrice ? $"{ProfitLossPercentage:+0.00;-0.00;0.00}%" : string.Empty;
+
+    public string ProfitLossColor => !HasPrice ? "#94A3B8" : ProfitLoss >= 0 ? "#10B981" : "#EF4444";
+
+    /// <summary>
+    /// Spells out what is missing on the position's summary row, including the
+    /// money involved — "no price" alone does not say how much is unaccounted for.
+    /// </summary>
+    public string PriceWarningText
+    {
+        get
+        {
+            if (UnpricedLotCount == 0) return string.Empty;
+
+            var cost = $"$ {UnpricedCost:N2} at cost";
+
+            return UnpricedLotCount == LotCount
+                ? $"No price available — enter one by hand ({cost})"
+                : $"{UnpricedLotCount} of {LotCount} purchases have no price ({cost})";
+        }
+    }
 
     public string LotSummary => LotCount == 1 ? "1 purchase" : $"{LotCount} purchases";
 

@@ -116,16 +116,20 @@ public static class PortfolioSeriesBuilder
             decimal cost = 0m;
             var contributed = false;
 
+            // Cost is only counted for a holding that can also be valued on the day.
+            // Counting one side without the other reports the whole cost as a loss on
+            // every day the price is missing, which is not a market movement — it is
+            // an absent quote. It also distorted every period figure derived from the
+            // gap between the two lines.
             foreach (var position in positions)
             {
                 var purchased = DateOnly.FromDateTime(position.PurchaseDate);
                 if (purchased > date) continue; // not owned yet
 
-                cost += position.AveragePrice * position.Quantity;
-
                 if (position.IsManualPrice)
                 {
                     // No history exists for these; held flat at the price the user maintains.
+                    cost += position.AveragePrice * position.Quantity;
                     value += position.ManualPrice * position.Quantity;
                     contributed = true;
                     continue;
@@ -136,6 +140,7 @@ public static class PortfolioSeriesBuilder
                 var close = CloseOn(series.Points, date);
                 if (close is null) continue; // price unknown this far back
 
+                cost += position.AveragePrice * position.Quantity;
                 value += close.Value * position.Quantity;
                 contributed = true;
             }
@@ -145,13 +150,12 @@ public static class PortfolioSeriesBuilder
                 var purchased = DateOnly.FromDateTime(sale.PurchaseDate);
                 if (purchased > date) continue;
 
-                cost += sale.CostBasis;
-
                 var sold = DateOnly.FromDateTime(sale.SaleDate);
 
                 if (date >= sold)
                 {
                     // Already sold: the money is in hand and no longer moves with the market.
+                    cost += sale.CostBasis;
                     value += sale.Proceeds;
                     contributed = true;
                     continue;
@@ -163,6 +167,7 @@ public static class PortfolioSeriesBuilder
                 var close = CloseOn(series.Points, date);
                 if (close is null) continue;
 
+                cost += sale.CostBasis;
                 value += close.Value * sale.Quantity;
                 contributed = true;
             }

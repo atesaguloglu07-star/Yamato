@@ -7,40 +7,52 @@
         FontFamily="Segoe UI"
         AllowsTransparency="False" WindowStyle="ToolWindow">
 
+    <!-- The three dialog styles are kept under their original keys but now sit on
+         top of the application-wide ones in App.xaml, so a dialog input looks like
+         an input on the main window instead of a near miss. -->
     <Window.Resources>
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#94A3B8"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Margin" Value="0,0,0,6"/>
-        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource FieldLabelStyle}"/>
 
-        <Style x:Key="FieldBox" TargetType="TextBox">
-            <Setter Property="Background" Value="#1E293B"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="CaretBrush" Value="White"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="10"/>
-            <Setter Property="FontSize" Value="14"/>
-        </Style>
+        <Style x:Key="FieldBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"/>
 
         <Style x:Key="DialogButton" TargetType="Button">
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="18,10">
+                        <Border x:Name="Shell" Background="{TemplateBinding Background}"
+                                CornerRadius="10" Padding="20,11">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Shell" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
     </Window.Resources>
 
-    <Grid Margin="20">
+    <!-- The fields scroll and the buttons are pinned below them.
+
+         Every field used to sit in one fixed-height window, so ticking "I'll enter
+         the price myself" grew the form past the bottom edge and pushed Save out of
+         the window — the form could be filled in but not submitted. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled" Padding="20,20,14,0">
+        <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -49,7 +61,6 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -222,7 +233,7 @@
         <!-- Purchase date -->
         <StackPanel Grid.Row="5" Margin="0,0,0,14">
             <TextBlock Text="Purchase Date" Style="{StaticResource FieldLabel}"/>
-            <DatePicker x:Name="PurchaseDatePicker" Background="#1E293B" Foreground="Black" BorderThickness="0" Padding="5" FontSize="14"/>
+            <DatePicker x:Name="PurchaseDatePicker"/>
         </StackPanel>
 
         <!-- Dividend -->
@@ -231,13 +242,19 @@
             <TextBox x:Name="DividendIncomeText" Text="0" Style="{StaticResource FieldBox}"/>
         </StackPanel>
 
-        <TextBlock x:Name="ErrorText" Grid.Row="7" Foreground="#EF4444" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        <TextBlock x:Name="ErrorText" Grid.Row="7" Foreground="{StaticResource NegativeBrush}"
+                   TextWrapping="Wrap" Margin="0,6,0,20"/>
+        </Grid>
+        </ScrollViewer>
 
-        <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="Cancel" Click="CancelButton_Click" Style="{StaticResource DialogButton}"
-                    Background="#334155" Margin="0,0,10,0"/>
-            <Button Content="Save" Click="SaveButton_Click" Style="{StaticResource DialogButton}"
-                    Background="#10B981" FontWeight="Bold"/>
-        </StackPanel>
+        <Border Grid.Row="1" Background="#111C33" BorderBrush="{StaticResource BorderBrushSoft}"
+                BorderThickness="0,1,0,0" Padding="20,14">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Click="CancelButton_Click" Style="{StaticResource DialogButton}"
+                        Background="{StaticResource SurfaceRaised}" Margin="0,0,10,0"/>
+                <Button Content="Save" Click="SaveButton_Click" Style="{StaticResource DialogButton}"
+                        Background="{StaticResource PositiveBrush}"/>
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

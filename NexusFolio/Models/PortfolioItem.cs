@@ -60,10 +60,25 @@ public class PortfolioItem : INotifyPropertyChanged
     }
 
     private DateTime _purchaseDate = DateTime.Now;
+
+    /// <summary>
+    /// When this lot was bought. Editing it has to redraw the "held" column as well:
+    /// how long a position has been held, and the annualised return derived from it,
+    /// are both computed from this date rather than stored.
+    /// </summary>
     public DateTime PurchaseDate
     {
         get => _purchaseDate;
-        set { if (_purchaseDate != value) { _purchaseDate = value; OnPropertyChanged(); } }
+        set
+        {
+            if (_purchaseDate == value) return;
+            _purchaseDate = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HoldingDays));
+            OnPropertyChanged(nameof(HoldingLabel));
+            OnPropertyChanged(nameof(AnnualizedReturn));
+            OnPropertyChanged(nameof(AnnualizedLabel));
+        }
     }
 
     /// <summary>
@@ -73,6 +88,8 @@ public class PortfolioItem : INotifyPropertyChanged
     private void NotifyValueChanged()
     {
         OnPropertyChanged(nameof(QuantityFormatted));
+        OnPropertyChanged(nameof(HasPrice));
+        OnPropertyChanged(nameof(CurrentPriceFormatted));
         OnPropertyChanged(nameof(TotalCost));
         OnPropertyChanged(nameof(ProfitLoss));
         OnPropertyChanged(nameof(ProfitLossPercentage));
@@ -94,6 +111,7 @@ public class PortfolioItem : INotifyPropertyChanged
                 _currentPrice = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CurrentPriceFormatted));
+                OnPropertyChanged(nameof(HasPrice));
                 OnPropertyChanged(nameof(ProfitLoss));
                 OnPropertyChanged(nameof(ProfitLossPercentage));
                 OnPropertyChanged(nameof(ProfitLossFormatted));
@@ -143,7 +161,53 @@ public class PortfolioItem : INotifyPropertyChanged
     /// sent to the data source — which also means a fund code can never be matched
     /// against an unrelated stock that happens to share it.
     /// </summary>
-    public bool IsManualPrice { get; set; }
+    private bool _isManualPrice;
+    public bool IsManualPrice
+    {
+        get => _isManualPrice;
+        set
+        {
+            if (_isManualPrice == value) return;
+            _isManualPrice = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(PriceSourceLabel));
+            OnPropertyChanged(nameof(NeedsManualPrice));
+            NotifyValueChanged();
+        }
+    }
+
+    private bool _isPriceUnavailable;
+
+    /// <summary>
+    /// Set when a completed refresh produced no price for this symbol.
+    ///
+    /// This is the difference between "not fetched yet" and "never going to
+    /// arrive". A holding the data source does not carry — a fund code, a
+    /// delisted ticker, a typo — used to sit in the table showing "-" forever,
+    /// counted as worth nothing in the total, with nothing on screen explaining
+    /// why the portfolio looked smaller than it is.
+    /// </summary>
+    public bool IsPriceUnavailable
+    {
+        get => _isPriceUnavailable;
+        set
+        {
+            if (_isPriceUnavailable == value) return;
+            _isPriceUnavailable = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(NeedsManualPrice));
+            NotifyValueChanged();
+        }
+    }
+
+    /// <summary>
+    /// The row is unpriced and nobody has supplied a price for it. Hand-priced
+    /// rows are excluded: a price was entered on purpose, so nothing is missing.
+    /// </summary>
+    public bool NeedsManualPrice => IsPriceUnavailable && !IsManualPrice;
+
+    /// <summary>True when this position can be valued at all.</summary>
+    public bool HasPrice => CurrentPrice > 0;
 
     private decimal _manualPrice;
 
@@ -217,13 +281,23 @@ public class PortfolioItem : INotifyPropertyChanged
     public decimal ProfitLossPercentage => (AveragePrice * Quantity) > 0 ? (ProfitLoss / (AveragePrice * Quantity)) * 100 : 0;
     
     // UI Helpers
-    public string CurrentPriceFormatted => CurrentPrice <= 0 ? "-" : $"$ {PriceFormat.Money(CurrentPrice)}";
+    public string CurrentPriceFormatted => HasPrice ? $"$ {PriceFormat.Money(CurrentPrice)}" : "—";
     public string AveragePriceFormatted => $"$ {PriceFormat.Money(AveragePrice)}";
 
-    public string ProfitLossFormatted => ProfitLoss >= 0 ? $"+$ {ProfitLoss:N2}" : $"-$ {Math.Abs(ProfitLoss):N2}";
-    public string ProfitLossPercentageFormatted => ProfitLossPercentage >= 0 ? $"+{ProfitLossPercentage:F2}%" : $"{ProfitLossPercentage:F2}%";
-    public string ProfitLossColor => ProfitLoss >= 0 ? "#10B981" : "#EF4444";
-    public string ProfitLossBgColor => ProfitLoss >= 0 ? "#064E3B" : "#7F1D1D";
+    // Profit is only reported when there is a price to compute it from. An
+    // unpriced holding is worth zero arithmetically, which came out as a
+    // confident "-100%" — a wrong answer stated in the same style as the right
+    // ones. Saying nothing is the honest output.
+    public string ProfitLossFormatted => !HasPrice
+        ? "—"
+        : ProfitLoss >= 0 ? $"+$ {ProfitLoss:N2}" : $"-$ {Math.Abs(ProfitLoss):N2}";
+
+    public string ProfitLossPercentageFormatted => !HasPrice
+        ? string.Empty
+        : ProfitLossPercentage >= 0 ? $"+{ProfitLossPercentage:F2}%" : $"{ProfitLossPercentage:F2}%";
+
+    public string ProfitLossColor => !HasPrice ? "#94A3B8" : ProfitLoss >= 0 ? "#10B981" : "#EF4444";
+    public string ProfitLossBgColor => !HasPrice ? "#1E293B" : ProfitLoss >= 0 ? "#064E3B" : "#7F1D1D";
 
     public event PropertyChangedEventHandler? PropertyChanged;
     protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)

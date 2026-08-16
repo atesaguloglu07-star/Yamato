@@ -137,7 +137,10 @@ public class DatabaseService
                 BuyPrice DECIMAL NOT NULL,
                 SellPrice DECIMAL NOT NULL,
                 PurchaseDate DATETIME,
-                SaleDate DATETIME DEFAULT CURRENT_TIMESTAMP
+                SaleDate DATETIME DEFAULT CURRENT_TIMESTAMP,
+                DividendIncome DECIMAL DEFAULT 0,
+                IsManualPrice INTEGER DEFAULT 0,
+                ManualPrice DECIMAL DEFAULT 0
             );
         ";
         connection.Execute(createTableSql);
@@ -178,6 +181,19 @@ public class DatabaseService
         // Which lot a sale came from, so undo can return the units to it.
         AddColumnIfMissing(connection, "PortfolioId", "INTEGER DEFAULT 0", "Sales");
         connection.Execute("UPDATE Sales SET PortfolioId = 0 WHERE PortfolioId IS NULL");
+
+        // Snapshot of the fields that only live on the Portfolio row, so undoing a
+        // sale that closed the position can put them back. Without them the row
+        // returned stripped: a hand-priced fund came back as a live-priced one and
+        // was then quoted against an unrelated ticker sharing its code.
+        AddColumnIfMissing(connection, "DividendIncome", "DECIMAL DEFAULT 0", "Sales");
+        connection.Execute("UPDATE Sales SET DividendIncome = 0 WHERE DividendIncome IS NULL");
+
+        AddColumnIfMissing(connection, "IsManualPrice", "INTEGER DEFAULT 0", "Sales");
+        connection.Execute("UPDATE Sales SET IsManualPrice = 0 WHERE IsManualPrice IS NULL");
+
+        AddColumnIfMissing(connection, "ManualPrice", "DECIMAL DEFAULT 0", "Sales");
+        connection.Execute("UPDATE Sales SET ManualPrice = 0 WHERE ManualPrice IS NULL");
     }
 
     /// <summary>
@@ -247,14 +263,23 @@ public class DatabaseService
 
     // --- Sales -------------------------------------------------------------
 
+    /// <summary>
+    /// Shared projection for the Sales table. Reads go through one definition so a
+    /// column added here cannot be picked up by the list and missed by undo.
+    /// </summary>
+    private const string SaleColumns =
+        "SELECT Id, IFNULL(PortfolioId, 0) AS PortfolioId, Symbol, CompanyName, " +
+        "CAST(Quantity AS REAL) AS Quantity, " +
+        "CAST(BuyPrice AS REAL) AS BuyPrice, CAST(SellPrice AS REAL) AS SellPrice, " +
+        "PurchaseDate, SaleDate, " +
+        "CAST(IFNULL(DividendIncome, 0) AS REAL) AS DividendIncome, " +
+        "IFNULL(IsManualPrice, 0) AS IsManualPrice, " +
+        "CAST(IFNULL(ManualPrice, 0) AS REAL) AS ManualPrice";
+
     public List<SaleItem> GetSales()
     {
         using var connection = new SqliteConnection(_connectionString);
-        return connection.Query<SaleItem>(
-            "SELECT Id, IFNULL(PortfolioId, 0) AS PortfolioId, Symbol, CompanyName, " +
-            "CAST(Quantity AS REAL) AS Quantity, " +
-            "CAST(BuyPrice AS REAL) AS BuyPrice, CAST(SellPrice AS REAL) AS SellPrice, " +
-            "PurchaseDate, SaleDate FROM Sales ORDER BY SaleDate DESC, Id DESC").ToList();
+        return connection.Query<SaleItem>(SaleColumns + " FROM Sales ORDER BY SaleDate DESC, Id DESC").ToList();
     }
 
     /// <summary>
@@ -276,17 +301,25 @@ public class DatabaseService
         connection.Open();
         using var transaction = connection.BeginTransaction();
 
+        // The hand-priced flag and the dividend are read along with the rest: selling
+        // the whole position deletes the row they live on, so the sale record is the
+        // only place they survive for undo to restore them from.
         var position = connection.QuerySingleOrDefault<PortfolioItem>(
             "SELECT Id, Symbol, CompanyName, CAST(Quantity AS REAL) AS Quantity, " +
-            "CAST(AveragePrice AS REAL) AS AveragePrice, PurchaseDate " +
+            "CAST(AveragePrice AS REAL) AS AveragePrice, PurchaseDate, " +
+            "CAST(IFNULL(DividendIncome, 0) AS REAL) AS DividendIncome, " +
+            "IFNULL(IsManualPrice, 0) AS IsManualPrice, " +
+            "CAST(IFNULL(ManualPrice, 0) AS REAL) AS ManualPrice " +
             "FROM Portfolio WHERE Id = @Id",
             new { Id = portfolioId }, transaction);
 
         if (position == null || quantity > position.Quantity) return false;
 
         connection.Execute(
-            "INSERT INTO Sales (PortfolioId, Symbol, CompanyName, Quantity, BuyPrice, SellPrice, PurchaseDate, SaleDate) " +
-            "VALUES (@PortfolioId, @Symbol, @CompanyName, @Quantity, @BuyPrice, @SellPrice, @PurchaseDate, @SaleDate)",
+            "INSERT INTO Sales (PortfolioId, Symbol, CompanyName, Quantity, BuyPrice, SellPrice, " +
+            "PurchaseDate, SaleDate, DividendIncome, IsManualPrice, ManualPrice) " +
+            "VALUES (@PortfolioId, @Symbol, @CompanyName, @Quantity, @BuyPrice, @SellPrice, " +
+            "@PurchaseDate, @SaleDate, @DividendIncome, @IsManualPrice, @ManualPrice)",
             new
             {
                 PortfolioId = portfolioId,
@@ -296,7 +329,10 @@ public class DatabaseService
                 BuyPrice = position.AveragePrice,
                 SellPrice = sellPrice,
                 position.PurchaseDate,
-                SaleDate = saleDate
+                SaleDate = saleDate,
+                position.DividendIncome,
+                position.IsManualPrice,
+                position.ManualPrice
             }, transaction);
 
         var remaining = position.Quantity - quantity;
@@ -335,10 +371,7 @@ public class DatabaseService
         using var transaction = connection.BeginTransaction();
 
         var sale = connection.QuerySingleOrDefault<SaleItem>(
-            "SELECT Id, IFNULL(PortfolioId, 0) AS PortfolioId, Symbol, CompanyName, " +
-            "CAST(Quantity AS REAL) AS Quantity, " +
-            "CAST(BuyPrice AS REAL) AS BuyPrice, CAST(SellPrice AS REAL) AS SellPrice, " +
-            "PurchaseDate, SaleDate FROM Sales WHERE Id = @Id",
+            SaleColumns + " FROM Sales WHERE Id = @Id",
             new { Id = saleId }, transaction);
 
         if (sale == null) return false;
@@ -357,11 +390,26 @@ public class DatabaseService
         }
         else
         {
+            // Restored from the snapshot taken at sale time, not from zeroes. A
+            // hand-priced fund used to come back marked as live-priced, which then
+            // sent its code to the price service — the exact mismatch (a fund code
+            // that is also a listed ticker) the manual flag exists to prevent.
             connection.Execute(
                 "INSERT INTO Portfolio (Symbol, CompanyName, Quantity, AveragePrice, PurchaseDate, " +
                 "DividendIncome, IsManualPrice, ManualPrice) " +
-                "VALUES (@Symbol, @CompanyName, @Quantity, @BuyPrice, @PurchaseDate, 0, 0, 0)",
-                new { sale.Symbol, sale.CompanyName, sale.Quantity, sale.BuyPrice, sale.PurchaseDate },
+                "VALUES (@Symbol, @CompanyName, @Quantity, @BuyPrice, @PurchaseDate, " +
+                "@DividendIncome, @IsManualPrice, @ManualPrice)",
+                new
+                {
+                    sale.Symbol,
+                    sale.CompanyName,
+                    sale.Quantity,
+                    sale.BuyPrice,
+                    sale.PurchaseDate,
+                    sale.DividendIncome,
+                    sale.IsManualPrice,
+                    sale.ManualPrice
+                },
                 transaction);
         }
 

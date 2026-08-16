@@ -102,7 +102,9 @@ with three views: Portfolio, Markets and Alerts.
 
 * Views are `Grid`s toggled by `Visibility` from the sidebar buttons — an SPA-like
   structure in one window.
-* A `DispatcherTimer` refreshes every **2 seconds**, asynchronously.
+* A `DispatcherTimer` refreshes every **10 seconds**, asynchronously. The market list
+  goes every second pass, so it lands on 20. These are one constant and one multiplier
+  at the top of the file — quote the code, not a remembered number, when changing them.
 * Requests run concurrently via `Task.WhenAll`, not sequentially.
 * The market list refreshes in rotation, a slice per pass, and only while its tab
   is open. Fetching hundreds of assets every pass would trip rate limits.
@@ -127,7 +129,7 @@ with three views: Portfolio, Markets and Alerts.
     matching rate date, so an exact join would riddle the chart with holes.
   * Days before any rate is known are **dropped**, not converted at a guessed rate.
   * Hand-priced assets are held flat, and the user is told so in the status line.
-* History is fetched on demand and cached for 30 minutes — it is off the 2-second
+* History is fetched on demand and cached for 30 minutes — it is off the live
   refresh loop, since yesterday's closes do not change.
 
 ### 7. Selling and editing

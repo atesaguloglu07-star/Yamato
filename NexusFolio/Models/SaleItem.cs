@@ -37,6 +37,26 @@ public class SaleItem
     public DateTime PurchaseDate { get; set; }
     public DateTime SaleDate { get; set; }
 
+    // --- Snapshot of the position at the moment of sale ---------------------
+    //
+    // These describe the lot the units came from, not the sale itself, and nothing
+    // displays them. They are recorded because selling a position in full deletes
+    // the Portfolio row that holds them, and undoing that sale has to put the row
+    // back as it was rather than as a bare symbol and quantity.
+
+    /// <summary>Dividend booked against the lot when it was sold. 0 for older sales.</summary>
+    public decimal DividendIncome { get; set; }
+
+    /// <summary>
+    /// Whether the lot was hand-priced. Restoring this matters: a TEFAS fund that
+    /// came back without the flag would be sent to the price service, which resolves
+    /// some fund codes to unrelated listed companies.
+    /// </summary>
+    public bool IsManualPrice { get; set; }
+
+    /// <summary>The hand-entered price at sale time, in USD.</summary>
+    public decimal ManualPrice { get; set; }
+
     /// <summary>What the sale brought in, in USD.</summary>
     public decimal Proceeds => SellPrice * Quantity;
 

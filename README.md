@@ -34,7 +34,7 @@ so every position in the portfolio is comparable.
 * 🛡️ **Symbol confirmation** — type a ticker by hand and the app tells you what it resolved to before saving. `TTE` is a TEFAS fund code *and* TotalEnergies; without this check you would silently get an oil company's price.
 * ⭐ **Favorites** — star anything you want to watch. Starred assets persist and stay pinned to the top.
 * 🔔 **Price alerts, both ways** — get told when an asset rises above *or* falls below the price you set.
-* ⚡ **Stays responsive** — prices refresh every 2 seconds through batched, concurrent API requests. The window never freezes.
+* ⚡ **Stays responsive** — prices refresh every 10 seconds through batched, concurrent API requests. The window never freezes.
 
 ## 🔒 Where your data lives
 
