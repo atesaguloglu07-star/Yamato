@@ -67,6 +67,33 @@ public class SymbolLookupTests
     }
 
     [Fact]
+    public async Task Refresh_MarksTheSymbolsTheSourceDoesNotCarry()
+    {
+        var service = new MarketDataService();
+
+        // A real symbol and an invented one in the same pass. Both are asked for, so
+        // whatever separates them afterwards is the source's answer and not latency.
+        var refreshed = await service.RefreshAsync(new[] { "BTC-USD", "ZZQQXX-NOT-A-SYMBOL" });
+
+        if (!refreshed) return; // no network; nothing to verify
+
+        Assert.False(service.IsUnavailable("BTC-USD"));
+        Assert.True(service.IsUnavailable("ZZQQXX-NOT-A-SYMBOL"));
+    }
+
+    [Fact]
+    public void ASymbolNobodyAskedAboutIsNotReportedUnavailable()
+    {
+        // Unknown is not the same as missing. The market list is priced in rotation,
+        // so most of the catalog has not been requested at any given moment — calling
+        // that "no price feed" would put a warning on nearly every row.
+        var service = new MarketDataService();
+
+        Assert.False(service.IsUnavailable("AAPL"));
+        Assert.False(service.IsUnavailable(""));
+    }
+
+    [Fact]
     public void Describe_SkipsFieldsTheServiceDidNotReturn()
     {
         var info = new SymbolInfo { Symbol = "X", Name = "Some Fund" };

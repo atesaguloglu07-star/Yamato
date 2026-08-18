@@ -21,8 +21,11 @@ public static class CashFlowLedger
         // Several purchases on one day are one payment in, as far as anyone thinks
         // about it. Sold lots count too: the money went in when it was bought, and
         // deleting that history because it was later sold would misstate the total.
+        // p.TotalCost and s.CostBasis both include the commission: the money that left
+        // the account on the day of a purchase was the price plus the fee, and this
+        // panel is about money moved, not about the value of what it bought.
         var deposits = positions
-            .Select(p => (Date: DateOnly.FromDateTime(p.PurchaseDate), Amount: p.AveragePrice * p.Quantity))
+            .Select(p => (Date: DateOnly.FromDateTime(p.PurchaseDate), Amount: p.TotalCost))
             .Concat(sales.Select(s => (Date: DateOnly.FromDateTime(s.PurchaseDate), Amount: s.CostBasis)))
             .GroupBy(x => x.Date)
             .Select(g => new CashFlow(g.Key, g.Sum(x => x.Amount), IsDeposit: true))

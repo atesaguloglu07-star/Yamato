@@ -129,6 +129,15 @@ public class DatabaseService
                 IsTriggered INTEGER DEFAULT 0
             );
 
+            /* Small key/value store for preferences that belong to the portfolio
+               rather than to the machine — an inflation rate, a benchmark choice, a
+               target allocation. They travel with a backup, which is right: they
+               describe how this portfolio is read, not how this computer is set up. */
+            CREATE TABLE IF NOT EXISTS Settings (
+                Key TEXT PRIMARY KEY,
+                Value TEXT
+            );
+
             CREATE TABLE IF NOT EXISTS Sales (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 Symbol TEXT NOT NULL,
@@ -194,6 +203,32 @@ public class DatabaseService
 
         AddColumnIfMissing(connection, "ManualPrice", "DECIMAL DEFAULT 0", "Sales");
         connection.Execute("UPDATE Sales SET ManualPrice = 0 WHERE ManualPrice IS NULL");
+
+        // Brokerage commission. Defaulting to 0 leaves every position recorded before
+        // this existed reading exactly as it did — an unknown fee is not the same as a
+        // fee of zero, but inventing one would be worse than admitting it was never
+        // captured.
+        AddColumnIfMissing(connection, "Fee", "DECIMAL DEFAULT 0");
+        connection.Execute("UPDATE Portfolio SET Fee = 0 WHERE Fee IS NULL");
+
+        AddColumnIfMissing(connection, "BuyFee", "DECIMAL DEFAULT 0", "Sales");
+        connection.Execute("UPDATE Sales SET BuyFee = 0 WHERE BuyFee IS NULL");
+
+        AddColumnIfMissing(connection, "SellFee", "DECIMAL DEFAULT 0", "Sales");
+        connection.Execute("UPDATE Sales SET SellFee = 0 WHERE SellFee IS NULL");
+
+        // Where a percentage alert was set from. 0 means it was set as a plain price,
+        // which is how every alert recorded before this existed behaves.
+        AddColumnIfMissing(connection, "BasePrice", "DECIMAL DEFAULT 0", "Alarms");
+        connection.Execute("UPDATE Alarms SET BasePrice = 0 WHERE BasePrice IS NULL");
+
+        // Why the position was bought. Empty rather than null so nothing downstream
+        // has to keep checking for both.
+        AddColumnIfMissing(connection, "Note", "TEXT DEFAULT ''");
+        connection.Execute("UPDATE Portfolio SET Note = '' WHERE Note IS NULL");
+
+        AddColumnIfMissing(connection, "Note", "TEXT DEFAULT ''", "Sales");
+        connection.Execute("UPDATE Sales SET Note = '' WHERE Note IS NULL");
     }
 
     /// <summary>
@@ -222,14 +257,16 @@ public class DatabaseService
             "CAST(AveragePrice AS REAL) AS AveragePrice, PurchaseDate, " +
             "CAST(IFNULL(DividendIncome, 0) AS REAL) AS DividendIncome, " +
             "IFNULL(IsManualPrice, 0) AS IsManualPrice, " +
-            "CAST(IFNULL(ManualPrice, 0) AS REAL) AS ManualPrice FROM Portfolio").ToList();
+            "CAST(IFNULL(ManualPrice, 0) AS REAL) AS ManualPrice, " +
+            "CAST(IFNULL(Fee, 0) AS REAL) AS Fee, " +
+            "IFNULL(Note, '') AS Note FROM Portfolio").ToList();
     }
 
     public void AddPortfolioItem(PortfolioItem item)
     {
         using var connection = new SqliteConnection(_connectionString);
-        var insertSql = "INSERT INTO Portfolio (Symbol, CompanyName, Quantity, AveragePrice, PurchaseDate, DividendIncome, IsManualPrice, ManualPrice) " +
-                        "VALUES (@Symbol, @CompanyName, @Quantity, @AveragePrice, @PurchaseDate, @DividendIncome, @IsManualPrice, @ManualPrice)";
+        var insertSql = "INSERT INTO Portfolio (Symbol, CompanyName, Quantity, AveragePrice, PurchaseDate, DividendIncome, IsManualPrice, ManualPrice, Fee, Note) " +
+                        "VALUES (@Symbol, @CompanyName, @Quantity, @AveragePrice, @PurchaseDate, @DividendIncome, @IsManualPrice, @ManualPrice, @Fee, @Note)";
         connection.Execute(insertSql, item);
     }
 
@@ -257,7 +294,7 @@ public class DatabaseService
             "UPDATE Portfolio SET CompanyName = @CompanyName, Quantity = @Quantity, " +
             "AveragePrice = @AveragePrice, PurchaseDate = @PurchaseDate, " +
             "DividendIncome = @DividendIncome, IsManualPrice = @IsManualPrice, " +
-            "ManualPrice = @ManualPrice WHERE Id = @Id",
+            "ManualPrice = @ManualPrice, Fee = @Fee, Note = @Note WHERE Id = @Id",
             item);
     }
 
@@ -274,7 +311,10 @@ public class DatabaseService
         "PurchaseDate, SaleDate, " +
         "CAST(IFNULL(DividendIncome, 0) AS REAL) AS DividendIncome, " +
         "IFNULL(IsManualPrice, 0) AS IsManualPrice, " +
-        "CAST(IFNULL(ManualPrice, 0) AS REAL) AS ManualPrice";
+        "CAST(IFNULL(ManualPrice, 0) AS REAL) AS ManualPrice, " +
+        "CAST(IFNULL(BuyFee, 0) AS REAL) AS BuyFee, " +
+        "CAST(IFNULL(SellFee, 0) AS REAL) AS SellFee, " +
+        "IFNULL(Note, '') AS Note";
 
     public List<SaleItem> GetSales()
     {
@@ -293,33 +333,44 @@ public class DatabaseService
     /// Sales, so nothing is lost.
     /// </summary>
     /// <returns>False when the position is gone or does not hold that many units.</returns>
-    public bool SellPortfolioItem(int portfolioId, decimal quantity, decimal sellPrice, DateTime saleDate)
+    /// <param name="sellFee">Commission paid to sell, in USD. Comes out of the proceeds.</param>
+    public bool SellPortfolioItem(int portfolioId, decimal quantity, decimal sellPrice, DateTime saleDate,
+                                  decimal sellFee = 0m)
     {
-        if (quantity <= 0 || sellPrice < 0) return false;
+        if (quantity <= 0 || sellPrice < 0 || sellFee < 0) return false;
 
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
         using var transaction = connection.BeginTransaction();
 
-        // The hand-priced flag and the dividend are read along with the rest: selling
-        // the whole position deletes the row they live on, so the sale record is the
-        // only place they survive for undo to restore them from.
+        // The hand-priced flag, the dividend and the purchase commission are read
+        // along with the rest: selling the whole position deletes the row they live
+        // on, so the sale record is the only place they survive for undo to restore
+        // them from.
         var position = connection.QuerySingleOrDefault<PortfolioItem>(
             "SELECT Id, Symbol, CompanyName, CAST(Quantity AS REAL) AS Quantity, " +
             "CAST(AveragePrice AS REAL) AS AveragePrice, PurchaseDate, " +
             "CAST(IFNULL(DividendIncome, 0) AS REAL) AS DividendIncome, " +
             "IFNULL(IsManualPrice, 0) AS IsManualPrice, " +
-            "CAST(IFNULL(ManualPrice, 0) AS REAL) AS ManualPrice " +
+            "CAST(IFNULL(ManualPrice, 0) AS REAL) AS ManualPrice, " +
+            "CAST(IFNULL(Fee, 0) AS REAL) AS Fee, " +
+            "IFNULL(Note, '') AS Note " +
             "FROM Portfolio WHERE Id = @Id",
             new { Id = portfolioId }, transaction);
 
         if (position == null || quantity > position.Quantity) return false;
 
+        // Selling a third of a lot takes a third of what it cost to buy it. Charging
+        // the whole purchase commission against the first partial sale would overstate
+        // that trade's loss and leave the units still held looking free.
+        var soldShare = position.Quantity > 0 ? quantity / position.Quantity : 1m;
+        var buyFeeShare = position.Fee * soldShare;
+
         connection.Execute(
             "INSERT INTO Sales (PortfolioId, Symbol, CompanyName, Quantity, BuyPrice, SellPrice, " +
-            "PurchaseDate, SaleDate, DividendIncome, IsManualPrice, ManualPrice) " +
+            "PurchaseDate, SaleDate, DividendIncome, IsManualPrice, ManualPrice, BuyFee, SellFee, Note) " +
             "VALUES (@PortfolioId, @Symbol, @CompanyName, @Quantity, @BuyPrice, @SellPrice, " +
-            "@PurchaseDate, @SaleDate, @DividendIncome, @IsManualPrice, @ManualPrice)",
+            "@PurchaseDate, @SaleDate, @DividendIncome, @IsManualPrice, @ManualPrice, @BuyFee, @SellFee, @Note)",
             new
             {
                 PortfolioId = portfolioId,
@@ -332,15 +383,26 @@ public class DatabaseService
                 SaleDate = saleDate,
                 position.DividendIncome,
                 position.IsManualPrice,
-                position.ManualPrice
+                position.ManualPrice,
+                BuyFee = buyFeeShare,
+                SellFee = sellFee,
+
+                // Carried onto the sale so it survives closing the position out. The
+                // reasoning behind a trade is worth more after it is finished than
+                // during it, and deleting the row would take it with the units.
+                position.Note
             }, transaction);
 
         var remaining = position.Quantity - quantity;
 
         if (remaining > 0)
         {
-            connection.Execute("UPDATE Portfolio SET Quantity = @Quantity WHERE Id = @Id",
-                new { Id = portfolioId, Quantity = remaining }, transaction);
+            // The commission that left with the sold units leaves the lot as well, or
+            // the same fee would be counted twice — once in the closed trade and again
+            // against what is still held.
+            connection.Execute("UPDATE Portfolio SET Quantity = @Quantity, Fee = @Fee WHERE Id = @Id",
+                new { Id = portfolioId, Quantity = remaining, Fee = position.Fee - buyFeeShare },
+                transaction);
         }
         else
         {
@@ -384,9 +446,13 @@ public class DatabaseService
 
         if (existingId.HasValue)
         {
+            // The purchase commission that travelled out with the sold units comes
+            // back with them. Returning the quantity alone would leave those units
+            // looking as though they had cost nothing to buy.
             connection.Execute(
-                "UPDATE Portfolio SET Quantity = Quantity + @Quantity WHERE Id = @Id",
-                new { Id = existingId.Value, sale.Quantity }, transaction);
+                "UPDATE Portfolio SET Quantity = Quantity + @Quantity, " +
+                "Fee = IFNULL(Fee, 0) + @BuyFee WHERE Id = @Id",
+                new { Id = existingId.Value, sale.Quantity, sale.BuyFee }, transaction);
         }
         else
         {
@@ -396,9 +462,9 @@ public class DatabaseService
             // that is also a listed ticker) the manual flag exists to prevent.
             connection.Execute(
                 "INSERT INTO Portfolio (Symbol, CompanyName, Quantity, AveragePrice, PurchaseDate, " +
-                "DividendIncome, IsManualPrice, ManualPrice) " +
+                "DividendIncome, IsManualPrice, ManualPrice, Fee, Note) " +
                 "VALUES (@Symbol, @CompanyName, @Quantity, @BuyPrice, @PurchaseDate, " +
-                "@DividendIncome, @IsManualPrice, @ManualPrice)",
+                "@DividendIncome, @IsManualPrice, @ManualPrice, @BuyFee, @Note)",
                 new
                 {
                     sale.Symbol,
@@ -408,7 +474,9 @@ public class DatabaseService
                     sale.PurchaseDate,
                     sale.DividendIncome,
                     sale.IsManualPrice,
-                    sale.ManualPrice
+                    sale.ManualPrice,
+                    sale.BuyFee,
+                    sale.Note
                 },
                 transaction);
         }
@@ -424,6 +492,50 @@ public class DatabaseService
         using var connection = new SqliteConnection(_connectionString);
         connection.Execute("DELETE FROM Portfolio WHERE Id = @Id", new { Id = id });
     }
+
+    // --- Settings ----------------------------------------------------------
+
+    /// <summary>
+    /// Reads a stored preference, or <paramref name="fallback"/> when it was never set.
+    ///
+    /// Values are stored as text and parsed by the caller. A settings table with a
+    /// column per preference would need a migration for every new one, and these are
+    /// read once at startup — the parsing costs nothing worth optimising.
+    /// </summary>
+    public string GetSetting(string key, string fallback = "")
+    {
+        using var connection = new SqliteConnection(_connectionString);
+
+        return connection.QuerySingleOrDefault<string>(
+            "SELECT Value FROM Settings WHERE Key = @Key", new { Key = key }) ?? fallback;
+    }
+
+    public void SetSetting(string key, string value)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Execute(
+            "INSERT INTO Settings (Key, Value) VALUES (@Key, @Value) " +
+            "ON CONFLICT(Key) DO UPDATE SET Value = excluded.Value",
+            new { Key = key, Value = value });
+    }
+
+    /// <summary>
+    /// Reads a numeric preference. Parsed with the invariant culture, because that is
+    /// how it was written — a value stored on a Turkish machine as "65,5" must not
+    /// come back as 655 somewhere else.
+    /// </summary>
+    public decimal GetDecimalSetting(string key, decimal fallback)
+    {
+        var raw = GetSetting(key);
+
+        return decimal.TryParse(raw, System.Globalization.NumberStyles.Any,
+                                System.Globalization.CultureInfo.InvariantCulture, out var value)
+            ? value
+            : fallback;
+    }
+
+    public void SetDecimalSetting(string key, decimal value) =>
+        SetSetting(key, value.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
     public List<string> GetFavorites()
     {
@@ -448,15 +560,16 @@ public class DatabaseService
         using var connection = new SqliteConnection(_connectionString);
         return connection.Query<AlarmItem>(
             "SELECT Id, Symbol, CAST(TargetPrice AS REAL) AS TargetPrice, IsTriggered, " +
-            "IFNULL(TriggerBelow, 0) AS TriggerBelow FROM Alarms").ToList();
+            "IFNULL(TriggerBelow, 0) AS TriggerBelow, " +
+            "CAST(IFNULL(BasePrice, 0) AS REAL) AS BasePrice FROM Alarms").ToList();
     }
 
     public void AddAlarm(AlarmItem alarm)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Execute(
-            "INSERT INTO Alarms (Symbol, TargetPrice, IsTriggered, TriggerBelow) " +
-            "VALUES (@Symbol, @TargetPrice, 0, @TriggerBelow)", alarm);
+            "INSERT INTO Alarms (Symbol, TargetPrice, IsTriggered, TriggerBelow, BasePrice) " +
+            "VALUES (@Symbol, @TargetPrice, 0, @TriggerBelow, @BasePrice)", alarm);
     }
 
     public void MarkAlarmTriggered(int id)

@@ -26,6 +26,9 @@ public partial class SellWindow : Window
     /// <summary>Sale price per unit in USD.</summary>
     public decimal SellPrice { get; private set; }
 
+    /// <summary>Commission paid to sell, in USD. Comes out of the proceeds.</summary>
+    public decimal SellFee { get; private set; }
+
     public DateTime SaleDate { get; private set; }
 
     /// <param name="marketPrice">Current price per unit in USD, or 0 when unknown.</param>
@@ -125,6 +128,7 @@ public partial class SellWindow : Window
         if (ProceedsLabel == null) return;
 
         ProceedsLabel.Text = SellingInLira ? "Total received (₺)" : "Total received ($)";
+        SellFeeLabel.Text = SellingInLira ? "Selling commission (₺)" : "Selling commission ($)";
         FillProceedsFromMarket();
     }
 
@@ -134,7 +138,7 @@ public partial class SellWindow : Window
 
         ErrorText.Text = string.Empty;
 
-        if (!TryRead(out var quantity, out var sellPrice, out var problem))
+        if (!TryRead(out var quantity, out var sellPrice, out var sellFee, out var problem))
         {
             PreviewCostText.Text = string.Empty;
             PreviewProceedsText.Text = string.Empty;
@@ -144,13 +148,24 @@ public partial class SellWindow : Window
             return;
         }
 
-        var cost = _position.AveragePrice * quantity;
-        var proceeds = sellPrice * quantity;
+        // Both commissions belong in the preview. The purchase fee travels with the
+        // units being sold — a third of the lot carries a third of what it cost to buy.
+        var soldShare = _position.Quantity > 0 ? quantity / _position.Quantity : 1m;
+        var buyFeeShare = _position.Fee * soldShare;
+
+        var cost = (_position.AveragePrice * quantity) + buyFeeShare;
+        var gross = sellPrice * quantity;
+        var proceeds = gross - sellFee;
         var realized = proceeds - cost;
         var percentage = cost > 0 ? realized / cost * 100 : 0;
 
-        PreviewCostText.Text = $"Cost of these units:  $ {cost:N2}";
-        PreviewProceedsText.Text = $"You receive:  $ {proceeds:N2}   (${PriceFormat.Money(sellPrice)} per unit)";
+        PreviewCostText.Text = buyFeeShare > 0
+            ? $"Cost of these units:  $ {cost:N2}   (including $ {buyFeeShare:N2} of the purchase commission)"
+            : $"Cost of these units:  $ {cost:N2}";
+
+        PreviewProceedsText.Text = sellFee > 0
+            ? $"You receive:  $ {proceeds:N2}   ($ {gross:N2} less $ {sellFee:N2} commission)"
+            : $"You receive:  $ {proceeds:N2}   (${PriceFormat.Money(sellPrice)} per unit)";
 
         PreviewResultText.Text = realized >= 0
             ? $"+$ {realized:N2}  ({percentage:+0.00;-0.00;0.00}%)"
@@ -179,10 +194,11 @@ public partial class SellWindow : Window
     }
 
     /// <summary>Reads the form, converting lira to USD when that is what was entered.</summary>
-    private bool TryRead(out decimal quantity, out decimal sellPrice, out string? problem)
+    private bool TryRead(out decimal quantity, out decimal sellPrice, out decimal sellFee, out string? problem)
     {
         quantity = 0m;
         sellPrice = 0m;
+        sellFee = 0m;
         problem = null;
 
         if (!NumberInput.TryParse(QuantityText.Text, out quantity) || quantity <= 0)
@@ -205,7 +221,23 @@ public partial class SellWindow : Window
             return false;
         }
 
-        var proceedsUsd = SellingInLira ? proceeds / _usdTryRate : proceeds;
+        if (!NumberInput.TryParse(SellFeeText.Text, out var fee) || fee < 0)
+        {
+            problem = "Selling commission must be a number, or 0.";
+            return false;
+        }
+
+        // The fee is entered alongside the proceeds, so it is in the same currency and
+        // converts the same way. Reading it as dollars while the amount beside it was
+        // lira would deduct roughly forty-eight times too much.
+        var rate = SellingInLira ? _usdTryRate : 1m;
+
+        var proceedsUsd = proceeds / rate;
+        sellFee = fee / rate;
+
+        // The per-unit price stays gross. It is a market price, and it is checked
+        // against the live one to catch typos — netting a commission off it would make
+        // every sale look like it happened slightly below the market.
         sellPrice = proceedsUsd / quantity;
         return true;
     }
@@ -218,7 +250,7 @@ public partial class SellWindow : Window
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)
     {
-        if (!TryRead(out var quantity, out var sellPrice, out var problem))
+        if (!TryRead(out var quantity, out var sellPrice, out var sellFee, out var problem))
         {
             ErrorText.Text = problem ?? "Check the values above.";
             return;
@@ -226,6 +258,7 @@ public partial class SellWindow : Window
 
         SoldQuantity = quantity;
         SellPrice = sellPrice;
+        SellFee = sellFee;
         SaleDate = SaleDatePicker.SelectedDate ?? DateTime.Now;
 
         DialogResult = true;

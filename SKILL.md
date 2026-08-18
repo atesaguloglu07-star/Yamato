@@ -19,7 +19,16 @@ with three views: Portfolio, Markets and Alerts.
   and loss are computed here, in USD.
 * **`MarketItem.cs`** — a row on the Markets screen. Implements
   `INotifyPropertyChanged`; the `IsFavorite` flag drives the star toggling live in
-  the UI.
+  the UI, and `IsPriceUnavailable` / `IsAwaitingPrice` keep "there is no feed for
+  this" apart from "its turn has not come round yet" (see §10).
+* **`AssetContribution.cs`** — what one asset earned, from open positions and
+  closed trades together. Built fresh each refresh rather than stored; see §11.
+* **`CurrencyEffect.cs`** — a foreign holding's return split into asset and
+  exchange rate; see §14.
+* **`RealReturn.cs`** — balance against purchasing power; see §14.
+* **`TaxYearSummary.cs`** — realized gains grouped into calendar years.
+* **`DividendEstimate.cs`** — what the payment history says a holding was owed; §15.
+* **`AllocationTarget.cs`** — intended shares against actual ones; §17.
 * **`PriceFormat.cs`** — formatting. Pinned to the invariant culture so the app
   never renders "96.000,00" inside an English interface, and so the values are
   identical on every machine.
@@ -37,6 +46,8 @@ with three views: Portfolio, Markets and Alerts.
   * `Portfolio` — the assets you hold. Starts empty; there is no demo data.
   * `Favorites` — symbols starred on the Markets screen.
   * `Alarms` — target price alerts.
+  * `Sales` — closed trades, kept so history stays truthful (§7, §8).
+  * `Settings` — key/value preferences that belong to the portfolio (§17).
 * **`Quantity` is decimal, not an integer**: 0.0025 BTC or 1.234567 fund units are
   valid, to 8 decimal places. New databases declare the column `DECIMAL`; older
   `INTEGER` columns still store fractions correctly thanks to SQLite's dynamic
@@ -53,9 +64,14 @@ with three views: Portfolio, Markets and Alerts.
 
 ### 3. Tests (`NexusFolio.Tests`)
 
-* Run with `dotnet test NexusFolio.Tests` — 208 tests. The ones in
+* Run with `dotnet test NexusFolio.Tests` — 440 tests. The ones in
   `SymbolLookupTests` reach the network; they stay quiet rather than fail when
   there is no connection, but assert strictly when the service answers.
+* `TestCulture` pins the run to **en-US**, the culture `App.OnStartup` pins the
+  running app to. The test host does not do this on its own, so it inherits the
+  machine's regional settings and every assertion on a formatted figure passed or
+  failed depending on whose laptop it ran on. `PriceFormat` is invariant, but the
+  raw `:N2` interpolations scattered through the display helpers are not.
 * Every test builds its own database in a temporary folder and never touches the
   user's real portfolio. That is why `DatabaseService` and `AssetCatalogService`
   each have a second constructor taking an explicit path.
@@ -190,6 +206,172 @@ with three views: Portfolio, Markets and Alerts.
 * The portfolio screen is a `ScrollViewer`. With summary cards, allocation and the
   table stacked it is taller than a laptop screen, and the table was previously
   pushed off the bottom where it could not be reached at all.
+
+### 10. Assets no price feed carries
+
+* **`MarketDataService` decides this, nothing else infers it.** After a pass in
+  which *every batch came back*, each requested symbol that produced no price is
+  recorded in `_unavailable`; `IsUnavailable` is the single answer the screens ask.
+  The `failedBatches == 0` guard is the whole point: a symbol sitting in a batch
+  that failed was never really asked, and marking it "not carried" would hang a
+  warning on a holding whose price is fine and arrives next pass.
+* **This is not the same as "not fetched yet".** The market list is priced in
+  rotation, a slice per pass out of nearly a thousand, so an empty price cell means
+  either state — and they look identical while meaning the opposite. `MarketItem`
+  keeps them apart as `IsPriceUnavailable` and `IsAwaitingPrice`; the first shows
+  "no feed" in amber with a **!**, the second stays a muted dash.
+* The badge is a filled amber disc (`AlertBadge`), not an outlined ⚠ glyph. It has
+  to be findable by scanning a column of forty rows rather than by reading them.
+  It appears on the market list, the position summary, each affected purchase, the
+  board chip, the earnings breakdown and the sidebar — and the sidebar is the one
+  that matters most, because a holding missing from every total in the app should
+  not be discoverable only by returning to the one screen that mentions it.
+* Hand-priced rows are **never** given the amber **!**: a price was entered on
+  purpose, so nothing is missing from the totals. That is `NeedsManualPrice`, not
+  `IsPriceUnavailable`.
+* They do carry a quiet `✎ hand-priced` chip on the position summary and the board
+  chip, because they are the *other* half of "no feed carries this asset" — the
+  figure is only as current as the last time somebody typed it, and that was
+  previously said only on the purchase row, which is collapsed by default. Two
+  states, two markers: amber **!** means *act on this*, grey ✎ means *know this*.
+* `HasDailyChange` is why those rows show "—" rather than "+$ 0.00" for today: a
+  hand-priced lot has no previous close, so there is nothing to compare against.
+
+### 11. What an investment earned
+
+* `PositionGroup` carries the banked profit for its symbol as well as the open one.
+  "What has this investment made me" is one question, and answering the open half
+  on the portfolio screen and the banked half in a sales list further down is not
+  an answer to it.
+* The expanded position keeps the three kinds of money apart — **on paper**,
+  **banked**, **dividends** — and only then adds them into "all in, earned". One
+  number labelled "earned" hides the difference between a price that could give it
+  all back tomorrow and cash already in hand.
+* `AssetContribution` builds the Performance list from open positions **and**
+  closed trades. Sell a holding in full and it leaves the portfolio table entirely,
+  so without this the asset that produced the year's largest profit could be the
+  one asset nothing on screen mentions. Its percentage measures against
+  `OpenCost + RealizedCost`: selling removes the sold units' cost from the open
+  position, and measuring the combined profit against what is left reports a gain
+  against a fraction of the money that actually went in.
+* Unpriced lots stay out of both sides. Valuing one at zero reports its whole cost
+  as a loss — a claim about the market, when the only thing that happened is a
+  missing feed.
+* `HasDailyChange` needs a lot with a real previous close, not merely a non-zero
+  previous value. Lots without one fall back to their current price, so a
+  hand-priced holding would otherwise report a confident "today +$ 0.00" while its
+  own row in the table says "—".
+
+### 12. The board strip
+
+* One chip per asset along the top of the Portfolio screen, bound to the same
+  `PositionGroup` instances the table groups on — both update from one refresh.
+* **Re-ordered only when the set of assets changes**, not on every pass. Sorting by
+  value each tick would have two holdings of similar size swap places the moment a
+  price moved, and a strip that rearranges itself under the pointer is harder to
+  read than one in a slightly stale order. The figures stay live regardless:
+  `PositionGroup` raises its own change notifications.
+
+### 13. Commission
+
+* Kept in its own `Fee` column, never folded into `AveragePrice`. Folding it in
+  would keep the totals right while corrupting the one number the row exists to
+  record — "I bought at 143.85" has to stay 143.85 or it can never be checked
+  against a broker statement again.
+* `PortfolioItem.TotalCost` is price × quantity **plus** the fee, and every profit
+  figure downstream measures against it: `PositionGroup`, `AssetContribution`,
+  `CategoryPerformance`, `CashFlowLedger`, `PortfolioSeriesBuilder`, `RealReturn`
+  and the headline cards. Adding a new one means using `TotalCost`, not
+  recomputing price × quantity.
+* **A partial sale apportions the purchase fee.** Selling a quarter of a lot takes
+  a quarter of what it cost to buy, the sold share moves onto the `Sales` row as
+  `BuyFee`, and the rest stays with the position. Charging the whole fee against
+  the first partial sale would overstate that trade's loss and leave the units
+  still held looking free. `UndoSale` puts it back.
+* Selling commission comes out of the proceeds, but the per-unit `SellPrice` stays
+  gross — it is checked against the market price to catch typos, and netting a fee
+  off it would make every sale look like it happened below the market.
+
+### 14. Currency, inflation and benchmarks
+
+* `CurrencyEffect` splits a foreign holding's return using
+  `value / cost = (asset return in local currency) × (rate at purchase / rate now)`.
+  The asset's share is taken as the **remainder** so the two parts add back to the
+  total exactly; computed independently they leave a cross-term unaccounted for.
+* The rate on each purchase date comes from `PortfolioHistoryService.GetRateHistoryAsync`,
+  which shares the chart's cache. Never use today's rate for a past purchase — it
+  folds the entire currency move into whatever else is being measured.
+* `RealReturn` is **off until a rate is entered**. There is no reliable free feed
+  for Turkish CPI, and a guessed or stale figure would be wrong in a way nobody
+  could see. Inflation compounds over the exact days held, not whole years, or a
+  young portfolio would show none at all. Sale proceeds are held flat afterwards:
+  cash does not compound, and pretending otherwise is exactly the illusion that
+  makes selling into a weakening currency feel safe.
+* `PortfolioSeriesBuilder.BuildBenchmark` matches **every purchase** with a
+  notional purchase of the benchmark on the same day. Scaling the starting balance
+  by the benchmark's return over the window would credit money added last week
+  with a year of its gains — on a rising benchmark that alone decides which line
+  wins. A holding older than the fetched window is measured from the start of it
+  rather than dropped (`EntryCloseOn`).
+
+### 15. Dividends
+
+* `DividendEstimate.CanPayDividends` filters by **symbol shape**, not catalog
+  category, so it also holds for a hand-typed ticker. Crypto pairs, `=F`, `=X`,
+  `^` and `-GRAM` are skipped: it turns a thirteen-request lookup into four or
+  five, each of which can otherwise sit on a twenty-second timeout.
+* Entitlement follows the **ex-dividend date**: a payment before the purchase date
+  is not earned, and the boundary is inclusive.
+* Nothing is written automatically. The estimate cannot know about withholding
+  tax, a payment the broker has not passed on, or a figure copied from a real
+  statement — so `DividendReviewWindow` proposes and the user accepts.
+
+### 16. Notifications
+
+* Alerts show a `NotificationWindow` in the corner, not a `MessageBox`. The modal
+  version was wrong twice over: it took keyboard focus from whatever the user was
+  doing, and it blocked the refresh loop until dismissed — so an alert firing on
+  an unattended machine froze prices until somebody clicked OK.
+* `ShowActivated="False"` keeps the keyboard where it was; `FlashWindowEx` with
+  `FLASHW_TIMERNOFG` covers the case where the notice is behind something or
+  nobody is at the desk. Hovering pauses the countdown.
+
+### 17. Settings
+
+* `Settings` is a key/value table: inflation rate, benchmark choice, allocation
+  targets. They belong to the **portfolio**, not the machine, so they travel with a
+  backup — which is right, because they describe how this portfolio is read.
+* Numeric values are written and read through `GetDecimalSetting` /
+  `SetDecimalSetting`, which pin the invariant culture. A value stored as "32,5"
+  on a Turkish machine must not come back as 325 somewhere else.
+* `AllocationTarget` stores as `"Crypto=40;Commodities=30"` and skips anything
+  unparseable rather than throwing: a corrupted setting should cost the feature,
+  not the app. Targets are **not** forced to add to 100 — someone may deliberately
+  leave a slice unplanned, and refusing to save would lose the work.
+
+### 18. Backups
+
+* `BackupService.WriteTo` uses SQLite's `VACUUM INTO`, not `File.Copy`. A plain
+  copy taken mid-write can capture a half-applied transaction and misses the
+  journal sidecar it would need to be readable.
+* **`SqliteConnection.ClearAllPools()` before overwriting the live file.** Pooled
+  connections hold the old file and a cache of its pages; without this the next
+  query is served from a pooled handle and the restore appears to do nothing.
+  This was a real bug, caught by a test.
+* A restore takes a safety copy first and verifies the source has a `Portfolio`
+  table before touching anything. Picking the wrong backup is the most destructive
+  thing the app can do and the files differ only by a date in the name.
+* Daily backups prune to the last 7; a `before-restore-` copy is never pruned.
+
+### 19. XAML resources
+
+* `XamlResourceTests` reads every `.xaml` as text and checks each
+  `{StaticResource X}` against the `x:Key`s that exist. This is the one class of
+  mistake the compiler does not catch: a renamed brush builds fine and throws when
+  the window is first shown — which for a dialog that opens rarely can be a long
+  way from the change that broke it.
+* `NotificationWindow` is checked separately against **App.xaml alone**, because it
+  is shown from code with no owner and no local resource dictionary.
 
 ## 🚀 Terminal commands
 

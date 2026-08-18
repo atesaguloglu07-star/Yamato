@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,6 +13,8 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Microsoft.Data.Sqlite;
+using Microsoft.Win32;
 using NexusFolio.Models;
 using NexusFolio.Services;
 
@@ -40,6 +45,7 @@ public partial class MainWindow : Window
     private readonly MarketDataService _marketDataService;
     private readonly AssetCatalogService _catalogService;
     private readonly PortfolioHistoryService _historyService;
+    private readonly BackupService _backupService;
     private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _statusTimer;
 
@@ -63,7 +69,6 @@ public partial class MainWindow : Window
 
     // Stops passes from overlapping; only read and written on the UI thread.
     private bool _isRefreshing;
-    private bool _alarmDialogOpen;
 
     /// <summary>Set when a refresh pass throws locally (database trouble, not the network).</summary>
     private string? _refreshError;
@@ -97,6 +102,41 @@ public partial class MainWindow : Window
     public ObservableCollection<CashFlow> CashFlows { get; set; } = new();
 
     /// <summary>
+    /// The board strip along the top of the Portfolio screen: one chip per asset, in
+    /// value order. The same <see cref="PositionGroup"/> instances the table groups
+    /// on, so both update from a single refresh.
+    /// </summary>
+    public ObservableCollection<PositionGroup> Ticker { get; set; } = new();
+
+    /// <summary>What each asset has earned, held and sold alike. See <see cref="AssetContribution"/>.</summary>
+    public ObservableCollection<AssetContribution> Contributions { get; set; } = new();
+
+    /// <summary>Copies of the database on disk, newest first.</summary>
+    public ObservableCollection<BackupFile> Backups { get; set; } = new();
+
+    /// <summary>Foreign-currency holdings, split into what the asset did and what the rate did.</summary>
+    public ObservableCollection<CurrencyEffect> CurrencyEffects { get; set; } = new();
+
+    /// <summary>Realized gains grouped by calendar year — the unit a tax return is written in.</summary>
+    public ObservableCollection<TaxYearSummary> TaxYears { get; set; } = new();
+
+    /// <summary>Each category's intended share against what it actually holds.</summary>
+    public ObservableCollection<AllocationTarget> AllocationTargets { get; set; } = new();
+
+    /// <summary>The editable version of the same thing, on the Data screen.</summary>
+    public ObservableCollection<TargetInputRow> TargetInputs { get; set; } = new();
+
+    /// <summary>
+    /// Exchange-rate history per currency, fetched alongside the chart.
+    ///
+    /// Kept here rather than refetched because the rate on a purchase date does not
+    /// change, and the history service already holds it in the same cache the chart
+    /// filled.
+    /// </summary>
+    private readonly Dictionary<string, IReadOnlyList<PricePoint>> _rateHistory =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// One group per symbol, reused across refreshes. The same instance has to come
     /// back every time or the grouped table would collapse and redraw on every tick.
     /// </summary>
@@ -127,6 +167,7 @@ public partial class MainWindow : Window
         _catalogService = new AssetCatalogService();
         _historyService = new PortfolioHistoryService();
         _historyService.RegisterDerivedSymbols(_catalogService.DerivedSymbols);
+        _backupService = new BackupService(_databaseService.DatabasePath);
 
         // Several purchases of one asset appear under a single summary row, which the
         // detail can be expanded from. Grouping on the shared PositionGroup instance
@@ -162,8 +203,14 @@ public partial class MainWindow : Window
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         _databaseService.InitializeDatabase();
+
+        // Before anything else touches the file. A backup nobody has to remember to
+        // make is the only kind that still exists after a busy month.
+        RunStartupBackup();
+
         LoadFavorites();
         InitializeCategoryFilter();
+        InitializeBenchmarkPicker();
         ApplyFilter();
 
         await RefreshAsync(includeMarketList: true);
@@ -237,6 +284,28 @@ public partial class MainWindow : Window
         }
 
         ResultCountText.Text = scope;
+        UpdateMarketsLegend();
+    }
+
+    /// <summary>
+    /// Says what the "!" means, once, at the top of the list that uses it — and only
+    /// once one has actually appeared. A permanent legend for a badge that is usually
+    /// absent is noise on every other visit to the screen.
+    /// </summary>
+    private void UpdateMarketsLegend()
+    {
+        var unpriced = MarketItems.Count(m => m.IsPriceUnavailable);
+
+        if (unpriced == 0)
+        {
+            MarketsLegend.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        MarketsLegend.Visibility = Visibility.Visible;
+        MarketsLegendText.Text = unpriced == 1
+            ? "1 asset here has no price feed"
+            : $"{unpriced} assets here have no price feed";
     }
 
 
@@ -394,6 +463,8 @@ public partial class MainWindow : Window
                 existing.DividendIncome = dbItem.DividendIncome;
                 existing.IsManualPrice = dbItem.IsManualPrice;
                 existing.ManualPrice = dbItem.ManualPrice;
+                existing.Fee = dbItem.Fee;
+                existing.Note = dbItem.Note;
             }
         }
     }
@@ -415,6 +486,10 @@ public partial class MainWindow : Window
     /// <summary>Recomputes each asset's combined totals and the per-category breakdown.</summary>
     private void RefreshGroupsAndCategories()
     {
+        // Every position states its share of the portfolio, so the whole is needed
+        // before any of the parts can be refreshed.
+        var portfolioValue = PortfolioItems.Where(p => p.HasPrice).Sum(p => p.CurrentPrice * p.Quantity);
+
         // A symbol sold out of the portfolio entirely leaves a group behind with
         // nothing to refresh from. Nothing displays it — the table groups on the rows
         // themselves — so it is dropped rather than kept holding its last totals.
@@ -424,9 +499,24 @@ public partial class MainWindow : Window
                 .Where(p => string.Equals(p.Symbol, symbol, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-            if (lots.Count > 0) group.Refresh(lots);
-            else _groupBySymbol.Remove(symbol);
+            if (lots.Count == 0)
+            {
+                _groupBySymbol.Remove(symbol);
+                continue;
+            }
+
+            // Profit banked on this asset travels with the position rather than sitting
+            // only in the sales list: "what has this investment made me" is one question,
+            // and answering half of it in one place and half in another is not an answer.
+            var trades = Sales
+                .Where(s => string.Equals(s.Symbol, symbol, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            group.Category = _categoryBySymbol.TryGetValue(symbol, out var category) ? category : string.Empty;
+            group.Refresh(lots, trades.Sum(t => t.RealizedProfitLoss), trades.Count, portfolioValue);
         }
+
+        RefreshTicker();
 
         var breakdown = CategoryPerformance.Build(PortfolioItems, _categoryBySymbol);
 
@@ -435,9 +525,56 @@ public partial class MainWindow : Window
 
         CategoryEmptyText.Visibility = breakdown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
+        UpdateAllocationTargets(breakdown);
+
         var noPositions = PortfolioItems.Count == 0;
         PortfolioEmptyText.Visibility = noPositions ? Visibility.Visible : Visibility.Collapsed;
         PortfolioDataGrid.Visibility = noPositions ? Visibility.Collapsed : Visibility.Visible;
+
+        UpdateContributions();
+    }
+
+    /// <summary>
+    /// Rebuilds the board strip: one chip per asset, biggest holding first.
+    ///
+    /// Re-ordered only when the set of assets itself changes, not on every pass.
+    /// Sorting by value each time would have two holdings of similar size swap
+    /// places the moment a price ticked, and a strip that rearranges itself under
+    /// the pointer is harder to read than one in a slightly stale order. The chips
+    /// stay live either way — the group objects raise their own change
+    /// notifications, so the figures update without the list being touched.
+    /// </summary>
+    private void RefreshTicker()
+    {
+        var groups = _groupBySymbol.Values.ToList();
+        TickerBoard.Visibility = groups.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var sameAssets = groups.Count == Ticker.Count &&
+                         Ticker.All(shown => _groupBySymbol.ContainsKey(shown.Symbol));
+
+        if (sameAssets) return;
+
+        Ticker.Clear();
+        foreach (var group in groups
+                     .OrderByDescending(g => g.CurrentValue)
+                     .ThenBy(g => g.Symbol, StringComparer.OrdinalIgnoreCase))
+        {
+            Ticker.Add(group);
+        }
+    }
+
+    /// <summary>
+    /// Rebuilds the per-asset earnings list on the Performance screen. Held and sold
+    /// assets alike — see <see cref="AssetContribution"/> for why both are needed.
+    /// </summary>
+    private void UpdateContributions()
+    {
+        var rows = AssetContribution.Build(PortfolioItems.ToList(), Sales.ToList());
+
+        Contributions.Clear();
+        foreach (var row in rows) Contributions.Add(row);
+
+        ContributionsEmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>
@@ -454,6 +591,21 @@ public partial class MainWindow : Window
         foreach (var sale in dbSales) Sales.Add(sale);
 
         UpdateRealizedSummary();
+        UpdateTaxYears();
+    }
+
+    /// <summary>
+    /// Groups the closed trades by calendar year. Rebuilt with the sales list rather
+    /// than on the refresh loop: nothing here moves with a price.
+    /// </summary>
+    private void UpdateTaxYears()
+    {
+        var years = TaxYearSummary.Build(Sales.ToList(), _categoryBySymbol, DateTime.Now.Year);
+
+        TaxYears.Clear();
+        foreach (var year in years) TaxYears.Add(year);
+
+        TaxYearCard.Visibility = years.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>Totals what has actually been banked, as opposed to what is still on paper.</summary>
@@ -509,17 +661,19 @@ public partial class MainWindow : Window
     {
         foreach (var item in _allMarketAssets)
         {
+            // Which of the three states this asset is in — priced, waiting its turn in
+            // the rotation, or carried by nothing — is what the market list marks with
+            // the "!". Asked of the service rather than inferred from an empty price:
+            // the catalog is priced sixty symbols a pass out of nearly a thousand, so
+            // a blank cell here means nothing at all on its own.
+            item.IsPriceUnavailable = _marketDataService.IsUnavailable(item.Symbol);
+
             var quote = _marketDataService.GetQuote(item.Symbol);
             if (quote == null || quote.Price <= 0) continue;
 
             item.CurrentPrice = quote.Price;
             item.PreviousClose = quote.PreviousClose;
         }
-
-        // Whether the service has ever completed a pass. Before that, a missing
-        // quote means "not fetched yet" and must not be reported as a problem —
-        // otherwise every row wears a warning for the first ten seconds.
-        var hasFetched = _marketDataService.LastSuccessfulUpdate != DateTime.MinValue;
 
         foreach (var item in PortfolioItems)
         {
@@ -536,10 +690,10 @@ public partial class MainWindow : Window
             var quote = _marketDataService.GetQuote(item.Symbol);
             if (quote == null || quote.Price <= 0)
             {
-                // Every portfolio symbol goes into each request, so once a pass has
-                // succeeded a still-missing quote means the source does not carry
-                // this symbol — not that its turn has not come round yet.
-                item.IsPriceUnavailable = hasFetched;
+                // The service only reports this after a pass in which every batch came
+                // back, so a network failure leaves holdings unmarked rather than
+                // hanging a "no price for this asset" warning on the entire portfolio.
+                item.IsPriceUnavailable = _marketDataService.IsUnavailable(item.Symbol);
                 continue;
             }
 
@@ -552,6 +706,11 @@ public partial class MainWindow : Window
         {
             if (_marketDataService.TryGetPrice(alarm.Symbol, out var price)) alarm.CurrentPrice = price;
         }
+
+        // A symbol only becomes known-unavailable once a pass has asked for it, so the
+        // legend's count changes as the rotation works through the list — not only
+        // when the filter does.
+        UpdateMarketsLegend();
     }
 
     private void UpdateSummary()
@@ -573,11 +732,13 @@ public partial class MainWindow : Window
             if (!item.HasPrice)
             {
                 unpricedCount++;
-                unpricedCost += item.AveragePrice * item.Quantity;
+                unpricedCost += item.TotalCost;
                 continue;
             }
 
-            totalCost += item.AveragePrice * item.Quantity;
+            // TotalCost carries the commission. Without it the headline profit is the
+            // one figure on the screen that never matches the broker statement.
+            totalCost += item.TotalCost;
             totalValue += item.CurrentPrice * item.Quantity;
             totalDividend += item.DividendIncome;
 
@@ -604,19 +765,30 @@ public partial class MainWindow : Window
 
         TotalBalanceText.Text = $"$ {totalValue:N2}";
 
+        var profitColor = totalProfitLoss >= 0 ? "#10B981" : "#EF4444";
         TotalProfitLossText.Text = totalProfitLoss >= 0 ? $"+ $ {totalProfitLoss:N2}" : $"- $ {Math.Abs(totalProfitLoss):N2}";
-        TotalProfitLossText.Foreground = Brush(totalProfitLoss >= 0 ? "#10B981" : "#EF4444");
+        TotalProfitLossText.Foreground = Brush(profitColor);
+
+        // The direction is carried by a shape as well as by red and green, here and
+        // everywhere else a figure moves. Colour alone leaves the eight percent of men
+        // who cannot separate the two reading an unlabelled hue.
+        TotalProfitLossArrowText.Text = PortfolioItems.Count == 0 ? string.Empty : totalProfitLoss >= 0 ? "▲" : "▼";
+        TotalProfitLossArrowText.Foreground = Brush(profitColor);
 
         TotalProfitLossPercentageText.Text = $"{totalProfitLossPercentage:+0.00;-0.00;0.00}%";
         TotalProfitLossPercentageText.Foreground = Brush(totalProfitLossPercentage >= 0 ? "#34D399" : "#F87171");
 
         var dailyChange = totalValue - previousValue;
         var dailyChangePercentage = previousValue > 0 ? (dailyChange / previousValue) * 100 : 0;
+        var dailyColor = dailyChange >= 0 ? "#34D399" : "#F87171";
 
         DailyChangeText.Text = previousValue > 0
-            ? $"Today: {(dailyChange >= 0 ? "+" : "-")}$ {Math.Abs(dailyChange):N2}  ({dailyChangePercentage:+0.00;-0.00;0.00}%)"
-            : "Today: -";
-        DailyChangeText.Foreground = Brush(dailyChange >= 0 ? "#34D399" : "#F87171");
+            ? $"Today  {(dailyChange >= 0 ? "+" : "-")}$ {Math.Abs(dailyChange):N2}  ({dailyChangePercentage:+0.00;-0.00;0.00}%)"
+            : "Today  -";
+        DailyChangeText.Foreground = Brush(previousValue > 0 ? dailyColor : "#64748B");
+
+        DailyChangeArrowText.Text = previousValue > 0 ? (dailyChange >= 0 ? "▲" : "▼") : string.Empty;
+        DailyChangeArrowText.Foreground = Brush(dailyColor);
 
         // The same balance in lira. Everything is stored and computed in dollars, but
         // the money was spent in lira and that is the figure that means something day
@@ -625,9 +797,71 @@ public partial class MainWindow : Window
         var rate = _marketDataService.UsdTryRate;
         TotalBalanceTryText.Text = rate > 0 ? $"≈ ₺ {totalValue * rate:N2}" : string.Empty;
 
+        UpdateWalletDetail(totalCost + unpricedCost, totalProfitLoss, realized);
         UpdateMoneyLedger();
         UpdatePeriodBreakdown();
         UpdateHistorySummary();
+    }
+
+    /// <summary>
+    /// Fills in the smaller print on the wallet card and the open profit beside it:
+    /// how much is held, what it took to get there, and which single holding is doing
+    /// the work.
+    ///
+    /// The headline figures answer "how much" and stop. A balance of $12,481 says
+    /// nothing about whether that is $10,000 well spent or $15,000 badly spent, and a
+    /// portfolio up $600 overall can be one asset up $1,400 carrying another down
+    /// $800 — which is a different portfolio to own, and worth one line to say so.
+    /// </summary>
+    /// <param name="invested">What every holding cost, including any that cannot be priced.</param>
+    /// <param name="openProfit">Gain still on paper.</param>
+    /// <param name="realized">Profit already banked from sales.</param>
+    private void UpdateWalletDetail(decimal invested, decimal openProfit, decimal realized)
+    {
+        var assetCount = _groupBySymbol.Count;
+        var lotCount = PortfolioItems.Count;
+
+        WalletHoldingsText.Text = assetCount switch
+        {
+            0 => string.Empty,
+            1 => "1 ASSET",
+            _ => $"{assetCount} ASSETS"
+        };
+
+        OpenPositionsNoteText.Text = lotCount switch
+        {
+            0 => string.Empty,
+            1 => "on 1 purchase",
+            _ => $"across {lotCount} purchases"
+        };
+
+        if (invested <= 0)
+        {
+            WalletFooterText.Text = string.Empty;
+            BestWorstText.Text = string.Empty;
+            return;
+        }
+
+        var allIn = openProfit + realized;
+        WalletFooterText.Text =
+            $"Put in $ {invested:N2}  ·  earned {(allIn >= 0 ? "+" : "-")}$ {Math.Abs(allIn):N2} all in";
+
+        // Only positions that can actually be valued are eligible. An unpriced holding
+        // reports no profit at all, and ranking it against ones that do would name a
+        // "worst performer" whose only fault is a missing symbol.
+        var ranked = _groupBySymbol.Values.Where(g => g.HasPrice).ToList();
+
+        if (ranked.Count < 2)
+        {
+            BestWorstText.Text = string.Empty;
+            return;
+        }
+
+        var best = ranked.MaxBy(g => g.ProfitLoss)!;
+        var worst = ranked.MinBy(g => g.ProfitLoss)!;
+
+        BestWorstText.Text =
+            $"Best {best.Symbol} {best.ProfitLossFormatted}  ·  Worst {worst.Symbol} {worst.ProfitLossFormatted}";
     }
 
     /// <summary>
@@ -806,6 +1040,7 @@ public partial class MainWindow : Window
         if (count == 0)
         {
             PriceWarningBanner.Visibility = Visibility.Collapsed;
+            SidebarUnpricedCard.Visibility = Visibility.Collapsed;
             return;
         }
 
@@ -826,7 +1061,16 @@ public partial class MainWindow : Window
 
         PriceWarningDetail.Text =
             $"{listed} — $ {cost:N2} at cost is left out of the totals below. " +
-            "Open the position with ✎ and tick “I’ll enter the price myself” to value it by hand.";
+            "These are marked with a “!” wherever they appear. Open the position with ✎ " +
+            "and tick “I’ll enter the price myself” to value it by hand.";
+
+        // The same warning travels with the user off this screen: a holding missing
+        // from every total in the app should not be discoverable only by coming back
+        // to the one page that mentions it.
+        SidebarUnpricedCard.Visibility = Visibility.Visible;
+        SidebarUnpricedText.Text = symbols.Count == 1
+            ? $"{symbols[0]} has no price — $ {cost:N2} is missing from your totals."
+            : $"{symbols.Count} assets have no price — $ {cost:N2} is missing from your totals.";
     }
 
     /// <summary>
@@ -897,8 +1141,6 @@ public partial class MainWindow : Window
     /// </summary>
     private void CheckAlarms()
     {
-        if (_alarmDialogOpen) return;
-
         var triggered = new List<(AlarmItem Alarm, decimal Price)>();
 
         foreach (var alarm in Alarms.Where(a => !a.IsTriggered))
@@ -916,19 +1158,406 @@ public partial class MainWindow : Window
 
         if (triggered.Count == 0) return;
 
-        var lines = triggered.Select(t =>
-            $"• {t.Alarm.Symbol} {t.Alarm.DirectionLabel} $ {t.Alarm.TargetPrice:N2} — now $ {PriceFormat.Money(t.Price)}");
+        var lines = triggered
+            .Select(t => new NotificationLine
+            {
+                Headline = $"{t.Alarm.Symbol} {t.Alarm.DirectionLabel} $ {t.Alarm.TargetPrice:N2}",
+                Detail = $"now $ {PriceFormat.Money(t.Price)}",
+                Arrow = t.Alarm.DirectionIcon,
+                Color = t.Alarm.DirectionColor
+            })
+            .ToList();
 
-        _alarmDialogOpen = true;
+        ShowNotification(triggered.Count == 1 ? "Price alert" : $"{triggered.Count} price alerts", lines);
+    }
+
+    /// <summary>The notice currently on screen, so a second alert replaces it rather than stacking.</summary>
+    private NotificationWindow? _notification;
+
+    /// <summary>
+    /// Puts a notice in the corner and flashes the taskbar button.
+    ///
+    /// Replaces the modal dialog alerts used to arrive in, which was the wrong shape
+    /// for them twice over: it took keyboard focus from whatever the user was doing,
+    /// and it blocked this refresh loop until somebody clicked OK — so an alert that
+    /// fired on an unattended machine froze prices until it was dismissed.
+    /// </summary>
+    private void ShowNotification(string heading, IReadOnlyList<NotificationLine> lines)
+    {
+        // One notice at a time. A second alert ten seconds later should update what is
+        // on screen, not pile another window on top of it.
+        _notification?.Close();
+
+        _notification = new NotificationWindow(heading, lines, this);
+        _notification.Closed += (_, _) => _notification = null;
+        _notification.Show();
+
+        NotificationWindow.FlashTaskbar(this);
+        System.Media.SystemSounds.Exclamation.Play();
+    }
+
+    // --- Your data ---------------------------------------------------------
+
+    /// <summary>
+    /// Takes the day's backup, quietly. Any failure here is reported on the Data
+    /// screen rather than in a dialog: the app is starting up, the user asked for a
+    /// portfolio and not for a conversation about disk permissions, and a backup that
+    /// did not happen is not a reason to block getting to the data.
+    /// </summary>
+    private void RunStartupBackup()
+    {
         try
         {
-            MessageBox.Show(
-                "🔔 ALERT TRIGGERED!\n\n" + string.Join("\n", lines),
-                "Price Alert", MessageBoxButton.OK, MessageBoxImage.Information);
+            _backupService.RunDailyBackup(DateTime.Now);
+            _backupError = null;
         }
-        finally
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SqliteException)
         {
-            _alarmDialogOpen = false;
+            _backupError = ex.Message;
+        }
+    }
+
+    private string? _backupError;
+
+    /// <summary>Rebuilds the backup list and the surrounding status text.</summary>
+    private void RefreshDataScreen()
+    {
+        DatabasePathText.Text = _databaseService.DatabasePath;
+
+        var inflation = _databaseService.GetDecimalSetting(InflationSettingKey, 0m);
+        InflationText.Text = inflation.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        InflationStatusText.Foreground = Brush("#64748B");
+        InflationStatusText.Text = inflation > 0
+            ? $"Performance shows real returns against {inflation:N1}% a year."
+            : "Not set — Performance shows nominal figures only.";
+
+        try
+        {
+            var info = new FileInfo(_databaseService.DatabasePath);
+            DatabaseSizeText.Text = info.Exists
+                ? $"{info.Length / 1024.0:N0} KB  ·  last written {info.LastWriteTime:MMM d, yyyy HH:mm}"
+                : "Not created yet.";
+        }
+        catch (IOException)
+        {
+            DatabaseSizeText.Text = string.Empty;
+        }
+
+        Backups.Clear();
+
+        IReadOnlyList<BackupFile> files;
+        try
+        {
+            files = _backupService.ListFiles();
+        }
+        catch (IOException ex)
+        {
+            BackupStatusText.Text = $"Could not read the backup folder: {ex.Message}";
+            BackupsEmptyText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        foreach (var file in files) Backups.Add(file);
+
+        BackupsEmptyText.Visibility = files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        BackupStatusText.Text = _backupError != null
+            ? $"⚠ The automatic backup failed: {_backupError}"
+            : files.Count == 0
+                ? "One is taken automatically each day the app is opened."
+                : $"Taken automatically each day the app is opened — the last {BackupService.KeepDailyBackups} are kept. " +
+                  $"Newest: {files[0].TakenAtFormatted}.";
+
+        BackupStatusText.Foreground = Brush(_backupError != null ? "#FBBF24" : "#94A3B8");
+    }
+
+    private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var folder = Path.GetDirectoryName(_databaseService.DatabasePath);
+        if (string.IsNullOrEmpty(folder)) return;
+
+        try
+        {
+            // UseShellExecute is what makes this open Explorer rather than trying to
+            // run the folder as a program.
+            Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            MessageBox.Show($"Could not open the folder.\n\n{folder}", "Your data",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void SaveBackupAs_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save a copy of your portfolio",
+            FileName = $"nexusfolio-{DateTime.Now:yyyy-MM-dd}.db",
+            Filter = "NexusFolio backup (*.db)|*.db|All files (*.*)|*.*",
+            AddExtension = true,
+            DefaultExt = ".db"
+        };
+
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            _backupService.WriteTo(dialog.FileName);
+            RefreshDataScreen();
+            MessageBox.Show($"Copy saved.\n\n{dialog.FileName}", "Backup",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SqliteException)
+        {
+            MessageBox.Show($"The copy could not be written.\n\n{ex.Message}", "Backup",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void RestoreFromFile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Restore a portfolio backup",
+            Filter = "NexusFolio backup (*.db)|*.db|All files (*.*)|*.*",
+            CheckFileExists = true
+        };
+
+        if (dialog.ShowDialog(this) != true) return;
+
+        await RestoreAsync(dialog.FileName, Path.GetFileName(dialog.FileName));
+    }
+
+    private async void RestoreBackup_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: BackupFile file }) return;
+
+        await RestoreAsync(file.Path, $"{file.Name} ({file.TakenAtFormatted})");
+    }
+
+    /// <summary>
+    /// Replaces the live portfolio with a backup, after asking.
+    ///
+    /// The confirmation names what is being replaced and what it is being replaced
+    /// with, because the files differ only by a date and picking the wrong one is the
+    /// most destructive thing available here. A safety copy is taken regardless — the
+    /// dialog can be clicked through, and that copy is what makes it survivable.
+    /// </summary>
+    private async Task RestoreAsync(string path, string label)
+    {
+        var answer = MessageBox.Show(
+            $"Replace your current portfolio with:\n\n{label}\n\n" +
+            "Everything recorded since that copy was taken will be gone from the app. " +
+            "A copy of the current database is set aside first, in the backups folder.",
+            "Restore backup", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+
+        if (answer != MessageBoxResult.Yes) return;
+
+        string safety;
+        try
+        {
+            safety = _backupService.RestoreFrom(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                                      or SqliteException or InvalidOperationException
+                                      or FileNotFoundException)
+        {
+            MessageBox.Show($"Nothing was changed.\n\n{ex.Message}", "Restore backup",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        // The restored file may predate a column the app has since added, so the
+        // schema upgrade runs again before anything reads from it.
+        _databaseService.InitializeDatabase();
+
+        // Groups are keyed by symbol and survive a refresh on purpose; after a restore
+        // they would describe a portfolio that no longer exists.
+        _groupBySymbol.Clear();
+        PortfolioItems.Clear();
+        Sales.Clear();
+        Alarms.Clear();
+
+        LoadFavorites();
+        ApplyFilter();
+        await RefreshAsync(force: true);
+        await LoadHistoryAsync();
+        RefreshDataScreen();
+
+        MessageBox.Show(
+            $"Portfolio restored.\n\nThe database it replaced was set aside as:\n{Path.GetFileName(safety)}",
+            "Restore backup", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // --- Target allocation --------------------------------------------------
+
+    private const string TargetsSettingKey = "allocation.targets";
+
+    /// <summary>
+    /// Compares each category against its intended share.
+    ///
+    /// The drift panel appears only once targets exist. A column of dashes on a
+    /// portfolio with no plan is a column asking to be ignored, and the rest of the
+    /// card still works without it.
+    /// </summary>
+    private void UpdateAllocationTargets(IReadOnlyList<CategoryPerformance> breakdown)
+    {
+        var targets = AllocationTarget.Parse(_databaseService.GetSetting(TargetsSettingKey));
+        var rows = AllocationTarget.Build(breakdown, targets);
+
+        AllocationTargets.Clear();
+        foreach (var row in rows) AllocationTargets.Add(row);
+
+        var hasTargets = rows.Any(r => r.HasTarget);
+        DriftList.Visibility = hasTargets ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!hasTargets)
+        {
+            DriftSummaryText.Text = "No targets set — you can add them under Data.";
+            return;
+        }
+
+        var off = rows.Where(r => r.IsOffTarget).ToList();
+
+        DriftSummaryText.Text = off.Count == 0
+            ? "Every category is within " + AllocationTarget.DriftThreshold.ToString("0.#") + " points of its target."
+            : off.Count == 1
+                ? $"{off[0].Category} is {off[0].Action}."
+                : $"{off.Count} categories are off target — the largest is {off[0].Category}, {off[0].Action}.";
+
+        DriftSummaryText.Foreground = Brush(off.Count == 0 ? "#34D399" : "#FBBF24");
+    }
+
+    /// <summary>Fills the editable list on the Data screen from the categories actually held.</summary>
+    private void RefreshTargetInputs()
+    {
+        var targets = AllocationTarget.Parse(_databaseService.GetSetting(TargetsSettingKey));
+
+        // Categories held, plus any that only exist as a target — dropping the latter
+        // would silently delete a plan the moment its category was sold out of.
+        var names = Categories.Select(c => c.Category)
+            .Concat(targets.Keys)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(n => n, StringComparer.CurrentCulture)
+            .ToList();
+
+        TargetInputs.Clear();
+
+        foreach (var name in names)
+        {
+            var held = Categories.FirstOrDefault(c =>
+                string.Equals(c.Category, name, StringComparison.OrdinalIgnoreCase));
+
+            TargetInputs.Add(new TargetInputRow
+            {
+                Category = name,
+                CurrentNote = held != null
+                    ? $"{held.ShareFormatted} held  ·  {held.ValueFormatted}"
+                    : "nothing held",
+                TargetText = targets.TryGetValue(name, out var value)
+                    ? value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+                    : string.Empty
+            });
+        }
+
+        TargetsEmptyText.Visibility = names.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SaveTargets_Click(object sender, RoutedEventArgs e)
+    {
+        var targets = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var row in TargetInputs)
+        {
+            var raw = row.TargetText?.Trim() ?? string.Empty;
+            if (raw.Length == 0) continue;
+
+            if (!NumberInput.TryParse(raw, out var value) || value < 0 || value > 100)
+            {
+                TargetsStatusText.Foreground = Brush("#F87171");
+                TargetsStatusText.Text = $"{row.Category}: enter a percentage between 0 and 100, or leave it blank.";
+                return;
+            }
+
+            if (value > 0) targets[row.Category] = (double)value;
+        }
+
+        _databaseService.SetSetting(TargetsSettingKey, AllocationTarget.Format(targets));
+
+        var total = targets.Values.Sum();
+
+        TargetsStatusText.Foreground = Brush(Math.Abs(total - 100) < 0.5 ? "#34D399" : "#FBBF24");
+
+        // Not enforced. Someone may deliberately leave a slice unplanned, or be part
+        // way through writing the plan down — refusing to save would lose the work.
+        TargetsStatusText.Text = targets.Count == 0
+            ? "Targets cleared."
+            : Math.Abs(total - 100) < 0.5
+                ? "Saved. Performance now shows how far each category has drifted."
+                : $"Saved — but the targets add up to {total:N0}%, not 100%.";
+
+        UpdateAllocationTargets(Categories.ToList());
+    }
+
+    private async void SaveInflation_Click(object sender, RoutedEventArgs e)
+    {
+        if (!NumberInput.TryParse(InflationText.Text, out var rate) || rate < 0 || rate > 1000)
+        {
+            InflationStatusText.Foreground = Brush("#F87171");
+            InflationStatusText.Text = "Enter a percentage between 0 and 1000. 0 turns the comparison off.";
+            return;
+        }
+
+        _databaseService.SetDecimalSetting(InflationSettingKey, rate);
+
+        InflationStatusText.Foreground = Brush("#34D399");
+        InflationStatusText.Text = rate <= 0
+            ? "Turned off. The Performance screen shows nominal figures only."
+            : $"Saved. Performance now also shows what your money buys, against {rate:N1}% a year.";
+
+        // The Performance screen may already be built from the old rate.
+        if (_fullHistory.Count > 0) UpdateRealReturn();
+        else await LoadHistoryAsync();
+    }
+
+    private void ExportPortfolio_Click(object sender, RoutedEventArgs e) =>
+        Export("holdings", $"nexusfolio-holdings-{DateTime.Now:yyyy-MM-dd}.csv",
+            () => CsvExport.Portfolio(PortfolioItems));
+
+    private void ExportSales_Click(object sender, RoutedEventArgs e) =>
+        Export("sales", $"nexusfolio-sales-{DateTime.Now:yyyy-MM-dd}.csv",
+            () => CsvExport.Sales(Sales));
+
+    /// <summary>
+    /// Writes one CSV. UTF-8 with a BOM: without it Excel reads the file as the
+    /// machine's ANSI codepage and every Turkish company name comes out mangled.
+    /// </summary>
+    private void Export(string what, string suggestedName, Func<string> build)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = $"Export {what}",
+            FileName = suggestedName,
+            Filter = "CSV file (*.csv)|*.csv|All files (*.*)|*.*",
+            AddExtension = true,
+            DefaultExt = ".csv"
+        };
+
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            File.WriteAllText(dialog.FileName, build(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+            ExportStatusText.Foreground = Brush("#34D399");
+            ExportStatusText.Text = $"Exported to {dialog.FileName}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ExportStatusText.Foreground = Brush("#F87171");
+            ExportStatusText.Text = $"Could not write the file: {ex.Message}";
         }
     }
 
@@ -990,6 +1619,17 @@ public partial class MainWindow : Window
         ShowView(AlarmsView, NavAlarms);
     }
 
+    private void NavData_Click(object sender, RoutedEventArgs e)
+    {
+        ShowView(DataView, NavData);
+
+        // Read from disk on arrival rather than kept in step by the refresh loop: the
+        // backup folder changes once a day, and polling it every ten seconds would be
+        // filesystem traffic in exchange for nothing.
+        RefreshDataScreen();
+        RefreshTargetInputs();
+    }
+
     private async void NavPerformance_Click(object sender, RoutedEventArgs e)
     {
         ShowView(PerformanceView, NavPerformance);
@@ -1000,7 +1640,7 @@ public partial class MainWindow : Window
     {
         // Typed explicitly: the portfolio screen is a ScrollViewer while the others are
         // Grids, so the array has no single inferred element type.
-        foreach (UIElement candidate in new UIElement[] { PortfolioView, PerformanceView, PricesView, AlarmsView })
+        foreach (UIElement candidate in new UIElement[] { PortfolioView, PerformanceView, PricesView, AlarmsView, DataView })
             candidate.Visibility = ReferenceEquals(candidate, view) ? Visibility.Visible : Visibility.Collapsed;
 
         SetActiveNav(nav);
@@ -1017,7 +1657,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void SetActiveNav(Button active)
     {
-        foreach (var button in new[] { NavPortfolio, NavPerformance, NavPrices, NavAlarms })
+        foreach (var button in new[] { NavPortfolio, NavPerformance, NavPrices, NavAlarms, NavData })
             button.Tag = ReferenceEquals(button, active) ? "active" : null;
     }
 
@@ -1053,6 +1693,149 @@ public partial class MainWindow : Window
         UpdateHistorySummary();
         UpdatePeriodBreakdown();
         RedrawChart();
+
+        await LoadBenchmarkAsync(requestId);
+        if (requestId != _historyRequestId) return;
+        RedrawChart();
+
+        await LoadCurrencyEffectAsync(requestId);
+    }
+
+    /// <summary>
+    /// Works out how much of each foreign holding's return came from the exchange
+    /// rate rather than from the asset.
+    ///
+    /// Needs the rate on the day each position was bought, which is a historical
+    /// series — so it runs with the chart rather than on the live refresh loop. Past
+    /// rates do not change, and the history service already has them cached from
+    /// building the chart itself.
+    /// </summary>
+    private async Task LoadCurrencyEffectAsync(int requestId)
+    {
+        var currencies = PortfolioItems
+            .Where(p => p.HasPrice && !p.IsManualPrice)
+            .Select(p => _marketDataService.CurrencyOfSymbol(p.Symbol))
+            .Where(c => !string.IsNullOrWhiteSpace(c) && !string.Equals(c, "USD", StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (var currency in currencies)
+        {
+            if (_rateHistory.ContainsKey(currency)) continue;
+
+            var points = await _historyService.GetRateHistoryAsync(currency, HistoryRange.OneYear);
+            if (points.Count > 0) _rateHistory[currency] = points;
+        }
+
+        // The range changed, or a restore emptied the portfolio, while this was in flight.
+        if (requestId != _historyRequestId) return;
+
+        UpdateCurrencyEffect();
+        UpdateRealReturn();
+    }
+
+    /// <summary>Annual inflation, as a percentage. 0 means the comparison is switched off.</summary>
+    private const string InflationSettingKey = "inflation.annual.percent";
+
+    /// <summary>
+    /// Compares the balance against what it can buy.
+    ///
+    /// Needs the lira rate on each purchase date, so it shares the history the
+    /// currency card already fetched. Shown only once a rate has been entered: an
+    /// inflation figure nobody supplied would be a guess presented as a measurement.
+    /// </summary>
+    private void UpdateRealReturn()
+    {
+        var inflation = _databaseService.GetDecimalSetting(InflationSettingKey, 0m);
+        var rateNow = _marketDataService.UsdTryRate;
+
+        _rateHistory.TryGetValue("TRY", out var lira);
+
+        var result = RealReturn.Build(
+            PortfolioItems.ToList(),
+            Sales.ToList(),
+            date => lira == null ? null : PortfolioSeriesBuilder.CloseOn(lira, date),
+            rateNow,
+            inflation,
+            DateTime.Now);
+
+        RealReturnCard.Visibility = result.HasData ? Visibility.Visible : Visibility.Collapsed;
+        if (!result.HasData) return;
+
+        RealReturnSubtitleText.Text =
+            $"Measured against {result.AnnualInflation:N0}% a year, compounded over how long each purchase has been held.";
+
+        RealReturnValueText.Text = result.RealFormatted;
+        RealReturnValueText.Foreground = Brush(result.RealColor);
+        RealReturnArrowText.Text = result.RealArrow;
+        RealReturnArrowText.Foreground = Brush(result.RealColor);
+        RealReturnPercentText.Text = $"{result.RealPercentageFormatted}  ·  ≈ $ {result.RealGainUsd:N2}";
+
+        RealReturnVerdictText.Text = result.Verdict;
+
+        RealInvestedText.Text = result.InvestedFormatted;
+        RealBreakEvenText.Text = result.InflationAdjustedFormatted;
+        RealInflationCostText.Text = $"{result.InflationCostFormatted} of it is inflation";
+        RealValueText.Text = result.ValueFormatted;
+        RealNominalText.Text = result.NominalFormatted;
+        RealNominalPercentText.Text = result.NominalPercentageFormatted;
+    }
+
+    private void UpdateCurrencyEffect()
+    {
+        var rows = CurrencyEffect.Build(
+            PortfolioItems.ToList(),
+            _marketDataService.CurrencyOfSymbol,
+            _rateHistory,
+            _marketDataService.RateFor);
+
+        CurrencyEffects.Clear();
+        foreach (var row in rows) CurrencyEffects.Add(row);
+
+        // Nothing to split when every holding is already priced in dollars. A card
+        // full of zeroes on a crypto-only portfolio is worse than no card.
+        CurrencyEffectCard.Visibility = rows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (rows.Count == 0) return;
+
+        var measurable = rows.Where(r => r.IsMeasurable).ToList();
+
+        var fromAsset = measurable.Sum(r => r.FromAsset);
+        var fromCurrency = measurable.Sum(r => r.FromCurrency);
+        var net = rows.Sum(r => r.Total);
+
+        CurrencyEffectTotalText.Text = net >= 0 ? $"+$ {net:N2}" : $"-$ {Math.Abs(net):N2}";
+        CurrencyEffectTotalText.Foreground = Brush(net >= 0 ? "#10B981" : "#EF4444");
+
+        if (measurable.Count == 0)
+        {
+            CurrencyEffectSummaryText.Text =
+                "The exchange rate on your purchase dates could not be retrieved, so the split is unavailable.";
+            return;
+        }
+
+        var assetPart = fromAsset >= 0
+            ? $"the assets themselves added $ {fromAsset:N2}"
+            : $"the assets themselves lost $ {Math.Abs(fromAsset):N2}";
+
+        var ratePart = fromCurrency >= 0
+            ? $"the exchange rate added $ {fromCurrency:N2}"
+            : $"the exchange rate cost you $ {Math.Abs(fromCurrency):N2}";
+
+        CurrencyEffectSummaryText.Text =
+            $"Across {(measurable.Count == 1 ? "this holding" : $"these {measurable.Count} holdings")}, " +
+            $"{assetPart} and {ratePart}.";
+    }
+
+    /// <summary>
+    /// The benchmark narrowed to the range on screen, so switching to 1M does not
+    /// leave a year of benchmark against a month of portfolio.
+    /// </summary>
+    private IReadOnlyList<PricePoint>? BenchmarkForWindow()
+    {
+        if (_benchmarkSeries.Count == 0 || _history.Count == 0) return null;
+
+        var from = _history[0].Date;
+        return _benchmarkSeries.Where(p => p.Date >= from).ToList();
     }
 
     /// <summary>Narrows the year of history down to the range the chart is showing.</summary>
@@ -1085,7 +1868,7 @@ public partial class MainWindow : Window
         {
             if (!item.HasPrice) continue;
             value += item.CurrentPrice * item.Quantity;
-            cost += item.AveragePrice * item.Quantity;
+            cost += item.TotalCost;
         }
 
         foreach (var sale in Sales)
@@ -1167,10 +1950,127 @@ public partial class MainWindow : Window
         CashFlowEmptyText.Visibility = ledger.HasFlows ? Visibility.Collapsed : Visibility.Visible;
     }
 
+    // --- Benchmark ---------------------------------------------------------
+
+    private const string BenchmarkSettingKey = "chart.benchmark";
+
+    /// <summary>
+    /// What the chart can be compared against.
+    ///
+    /// Four, not forty. The question is "would I have done better leaving it in
+    /// something obvious", and the obvious things for this portfolio are gold, the
+    /// local index, the global one, and Bitcoin. A longer list turns a comparison
+    /// into a shopping trip.
+    /// </summary>
+    private static readonly (string Label, string Symbol)[] Benchmarks =
+    {
+        ("Nothing", ""),
+        ("Gold", "GC=F"),
+        ("BIST 100", "XU100.IS"),
+        ("S&P 500", "^GSPC"),
+        ("Bitcoin", "BTC-USD")
+    };
+
+    /// <summary>The benchmark line, aligned to the same days as the chart. Empty when none is chosen.</summary>
+    private IReadOnlyList<PricePoint> _benchmarkSeries = Array.Empty<PricePoint>();
+
+    private void InitializeBenchmarkPicker()
+    {
+        foreach (var (label, _) in Benchmarks) BenchmarkPicker.Items.Add(label);
+
+        var saved = _databaseService.GetSetting(BenchmarkSettingKey);
+        var index = Array.FindIndex(Benchmarks, b => b.Symbol == saved);
+
+        BenchmarkPicker.SelectedIndex = index >= 0 ? index : 0;
+    }
+
+    private string SelectedBenchmarkSymbol =>
+        BenchmarkPicker.SelectedIndex >= 0 && BenchmarkPicker.SelectedIndex < Benchmarks.Length
+            ? Benchmarks[BenchmarkPicker.SelectedIndex].Symbol
+            : string.Empty;
+
+    private string SelectedBenchmarkLabel =>
+        BenchmarkPicker.SelectedIndex >= 0 && BenchmarkPicker.SelectedIndex < Benchmarks.Length
+            ? Benchmarks[BenchmarkPicker.SelectedIndex].Label
+            : string.Empty;
+
+    private async void Benchmark_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // Fires once during InitializeComponent, before the database field exists.
+        if (_databaseService == null) return;
+
+        _databaseService.SetSetting(BenchmarkSettingKey, SelectedBenchmarkSymbol);
+
+        await LoadBenchmarkAsync(_historyRequestId);
+        RedrawChart();
+    }
+
+    /// <summary>
+    /// Fetches the benchmark's history and works out what the same money would be
+    /// worth in it.
+    ///
+    /// Not a simple "index up 12%, so scale the balance by 12%": money paid in last
+    /// week would then be credited with a year of the benchmark's gains, and on a
+    /// rising benchmark that alone decides which line comes out on top.
+    /// </summary>
+    private async Task LoadBenchmarkAsync(int requestId)
+    {
+        var symbol = SelectedBenchmarkSymbol;
+
+        if (string.IsNullOrEmpty(symbol) || _fullHistory.Count == 0)
+        {
+            _benchmarkSeries = Array.Empty<PricePoint>();
+            UpdateBenchmarkLegend();
+            return;
+        }
+
+        var series = await _historyService.GetBenchmarkSeriesAsync(symbol, HistoryRange.OneYear);
+
+        if (requestId != _historyRequestId) return;
+
+        _benchmarkSeries = PortfolioSeriesBuilder.BuildBenchmark(
+            PortfolioItems.ToList(),
+            Sales.ToList(),
+            series,
+            _fullHistory.Select(p => p.Date).ToList());
+
+        UpdateBenchmarkLegend();
+    }
+
+    /// <summary>
+    /// Names the line and says who won, in money. "Your portfolio is ahead" is the
+    /// answer being looked for; a coloured line on its own leaves it to be estimated
+    /// by eye from two overlapping curves.
+    /// </summary>
+    private void UpdateBenchmarkLegend()
+    {
+        var label = SelectedBenchmarkLabel;
+        var hasLine = _benchmarkSeries.Count >= 2 && !string.IsNullOrEmpty(SelectedBenchmarkSymbol);
+
+        BenchmarkLegend.Visibility = hasLine ? Visibility.Visible : Visibility.Collapsed;
+        BenchmarkVerdictText.Visibility = hasLine ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!hasLine) return;
+
+        BenchmarkLegendText.Text = $"Same money in {label}";
+
+        var (value, _) = LiveTotals();
+        var benchmarkNow = _benchmarkSeries[^1].Close;
+        var difference = value - benchmarkNow;
+
+        BenchmarkVerdictText.Text = difference >= 0
+            ? $"Your portfolio is $ {difference:N2} ahead of putting the same money into {label} on the same days " +
+              $"— $ {value:N2} against $ {benchmarkNow:N2}."
+            : $"{label} would have been $ {Math.Abs(difference):N2} better — $ {benchmarkNow:N2} against your $ {value:N2}.";
+
+        BenchmarkVerdictText.Foreground = Brush(difference >= 0 ? "#CBD5E1" : "#D8C9A4");
+    }
+
     private void RedrawChart()
     {
         var drawn = PerformanceChart.Draw(
-            ChartCanvas, _history, ChartCanvas.ActualWidth, ChartCanvas.ActualHeight);
+            ChartCanvas, _history, ChartCanvas.ActualWidth, ChartCanvas.ActualHeight,
+            BenchmarkForWindow());
 
         ChartEmptyText.Visibility = drawn ? Visibility.Collapsed : Visibility.Visible;
 
@@ -1212,6 +2112,28 @@ public partial class MainWindow : Window
 
     // --- User actions ------------------------------------------------------
 
+    /// <summary>
+    /// Opens one asset's price history.
+    ///
+    /// The market list can say what something costs today and how it moved since
+    /// yesterday, and nothing else — enough to notice a price, not enough to judge
+    /// it. A 3% fall means one thing after a year of climbing and another after six
+    /// months of the same.
+    /// </summary>
+    private void MarketRow_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Starring is its own action. A second click on the star means "unstar", not
+        // "and also open a window" — it is tagged in XAML so it can be told apart.
+        if (e.OriginalSource is FrameworkElement { Tag: "star" }) return;
+
+        // The header and the empty area below the rows both raise this. Only a click
+        // that landed on a row has an asset behind it.
+        if (e.OriginalSource is not DependencyObject source) return;
+        if (ItemsControl.ContainerFromElement(PricesGrid, source) is not DataGridRow { Item: MarketItem asset }) return;
+
+        new AssetChartWindow(asset, _historyService) { Owner = this }.ShowDialog();
+    }
+
     private void FavoriteToggle_MouseDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is FrameworkElement element && element.DataContext is MarketItem item)
@@ -1222,6 +2144,112 @@ public partial class MainWindow : Window
 
             ApplyFilter();
         }
+    }
+
+    /// <summary>
+    /// Looks up what the holdings should have paid in dividends and offers to record it.
+    ///
+    /// Nothing is written without the review dialog. The estimate cannot know about
+    /// withholding tax, a payment the broker has not passed on, or a figure copied
+    /// from an actual statement — and overwriting that last one silently would
+    /// replace a fact with a guess.
+    /// </summary>
+    private async void CheckDividends_Click(object sender, RoutedEventArgs e)
+    {
+        var positions = PortfolioItems.Where(p => !p.IsManualPrice).ToList();
+
+        if (positions.Count == 0)
+        {
+            MessageBox.Show("Nothing to check — there are no live-priced holdings.",
+                "Dividends", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        CheckDividendsButton.IsEnabled = false;
+        CheckDividendsButton.Content = "Checking…";
+
+        try
+        {
+            var estimates = await FindDividendsAsync(positions);
+
+            if (estimates.Count == 0)
+            {
+                MessageBox.Show(
+                    "No dividends found that are not already recorded.\n\n" +
+                    "Crypto and commodities do not pay any, and a stock bought since its " +
+                    "last ex-dividend date has not earned one yet.",
+                    "Dividends", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            var dialog = new DividendReviewWindow(estimates) { Owner = this };
+            if (dialog.ShowDialog() != true || dialog.Accepted.Count == 0) return;
+
+            foreach (var (id, amount) in dialog.Accepted)
+            {
+                var item = PortfolioItems.FirstOrDefault(p => p.Id == id);
+                if (item == null) continue;
+
+                item.DividendIncome = amount;
+                _databaseService.UpdatePortfolioItem(item);
+            }
+
+            await RefreshAsync(force: true);
+        }
+        finally
+        {
+            CheckDividendsButton.IsEnabled = true;
+            CheckDividendsButton.Content = "Check dividends";
+        }
+    }
+
+    /// <summary>
+    /// Fetches the payment history for each holding and works out what it implies.
+    /// Rates are fetched only for the currencies actually needed, and reuse whatever
+    /// the Performance screen already put in the cache.
+    /// </summary>
+    private async Task<List<DividendEstimate>> FindDividendsAsync(List<PortfolioItem> positions)
+    {
+        var payments = new Dictionary<string, IReadOnlyList<DividendPayment>>(StringComparer.OrdinalIgnoreCase);
+
+        // Only the symbols that could pay one. A portfolio of thirteen holdings is
+        // usually four or five candidates once crypto, gram gold and futures are out,
+        // and each one skipped is a request that cannot sit on a timeout.
+        var candidates = positions
+            .Select(p => p.Symbol)
+            .Where(DividendEstimate.CanPayDividends)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // Fetched together rather than one after another. The list is short by the
+        // time it gets here, so this is a handful of requests at once — not the
+        // hundreds-per-pass load the live refresh has to rate-limit itself against.
+        var results = await Task.WhenAll(candidates.Select(async symbol =>
+            (Symbol: symbol, History: await _historyService.GetDividendsAsync(symbol, HistoryRange.OneYear))));
+
+        foreach (var (symbol, history) in results)
+        {
+            if (history.Count > 0) payments[symbol] = history;
+        }
+
+        // Only the currencies a payment actually arrived in.
+        foreach (var currency in payments.Values
+                     .SelectMany(list => list.Select(p => p.Currency))
+                     .Where(c => !string.Equals(c, "USD", StringComparison.OrdinalIgnoreCase))
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (_rateHistory.ContainsKey(currency)) continue;
+
+            var rates = await _historyService.GetRateHistoryAsync(currency, HistoryRange.OneYear);
+            if (rates.Count > 0) _rateHistory[currency] = rates;
+        }
+
+        return DividendEstimate.Build(
+            positions,
+            payments,
+            (currency, date) => _rateHistory.TryGetValue(currency, out var series)
+                ? PortfolioSeriesBuilder.CloseOn(series, date)
+                : null);
     }
 
     private async void AddNewTransaction_Click(object sender, RoutedEventArgs e)
@@ -1273,7 +2301,8 @@ public partial class MainWindow : Window
         var dialog = new SellWindow(item, marketPrice, _marketDataService.UsdTryRate) { Owner = this };
         if (dialog.ShowDialog() != true) return;
 
-        if (!_databaseService.SellPortfolioItem(item.Id, dialog.SoldQuantity, dialog.SellPrice, dialog.SaleDate))
+        if (!_databaseService.SellPortfolioItem(
+                item.Id, dialog.SoldQuantity, dialog.SellPrice, dialog.SaleDate, dialog.SellFee))
         {
             MessageBox.Show(
                 "The sale could not be recorded — the position may have changed. Please try again.",
@@ -1310,7 +2339,8 @@ public partial class MainWindow : Window
 
     private async void AddAlarm_Click(object sender, RoutedEventArgs e)
     {
-        var alarmWindow = new AddAlarmWindow { Owner = this };
+        // The market service goes with it so "5% below" can be turned into a level.
+        var alarmWindow = new AddAlarmWindow(string.Empty, _marketDataService) { Owner = this };
         if (alarmWindow.ShowDialog() == true && alarmWindow.NewAlarm != null)
         {
             _databaseService.AddAlarm(alarmWindow.NewAlarm);

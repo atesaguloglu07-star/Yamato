@@ -56,6 +56,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,16">
@@ -84,18 +85,39 @@
             <DatePicker x:Name="PurchaseDatePicker"/>
         </StackPanel>
 
-        <StackPanel Grid.Row="5" Margin="0,0,0,14">
-            <TextBlock Text="Dividend Income ($)" Style="{StaticResource FieldLabel}"/>
-            <TextBox x:Name="DividendIncomeText" Style="{StaticResource FieldBox}"/>
-        </StackPanel>
+        <Grid Grid.Row="5" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Margin="0,0,7,0">
+                <TextBlock Text="Commission / fee ($)" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="FeeText" Style="{StaticResource FieldBox}"
+                         ToolTip="What the purchase cost in commission. Counted as part of the cost, so profit is measured after it."/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Margin="7,0,0,0">
+                <TextBlock Text="Dividend Income ($)" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="DividendIncomeText" Style="{StaticResource FieldBox}"/>
+            </StackPanel>
+        </Grid>
 
         <!-- Only shown for assets the price service cannot quote (TEFAS funds) -->
-        <StackPanel x:Name="ManualPricePanel" Grid.Row="6" Margin="0,0,0,10" Visibility="Collapsed">
+        <StackPanel x:Name="ManualPricePanel" Grid.Row="6" Margin="0,0,0,14" Visibility="Collapsed">
             <TextBlock Text="Current Price ($) — you maintain this one" Style="{StaticResource FieldLabel}"/>
             <TextBox x:Name="ManualPriceText" Style="{StaticResource FieldBox}"/>
         </StackPanel>
 
-        <TextBlock x:Name="ErrorText" Grid.Row="7" Foreground="{StaticResource NegativeBrush}"
+        <StackPanel Grid.Row="7" Margin="0,0,0,10">
+            <TextBlock Text="Why you bought it" Style="{StaticResource FieldLabel}"/>
+            <TextBox x:Name="NoteText" Style="{StaticResource FieldBox}"
+                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="58"
+                     VerticalScrollBarVisibility="Auto"
+                     ToolTip="A sentence to your future self. Kept when you sell the position."/>
+        </StackPanel>
+
+        <TextBlock x:Name="ErrorText" Grid.Row="8" Foreground="{StaticResource NegativeBrush}"
                    TextWrapping="Wrap" Margin="0,6,0,20"/>
         </Grid>
         </ScrollViewer>

@@ -131,6 +131,145 @@ public class PortfolioHistoryService
         return new PortfolioHistory { Points = points, Warning = DescribeGaps(positions, failed) };
     }
 
+    /// <summary>
+    /// Daily closes for one currency against the dollar, in units per USD.
+    ///
+    /// Exposed because the exchange rate on the day a position was bought is what
+    /// separates "the asset went up" from "the lira went down" — two very different
+    /// things that a dollar-denominated portfolio reports as one number. Shares the
+    /// same cache as the chart, so asking for it costs nothing extra once the
+    /// Performance screen has loaded.
+    /// </summary>
+    /// <returns>An empty list when the rate could not be fetched.</returns>
+    public async Task<IReadOnlyList<PricePoint>> GetRateHistoryAsync(string currency, HistoryRange range)
+    {
+        if (string.IsNullOrWhiteSpace(currency) ||
+            string.Equals(currency, "USD", StringComparison.OrdinalIgnoreCase))
+        {
+            return Array.Empty<PricePoint>();
+        }
+
+        var series = await GetSeriesAsync($"{currency.Trim().ToUpperInvariant()}=X", range);
+
+        return series?.Points ?? (IReadOnlyList<PricePoint>)Array.Empty<PricePoint>();
+    }
+
+    /// <summary>
+    /// Every dividend the source recorded for a symbol over the range, per unit held
+    /// and in the asset's own currency.
+    ///
+    /// Kept out of the price cache: the price endpoint is asked for closes without
+    /// events, and a dividend list cached under the same key would be dropped every
+    /// time the chart refreshed.
+    /// </summary>
+    public async Task<IReadOnlyList<DividendPayment>> GetDividendsAsync(string symbol, HistoryRange range)
+    {
+        if (string.IsNullOrWhiteSpace(symbol)) return Array.Empty<DividendPayment>();
+
+        var key = $"{symbol}|{range}|div";
+
+        if (_dividendCache.TryGetValue(key, out var cached) &&
+            _cachedAt.TryGetValue(key, out var at) &&
+            DateTime.Now - at < CacheLifetime)
+        {
+            return cached;
+        }
+
+        var payments = await FetchDividendsAsync(symbol.Trim().ToUpperInvariant(), range);
+
+        _dividendCache[key] = payments;
+        _cachedAt[key] = DateTime.Now;
+        return payments;
+    }
+
+    private readonly ConcurrentDictionary<string, IReadOnlyList<DividendPayment>> _dividendCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private async Task<IReadOnlyList<DividendPayment>> FetchDividendsAsync(string symbol, HistoryRange range)
+    {
+        var url = $"https://query1.finance.yahoo.com/v8/finance/chart/{Uri.EscapeDataString(symbol)}" +
+                  $"?range={range.YahooRange()}&interval=1d&events=div";
+
+        try
+        {
+            using var response = await _httpClient.GetAsync(url);
+            if (!response.IsSuccessStatusCode) return Array.Empty<DividendPayment>();
+
+            var json = await response.Content.ReadAsStringAsync();
+            using var document = JsonDocument.Parse(json);
+
+            var result = document.RootElement.GetProperty("chart").GetProperty("result");
+            if (result.GetArrayLength() == 0) return Array.Empty<DividendPayment>();
+
+            var node = result[0];
+
+            // An asset that has never paid one has no "events" node at all, which is
+            // an answer rather than a failure.
+            if (!node.TryGetProperty("events", out var events) ||
+                !events.TryGetProperty("dividends", out var dividends) ||
+                dividends.ValueKind != JsonValueKind.Object)
+            {
+                return Array.Empty<DividendPayment>();
+            }
+
+            var currency = node.TryGetProperty("meta", out var meta) &&
+                           meta.TryGetProperty("currency", out var c) &&
+                           c.ValueKind == JsonValueKind.String
+                ? c.GetString() ?? "USD"
+                : "USD";
+
+            var payments = new List<DividendPayment>();
+
+            foreach (var entry in dividends.EnumerateObject())
+            {
+                if (!entry.Value.TryGetProperty("amount", out var amount) ||
+                    amount.ValueKind != JsonValueKind.Number ||
+                    !entry.Value.TryGetProperty("date", out var date) ||
+                    date.ValueKind != JsonValueKind.Number)
+                {
+                    continue;
+                }
+
+                payments.Add(new DividendPayment(
+                    DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeSeconds(date.GetInt64()).LocalDateTime),
+                    amount.GetDecimal(),
+                    currency));
+            }
+
+            return payments.OrderBy(p => p.Date).ToList();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return Array.Empty<DividendPayment>();
+        }
+    }
+
+    /// <summary>
+    /// A benchmark's daily closes, converted to USD.
+    ///
+    /// XU100.IS is quoted in index points and the portfolio in dollars, which would
+    /// make the comparison meaningless — but only the *ratio* between two of its own
+    /// closes is used, so an index is compared against itself and the unit cancels.
+    /// A lira-denominated benchmark is a different matter: its points move with the
+    /// currency, and leaving that in would credit the benchmark with a currency move
+    /// the dollar portfolio never had.
+    /// </summary>
+    public async Task<IReadOnlyList<PricePoint>> GetBenchmarkSeriesAsync(string symbol, HistoryRange range)
+    {
+        if (string.IsNullOrWhiteSpace(symbol)) return Array.Empty<PricePoint>();
+
+        var series = await GetSeriesAsync(symbol.Trim().ToUpperInvariant(), range);
+        if (series == null || series.Points.Count == 0) return Array.Empty<PricePoint>();
+
+        if (string.Equals(series.Currency, "USD", StringComparison.OrdinalIgnoreCase))
+            return series.Points;
+
+        var rates = await GetSeriesAsync($"{series.Currency.ToUpperInvariant()}=X", range);
+        if (rates == null || rates.Points.Count == 0) return Array.Empty<PricePoint>();
+
+        return PortfolioSeriesBuilder.ToUsd(series, rates.Points).Points;
+    }
+
     /// <summary>Restates a series in a smaller unit, keeping its currency and dates.</summary>
     private static SymbolSeries Scale(SymbolSeries series, string symbol, decimal divisor) => new()
     {

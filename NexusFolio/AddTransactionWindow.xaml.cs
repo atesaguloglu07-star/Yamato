@@ -376,6 +376,61 @@ public partial class AddTransactionWindow : Window
             $"$ {PriceFormat.Money(total)} ÷ $ {PriceFormat.Money(price)} = {PriceFormat.Quantity(quantity)} adet";
     }
 
+    /// <summary>
+    /// Says what the commission actually costs as a share of the position.
+    ///
+    /// A fee reads as small in isolation — three dollars is nothing. Against a $57
+    /// position it is 5%, which is more than most holdings move in a month, and the
+    /// arithmetic that makes that obvious is exactly the arithmetic nobody does while
+    /// filling in a form.
+    /// </summary>
+    private void FeeText_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        var raw = FeeText.Text?.Trim() ?? string.Empty;
+
+        if (raw.Length == 0 || raw == "0")
+        {
+            FeeHintText.Text = string.Empty;
+            return;
+        }
+
+        if (!NumberInput.TryParse(raw, out var fee) || fee < 0)
+        {
+            FeeHintText.Text = "Fee must be a number, or 0.";
+            FeeHintText.Foreground = Brush("#F87171");
+            return;
+        }
+
+        var gross = GrossCost();
+
+        if (gross <= 0)
+        {
+            FeeHintText.Text = $"$ {PriceFormat.Money(fee)} added to the cost.";
+            FeeHintText.Foreground = Brush("#64748B");
+            return;
+        }
+
+        var share = fee / gross * 100m;
+
+        FeeHintText.Text = $"{share:N2}% of the position — it has to gain that much to break even.";
+
+        // Above roughly 1% the fee stops being a rounding detail and starts being the
+        // reason a position is under water, which is worth saying in a colour.
+        FeeHintText.Foreground = Brush(share >= 1m ? "#FBBF24" : "#64748B");
+    }
+
+    /// <summary>What the units cost before commission, from whichever field was filled in.</summary>
+    private decimal GrossCost()
+    {
+        if (NumberInput.TryParse(TotalCostText.Text, out var typedTotal) && typedTotal > 0) return typedTotal;
+
+        var price = ResolveUnitPrice();
+
+        return NumberInput.TryParse(QuantityText.Text, out var quantity) && quantity > 0 && price > 0
+            ? quantity * price
+            : 0m;
+    }
+
     /// <summary>Unit price used for the calculation: the typed one first, otherwise the live price.</summary>
     private decimal ResolveUnitPrice()
     {
@@ -433,6 +488,12 @@ public partial class AddTransactionWindow : Window
             return;
         }
 
+        if (!NumberInput.TryParse(FeeText.Text, out var fee) || fee < 0)
+        {
+            ErrorText.Text = "Commission must be a valid number (enter 0 if there was none).";
+            return;
+        }
+
         var isManual = ManualPriceCheck.IsChecked.GetValueOrDefault();
         var manualPrice = 0m;
 
@@ -462,7 +523,9 @@ public partial class AddTransactionWindow : Window
             PurchaseDate = PurchaseDatePicker.SelectedDate ?? DateTime.Now,
             DividendIncome = dividend,
             IsManualPrice = isManual,
-            ManualPrice = manualPrice
+            ManualPrice = manualPrice,
+            Fee = fee,
+            Note = NoteText.Text.Trim()
         };
 
         DialogResult = true;

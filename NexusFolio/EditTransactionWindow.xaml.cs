@@ -33,6 +33,8 @@ public partial class EditTransactionWindow : Window
         QuantityText.Text = PriceFormat.Quantity(item.Quantity);
         PurchaseDatePicker.SelectedDate = item.PurchaseDate;
         DividendIncomeText.Text = item.DividendIncome.ToString("0.##");
+        FeeText.Text = item.Fee.ToString("0.##");
+        NoteText.Text = item.Note;
 
         if (item.IsManualPrice)
         {
@@ -84,6 +86,12 @@ public partial class EditTransactionWindow : Window
             return;
         }
 
+        if (!NumberInput.TryParse(FeeText.Text, out var fee) || fee < 0)
+        {
+            ErrorText.Text = "Commission must be a valid number (enter 0 if there was none).";
+            return;
+        }
+
         var manualPrice = _original.ManualPrice;
 
         if (_original.IsManualPrice)
@@ -105,7 +113,9 @@ public partial class EditTransactionWindow : Window
             PurchaseDate = PurchaseDatePicker.SelectedDate ?? _original.PurchaseDate,
             DividendIncome = dividend,
             IsManualPrice = _original.IsManualPrice,
-            ManualPrice = manualPrice
+            ManualPrice = manualPrice,
+            Fee = fee,
+            Note = NoteText.Text.Trim()
         };
 
         DialogResult = true;

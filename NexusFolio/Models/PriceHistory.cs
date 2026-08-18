@@ -7,6 +7,14 @@ namespace NexusFolio.Models;
 public readonly record struct PricePoint(DateOnly Date, decimal Close);
 
 /// <summary>
+/// One dividend, per unit held, in the currency the asset trades in.
+///
+/// The date is the ex-dividend date, which is what decides entitlement: someone who
+/// bought the day after it is not owed this payment, however soon after it settled.
+/// </summary>
+public readonly record struct DividendPayment(DateOnly Date, decimal AmountPerUnit, string Currency);
+
+/// <summary>
 /// A symbol's daily closes, oldest first, in the currency the symbol trades in.
 /// </summary>
 public class SymbolSeries

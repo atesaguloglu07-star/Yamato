@@ -128,6 +128,213 @@ public class PositionGroupTests
         Assert.Equal("2 purchases", group.LotSummary);
     }
 
+    // --- What this investment has made -------------------------------------
+
+    [Fact]
+    public void ProfitBankedOnThisAssetTravelsWithThePosition()
+    {
+        // "What has this investment made me" is one question. Answering the open half
+        // on the portfolio screen and the banked half in a sales list further down is
+        // not an answer to it.
+        var group = new PositionGroup("BTC-USD");
+        group.Refresh(new[] { Lot(1m, 100m, 140m) }, realizedProfit: 30m, saleCount: 2);
+
+        Assert.Equal(40m, group.ProfitLoss);
+        Assert.Equal(30m, group.RealizedProfit);
+        Assert.Equal(70m, group.TotalEarned);
+        Assert.True(group.HasRealized);
+        Assert.Equal("from 2 sales", group.RealizedNote);
+    }
+
+    [Fact]
+    public void NothingSoldReadsAsADashRatherThanAZero()
+    {
+        // Zero stated in the same format as a real figure reads as a measurement.
+        var group = new PositionGroup("X");
+        group.Refresh(new[] { Lot(1m, 100m, 110m) });
+
+        Assert.False(group.HasRealized);
+        Assert.Equal("—", group.RealizedDisplay);
+        Assert.Equal("—", group.DividendDisplay);
+        Assert.Equal("nothing sold yet", group.RealizedNote);
+    }
+
+    [Fact]
+    public void ThePositionStatesItsShareOfThePortfolio()
+    {
+        var group = new PositionGroup("X");
+        group.Refresh(new[] { Lot(1m, 100m, 250m) }, portfolioValue: 1000m);
+
+        Assert.Equal(25, group.PortfolioShare, 3);
+        Assert.Equal("25.0% of portfolio", group.PortfolioShareFormatted);
+    }
+
+    [Fact]
+    public void AnEmptyPortfolioTotalDoesNotDivideByZero()
+    {
+        var group = new PositionGroup("X");
+        group.Refresh(new[] { Lot(1m, 100m, 250m) });
+
+        Assert.Equal(0, group.PortfolioShare);
+        Assert.Equal(string.Empty, group.PortfolioShareFormatted);
+    }
+
+    [Fact]
+    public void TodaysMoveIsMeasuredAgainstYesterdaysClose()
+    {
+        var lot = Lot(2m, 100m, 110m);
+        lot.PreviousClose = 100m;
+
+        var group = new PositionGroup("X");
+        group.Refresh(new[] { lot });
+
+        Assert.True(group.HasDailyChange);
+        Assert.Equal(20m, group.DailyChange);       // 2 units × $10
+        Assert.Equal(10m, group.DailyChangePercentage);
+        Assert.Equal("▲", group.DailyChangeArrow);
+    }
+
+    [Fact]
+    public void ALotWithNoPreviousCloseDoesNotInflateTodaysMove()
+    {
+        // Falling back to the current price keeps both sides of the comparison over
+        // the same holdings; counting the unmeasured lot as having started at zero
+        // would report the whole position as bought today.
+        var measured = Lot(1m, 100m, 110m);
+        measured.PreviousClose = 100m;
+        var unmeasured = Lot(1m, 100m, 110m);
+
+        var group = new PositionGroup("X");
+        group.Refresh(new[] { measured, unmeasured });
+
+        Assert.Equal(10m, group.DailyChange);
+    }
+
+    [Fact]
+    public void APositionNobodyMeasuredReportsNoMoveRatherThanAFlatOne()
+    {
+        // A hand-priced holding never has a previous close. Falling back to the
+        // current price for every lot would make yesterday's value equal today's and
+        // produce a confident "today +$ 0.00" — while the lot's own row in the table
+        // says "—". The two have to agree.
+        var group = new PositionGroup("AFA");
+        group.Refresh(new[] { Lot(100m, 2m, 3m) });
+
+        Assert.False(group.HasDailyChange);
+        Assert.Equal("—", group.DailyChangeFormatted);
+        Assert.Equal(string.Empty, group.DailyChangeArrow);
+        Assert.Equal(string.Empty, group.DailyChangePercentageFormatted);
+    }
+
+    [Fact]
+    public void TheEarningsSentenceSaysWhatWentInAndWhatCameOfIt()
+    {
+        var group = new PositionGroup("XAU-GRAM");
+        group.Refresh(new[] { Lot(1m, 100m, 140m) }, realizedProfit: 25m, saleCount: 1);
+
+        Assert.Contains("You put in $ 100.00", group.EarningsSentence);
+        Assert.Contains("worth $ 140.00", group.EarningsSentence);
+        Assert.Contains("made $ 40.00", group.EarningsSentence);
+        Assert.Contains("$ 25.00 already banked from 1 sale", group.EarningsSentence);
+    }
+
+    [Fact]
+    public void ALosingPositionSaysLostRatherThanMadeANegativeAmount()
+    {
+        var group = new PositionGroup("X");
+        group.Refresh(new[] { Lot(1m, 100m, 60m) });
+
+        Assert.Contains("lost $ 40.00", group.EarningsSentence);
+        Assert.Equal("▼", group.ProfitArrow);
+    }
+
+    [Fact]
+    public void AnUnpricedPositionSaysWhatWentInAndAdmitsTheRest()
+    {
+        var group = new PositionGroup("AFA");
+        group.Refresh(new[] { Lot(100m, 2m, 0m) });
+
+        // The money spent is known whether or not the asset can be valued today.
+        Assert.Equal("$ 200.00", group.InvestedFormatted);
+        Assert.Contains("You put in $ 200.00", group.EarningsSentence);
+        Assert.Contains("unknown", group.EarningsSentence);
+        Assert.True(group.NeedsManualPrice);
+    }
+
+    [Fact]
+    public void TheSummaryPutsWhatWasPaidBesideWhatItIsWorth()
+    {
+        var group = new PositionGroup("X");
+        group.Refresh(new[] { Lot(1m, 100m, 140m) });
+
+        Assert.Equal("put in $ 100.00 → $ 140.00", group.InvestedToValueSummary);
+    }
+
+    [Fact]
+    public void AHandPricedPositionSaysSoOnItsSummaryRow()
+    {
+        // The other half of "no feed carries this asset". A price is present, so
+        // nothing is missing from the totals — but it is as old as the last time it
+        // was typed, and that was only said on the purchase row underneath, which is
+        // collapsed by default.
+        var lot = Lot(100m, 2m, 3m);
+        lot.IsManualPrice = true;
+        lot.ManualPrice = 3m;
+
+        var group = new PositionGroup("AFA");
+        group.Refresh(new[] { lot });
+
+        Assert.True(group.IsHandPriced);
+        Assert.False(group.NeedsManualPrice);   // nothing is missing; it was supplied
+        Assert.Contains("Priced by hand", group.HandPricedNote);
+        Assert.Contains("Priced by hand", group.EarningsSentence);
+    }
+
+    [Fact]
+    public void APositionOnlyPartlyHandPricedSaysWhichPartIsLive()
+    {
+        var typed = Lot(1m, 100m, 110m);
+        typed.IsManualPrice = true;
+
+        var group = new PositionGroup("X");
+        group.Refresh(new[] { typed, Lot(1m, 100m, 110m) });
+
+        Assert.True(group.IsHandPriced);
+        Assert.Equal("1 of 2 purchases are priced by hand; the rest are live.", group.HandPricedNote);
+    }
+
+    [Fact]
+    public void ALivePositionCarriesNoHandPricedMarker()
+    {
+        var group = new PositionGroup("BTC-USD");
+        group.Refresh(new[] { Lot(1m, 100m, 110m) });
+
+        Assert.False(group.IsHandPriced);
+        Assert.DoesNotContain("hand", group.EarningsSentence);
+    }
+
+    [Fact]
+    public void PerUnitFiguresAreLabelledRatherThanLeftAsBareAmounts()
+    {
+        // "$ 2.17" under a total is not self-explanatory: it could be the unit cost,
+        // the day's move, or a fee. The label is what makes it one of them.
+        var group = new PositionGroup("XAG-GRAM");
+        group.Refresh(new[] { Lot(4m, 2m, 3m) });
+
+        Assert.Equal("at $ 2.00 each", group.AverageCostNote);
+        Assert.Equal("now $ 3.00 each", group.PerUnitSentence);
+    }
+
+    [Fact]
+    public void AnUnpricedPositionHasNoPerUnitValueToReport()
+    {
+        var group = new PositionGroup("AFA");
+        group.Refresh(new[] { Lot(100m, 2m, 0m) });
+
+        Assert.Equal("at $ 2.00 each", group.AverageCostNote);
+        Assert.Equal(string.Empty, group.PerUnitSentence);
+    }
+
     // --- Per-lot detail ----------------------------------------------------
 
     [Fact]

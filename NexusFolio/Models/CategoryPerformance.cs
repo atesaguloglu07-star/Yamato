@@ -55,7 +55,7 @@ public class CategoryPerformance
             .Select(g => new
             {
                 Category = g.Key,
-                Cost = g.Sum(p => p.AveragePrice * p.Quantity),
+                Cost = g.Sum(p => p.TotalCost),
                 Value = g.Sum(p => p.CurrentPrice * p.Quantity),
                 Assets = g.Select(p => p.Symbol).Distinct(StringComparer.OrdinalIgnoreCase).Count()
             })

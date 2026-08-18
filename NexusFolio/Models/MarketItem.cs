@@ -47,8 +47,49 @@ public class MarketItem : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// Set when a completed pass asked the price service for this symbol and it had
+    /// nothing to give.
+    ///
+    /// The catalog is priced in rotation — sixty symbols a pass out of nearly a
+    /// thousand — so an empty price column means either "not its turn yet" or "there
+    /// is no feed for this one, ever". Those looked identical, which made an entire
+    /// class of asset silently unusable: you could star it, add it to a portfolio and
+    /// wait indefinitely for a price that was never coming.
+    /// </summary>
+    private bool _isPriceUnavailable;
+    public bool IsPriceUnavailable
+    {
+        get => _isPriceUnavailable;
+        set
+        {
+            if (_isPriceUnavailable == value) return;
+            _isPriceUnavailable = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsAwaitingPrice));
+            OnPropertyChanged(nameof(CurrentPriceFormatted));
+            OnPropertyChanged(nameof(StatusTooltip));
+        }
+    }
+
+    public bool HasPrice => CurrentPrice > 0;
+
+    /// <summary>Requested but not answered yet — the rotation has not reached it.</summary>
+    public bool IsAwaitingPrice => !HasPrice && !IsPriceUnavailable;
+
+    public string StatusTooltip => IsPriceUnavailable
+        ? "No price feed for this symbol. It cannot be valued automatically — held in a " +
+          "portfolio it has to be priced by hand."
+        : HasPrice
+            ? "Live price."
+            : "Waiting its turn in the price rotation. Search for it to fetch it straight away.";
+
     public string CurrentPriceFormatted =>
-        CurrentPrice <= 0 ? "-" : $"{Unit}{(Unit.Length > 0 ? " " : "")}{PriceFormat.Money(CurrentPrice)}";
+        IsPriceUnavailable && !HasPrice
+            ? "no feed"
+            : CurrentPrice <= 0
+                ? "-"
+                : $"{Unit}{(Unit.Length > 0 ? " " : "")}{PriceFormat.Money(CurrentPrice)}";
 
     public decimal DailyChangePercentage =>
         PreviousClose > 0 ? (CurrentPrice - PreviousClose) / PreviousClose * 100 : 0;
@@ -56,13 +97,24 @@ public class MarketItem : INotifyPropertyChanged
     public string DailyChangeFormatted =>
         PreviousClose > 0 ? $"{DailyChangePercentage:+0.00;-0.00;0.00}%" : "-";
 
+    /// <summary>
+    /// Direction as a shape, not only as a colour. Red and green alone leave the
+    /// eight percent of men who cannot separate them reading an unlabelled colour.
+    /// </summary>
+    public string DailyChangeArrow =>
+        PreviousClose <= 0 ? string.Empty : DailyChangePercentage >= 0 ? "▲" : "▼";
+
     public string DailyChangeColor =>
         PreviousClose <= 0 ? "#64748B" : DailyChangePercentage >= 0 ? "#34D399" : "#F87171";
 
     private void NotifyDailyChange()
     {
+        OnPropertyChanged(nameof(HasPrice));
+        OnPropertyChanged(nameof(IsAwaitingPrice));
+        OnPropertyChanged(nameof(StatusTooltip));
         OnPropertyChanged(nameof(DailyChangePercentage));
         OnPropertyChanged(nameof(DailyChangeFormatted));
+        OnPropertyChanged(nameof(DailyChangeArrow));
         OnPropertyChanged(nameof(DailyChangeColor));
     }
 

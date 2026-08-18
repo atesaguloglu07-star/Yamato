@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:models="clr-namespace:NexusFolio.Models"
         Title="NexusFolio" Height="740" Width="1180"
         MinHeight="560" MinWidth="940"
         FontFamily="{StaticResource UiFont}"
@@ -127,7 +128,98 @@
 
                                 <Border x:Name="Body" Grid.Row="1" Visibility="Collapsed"
                                         Padding="10,0,10,10">
-                                    <ContentPresenter Content="{TemplateBinding Content}"/>
+                                    <StackPanel>
+
+                                        <!-- What this one investment has made, spelled out.
+                                             The columns above carry the figures; this says
+                                             what they mean, and separates the three kinds of
+                                             money that get added together into "profit":
+                                             a price that could still go back down, cash
+                                             already banked from selling, and dividends paid
+                                             out. One number labelled "earned" hides all
+                                             three, and they are not the same thing to own. -->
+                                        <Border Background="{StaticResource SurfaceSunken}" CornerRadius="10"
+                                                Padding="15,13" Margin="6,2,6,10">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name.EarningsSentence}"
+                                                           Foreground="#CBD5E1" FontSize="12"
+                                                           TextWrapping="Wrap" LineHeight="18"/>
+
+                                                <Grid Margin="0,14,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                                        <TextBlock Text="PUT IN" Style="{StaticResource MetricCaption}"/>
+                                                        <TextBlock Text="{Binding Name.InvestedFormatted}"
+                                                                   Style="{StaticResource MetricValue}"/>
+                                                        <TextBlock Text="{Binding Name.AverageCostNote}"
+                                                                   Style="{StaticResource MetricNote}"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                                        <TextBlock Text="WORTH NOW" Style="{StaticResource MetricCaption}"/>
+                                                        <TextBlock Text="{Binding Name.CurrentValueFormatted}"
+                                                                   Style="{StaticResource MetricValue}"/>
+                                                        <TextBlock Text="{Binding Name.PerUnitSentence}"
+                                                                   Style="{StaticResource MetricNote}"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                                                        <TextBlock Text="ON PAPER" Style="{StaticResource MetricCaption}"/>
+                                                        <TextBlock Text="{Binding Name.ProfitLossFormatted}"
+                                                                   Style="{StaticResource MetricValue}"
+                                                                   Foreground="{Binding Name.ProfitLossColor}"/>
+                                                        <TextBlock Text="{Binding Name.ProfitLossPercentageFormatted}"
+                                                                   Style="{StaticResource MetricNote}"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                                                        <TextBlock Text="BANKED" Style="{StaticResource MetricCaption}"/>
+                                                        <TextBlock Text="{Binding Name.RealizedDisplay}"
+                                                                   Style="{StaticResource MetricValue}"
+                                                                   Foreground="{Binding Name.RealizedDisplayColor}"/>
+                                                        <TextBlock Text="{Binding Name.RealizedNote}"
+                                                                   Style="{StaticResource MetricNote}"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="4" Margin="0,0,10,0">
+                                                        <TextBlock Text="DIVIDENDS" Style="{StaticResource MetricCaption}"/>
+                                                        <TextBlock Text="{Binding Name.DividendDisplay}"
+                                                                   Style="{StaticResource MetricValue}"
+                                                                   Foreground="{Binding Name.DividendDisplayColor}"/>
+                                                        <TextBlock Text="paid out" Style="{StaticResource MetricNote}"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="5">
+                                                        <TextBlock Text="ALL IN, EARNED" Style="{StaticResource MetricCaption}"
+                                                                   Foreground="#8FA9D4"/>
+                                                        <TextBlock Text="{Binding Name.TotalEarnedFormatted}"
+                                                                   Style="{StaticResource MetricValue}"
+                                                                   Foreground="{Binding Name.TotalEarnedColor}"
+                                                                   FontSize="16"/>
+                                                        <TextBlock Text="{Binding Name.PortfolioShareFormatted}"
+                                                                   Style="{StaticResource MetricNote}"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <TextBlock Text="EACH PURCHASE" Style="{StaticResource MicroLabel}"
+                                                   FontSize="9" Margin="12,0,0,2"/>
+
+                                        <ContentPresenter Content="{TemplateBinding Content}"/>
+                                    </StackPanel>
                                 </Border>
                             </Grid>
                         </Border>
@@ -146,15 +238,33 @@
             </Setter>
         </Style>
 
-        <!-- Amber "this needs your attention" chip, used on rows the price service
-             could not value. -->
-        <Style x:Key="WarnChip" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource WarningSurface}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource WarningBorder}"/>
+        <!-- A purchase whose asset has no price feed is tinted amber across its whole
+             width and carries the row tooltip explaining it. A badge in one column is
+             easy to miss on a row of nine; a coloured row is not. -->
+        <Style x:Key="PositionRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource GridRowStyle}">
+            <Setter Property="ToolTip" Value="{Binding EarningsSentence}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding NeedsManualPrice}" Value="True">
+                    <Setter Property="Background" Value="#241F12"/>
+                </DataTrigger>
+                <!-- Kept after the trigger above so hover still wins over the tint -->
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#26344B"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- One asset on the board strip along the top of the portfolio. The left
+             edge carries the direction as a colour, so the row of chips can be read
+             as a block of red and green before any of the numbers are. -->
+        <Style x:Key="TickerChipStyle" TargetType="Border">
+            <Setter Property="Background" Value="#111C33"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="5"/>
-            <Setter Property="Padding" Value="6,2"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="4,3"/>
+            <Setter Property="MinWidth" Value="148"/>
         </Style>
 
         <!-- Minimise / maximise / close. Close turns red on hover, the two others
@@ -277,6 +387,26 @@
                             </Grid>
                         </Border>
 
+                        <!-- Follows the user off the Portfolio screen. A holding with no
+                             price is missing from every total in the app, and finding
+                             that out only by going back to one screen is finding it out
+                             too late. -->
+                        <Border x:Name="SidebarUnpricedCard" Visibility="Collapsed"
+                                Background="{StaticResource WarningSurface}"
+                                BorderBrush="{StaticResource WarningBorder}" BorderThickness="1"
+                                CornerRadius="7" Padding="9,7" Margin="0,8,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource AlertBadge}" Width="15" Height="15"
+                                        VerticalAlignment="Top" Margin="0,1,0,0">
+                                    <TextBlock Style="{StaticResource AlertBadgeGlyph}" FontSize="11"/>
+                                </Border>
+                                <TextBlock x:Name="SidebarUnpricedText" Text=""
+                                           Foreground="{StaticResource WarningBrush}" FontSize="10.5"
+                                           FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="14"
+                                           Margin="8,0,0,0" MaxWidth="112"/>
+                            </StackPanel>
+                        </Border>
+
                         <Button Content="Refresh now" Click="RefreshNow_Click"
                                 Style="{StaticResource SecondaryButton}"
                                 FontSize="12" Padding="10,8" Margin="0,10,0,0"/>
@@ -295,6 +425,8 @@
                                 Style="{StaticResource NavButtonStyle}" Click="NavPrices_Click"/>
                         <Button x:Name="NavAlarms" Content="Alerts"
                                 Style="{StaticResource NavButtonStyle}" Click="NavAlarms_Click"/>
+                        <Button x:Name="NavData" Content="Data"
+                                Style="{StaticResource NavButtonStyle}" Click="NavData_Click"/>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
@@ -313,25 +445,128 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="0,0,0,22">
+                    <Grid Grid.Row="0" Margin="0,0,0,18">
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="Portfolio" Style="{StaticResource PageTitle}"/>
                             <TextBlock Text="What you hold, what it cost and what it is worth now."
                                        Style="{StaticResource PageSubtitle}"/>
                         </StackPanel>
 
-                        <Button Content="+  Add transaction" Click="AddNewTransaction_Click"
-                                Style="{StaticResource PrimaryButton}"
-                                HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                    VerticalAlignment="Center">
+                            <!-- Dividends were entered by hand, which meant they were
+                                 mostly not entered at all: the payment lands weeks
+                                 after the ex-date and nobody comes back to record it. -->
+                            <Button x:Name="CheckDividendsButton" Content="Check dividends"
+                                    Click="CheckDividends_Click"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Margin="0,0,10,0"
+                                    ToolTip="Look up what your holdings should have paid since you bought them"/>
+
+                            <Button Content="+  Add transaction" Click="AddNewTransaction_Click"
+                                    Style="{StaticResource PrimaryButton}"/>
+                        </StackPanel>
                     </Grid>
+
+                    <!-- ============================ THE BOARD ============================
+                         Every holding as one chip, in value order, the way a board in a
+                         dealing room reads: symbol, price, direction. The table below
+                         carries the same assets but has to be scrolled and scanned; this
+                         answers "what is happening to my money right now" in one glance,
+                         which is the question the screen is opened for. -->
+                    <Border x:Name="TickerBoard" Grid.Row="1" Visibility="Collapsed"
+                            Background="{StaticResource BoardBackground}"
+                            BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                            CornerRadius="12" Padding="6,5" Margin="0,0,0,16">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Disabled"
+                                      PreviewMouseWheel="ForwardWheelToPage">
+                            <ItemsControl ItemsSource="{Binding Ticker}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource TickerChipStyle}"
+                                                ToolTip="{Binding EarningsSentence}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="3"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <!-- Direction as a colour bar down the left edge -->
+                                                <Border Grid.Column="0" CornerRadius="9,0,0,9"
+                                                        Background="{Binding DailyChangeColor}"/>
+
+                                                <StackPanel Grid.Column="1" Margin="11,7,12,7">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Symbol}" Foreground="White"
+                                                                   FontSize="11.5" FontWeight="Bold"
+                                                                   TextTrimming="CharacterEllipsis"/>
+
+                                                        <!-- The "!" for an asset with no price feed -->
+                                                        <Border Style="{StaticResource AlertBadge}" Width="14" Height="14"
+                                                                Margin="6,0,0,0"
+                                                                ToolTip="No price feed for this asset — price it by hand.">
+                                                            <Border.Visibility>
+                                                                <Binding Path="NeedsManualPrice">
+                                                                    <Binding.Converter>
+                                                                        <BooleanToVisibilityConverter/>
+                                                                    </Binding.Converter>
+                                                                </Binding>
+                                                            </Border.Visibility>
+                                                            <TextBlock Style="{StaticResource AlertBadgeGlyph}" FontSize="10"/>
+                                                        </Border>
+
+                                                        <!-- Hand-priced: a figure is present, it just is not live -->
+                                                        <TextBlock Text="✎" Foreground="{StaticResource TextMuted}"
+                                                                   FontSize="10" Margin="6,0,0,0"
+                                                                   VerticalAlignment="Center"
+                                                                   ToolTip="{Binding HandPricedNote}">
+                                                            <TextBlock.Visibility>
+                                                                <Binding Path="IsHandPriced">
+                                                                    <Binding.Converter>
+                                                                        <BooleanToVisibilityConverter/>
+                                                                    </Binding.Converter>
+                                                                </Binding>
+                                                            </TextBlock.Visibility>
+                                                        </TextBlock>
+                                                    </StackPanel>
+
+                                                    <TextBlock Text="{Binding CurrentValueFormatted}" Foreground="#CBD5E1"
+                                                               FontSize="12.5" FontWeight="SemiBold" Margin="0,3,0,0"/>
+
+                                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                        <TextBlock Text="{Binding DailyChangeArrow}"
+                                                                   Foreground="{Binding DailyChangeColor}"
+                                                                   FontSize="8.5" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding DailyChangePercentageFormatted}"
+                                                                   Foreground="{Binding DailyChangeColor}"
+                                                                   FontSize="10.5" FontWeight="Bold" Margin="4,0,0,0"/>
+                                                        <TextBlock Text="{Binding PortfolioShareFormatted}"
+                                                                   Foreground="{StaticResource TextMuted}"
+                                                                   FontSize="9.5" Margin="8,0.5,0,0"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
 
                     <!-- Holdings the price service could not value. Amber rather than
                          red: nothing is broken, but the totals below are incomplete
                          until a price is supplied by hand. -->
-                    <Border x:Name="PriceWarningBanner" Grid.Row="1" Visibility="Collapsed"
+                    <Border x:Name="PriceWarningBanner" Grid.Row="2" Visibility="Collapsed"
                             Background="{StaticResource WarningSurface}"
                             BorderBrush="{StaticResource WarningBorder}" BorderThickness="1"
                             CornerRadius="12" Padding="16,13" Margin="0,0,0,18">
@@ -363,18 +598,34 @@
                          one wide card, which needed more width than the window has
                          on a scaled display — so the right-hand edge was simply cut
                          off. Equal columns shrink together instead. -->
-                    <Grid Grid.Row="2" Margin="0,0,0,18">
+                    <Grid Grid.Row="3" Margin="0,0,0,18">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0" Style="{StaticResource StatCardStyle}" Margin="0,0,6,0">
+                        <!-- The wallet.
+
+                             A gradient face and a lit top edge, so the balance reads as
+                             a card being carried rather than as the first of three
+                             identical panels. It is the number the app is opened for and
+                             it should not have to be found. -->
+                        <Border Grid.Column="0" Margin="0,0,6,0" CornerRadius="14" Padding="18,15,18,16"
+                                Background="{StaticResource WalletFace}"
+                                BorderBrush="{StaticResource WalletEdge}" BorderThickness="1,2,1,1">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="TOTAL BALANCE" Style="{StaticResource MicroLabel}"/>
+                                <Grid>
+                                    <TextBlock Text="WALLET  ·  TOTAL BALANCE" Style="{StaticResource MicroLabel}"
+                                               Foreground="#8FA9D4"/>
+                                    <TextBlock x:Name="WalletHoldingsText" Text=""
+                                               Foreground="{StaticResource TextMuted}" FontSize="9.5"
+                                               FontWeight="Bold" HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"/>
+                                </Grid>
+
                                 <TextBlock x:Name="TotalBalanceText" Text="$ 0.00" Foreground="White"
-                                           FontSize="28" FontWeight="Bold" Margin="0,9,0,0"/>
+                                           FontSize="29" FontWeight="Bold" Margin="0,9,0,0"/>
 
                                 <!-- The same balance in lira, right under the dollar figure -->
                                 <TextBlock x:Name="TotalBalanceTryText" Text=""
@@ -382,22 +633,51 @@
                                            FontWeight="SemiBold" Margin="0,3,0,0"
                                            TextTrimming="CharacterEllipsis"/>
 
-                                <TextBlock x:Name="DailyChangeText" Text="Today: -"
-                                           Foreground="{StaticResource TextMuted}" FontSize="11.5"
-                                           FontWeight="SemiBold" Margin="0,7,0,0"
-                                           TextTrimming="CharacterEllipsis"/>
+                                <Border Height="1" Background="#2A3B60" Margin="0,13,0,11"/>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="DailyChangeArrowText" Text="" FontSize="9"
+                                               Foreground="{StaticResource TextMuted}"
+                                               VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock x:Name="DailyChangeText" Text="Today: -"
+                                               Foreground="{StaticResource TextMuted}" FontSize="11.5"
+                                               FontWeight="SemiBold" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+
+                                <!-- What went in against what has come of it, on one line -->
+                                <TextBlock x:Name="WalletFooterText" Text=""
+                                           Foreground="{StaticResource TextMuted}" FontSize="10.5"
+                                           Margin="0,7,0,0" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                         </Border>
 
                         <Border Grid.Column="1" Style="{StaticResource StatCardStyle}" Margin="6,0,6,0">
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="OPEN PROFIT / LOSS" Style="{StaticResource MicroLabel}"/>
-                                <TextBlock x:Name="TotalProfitLossText" Text="$ 0.00"
-                                           Foreground="{StaticResource PositiveBrush}"
-                                           FontSize="28" FontWeight="Bold" Margin="0,9,0,0"/>
-                                <TextBlock x:Name="TotalProfitLossPercentageText" Text="0.00%"
-                                           Foreground="{StaticResource PositiveSoftBrush}"
-                                           FontSize="12.5" FontWeight="Bold" Margin="0,7,0,0"/>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+                                    <TextBlock x:Name="TotalProfitLossArrowText" Text=""
+                                               Foreground="{StaticResource PositiveBrush}"
+                                               FontSize="13" VerticalAlignment="Center" Margin="0,3,8,0"/>
+                                    <TextBlock x:Name="TotalProfitLossText" Text="$ 0.00"
+                                               Foreground="{StaticResource PositiveBrush}"
+                                               FontSize="28" FontWeight="Bold"/>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+                                    <TextBlock x:Name="TotalProfitLossPercentageText" Text="0.00%"
+                                               Foreground="{StaticResource PositiveSoftBrush}"
+                                               FontSize="12.5" FontWeight="Bold"/>
+                                    <TextBlock x:Name="OpenPositionsNoteText" Text=""
+                                               Foreground="{StaticResource TextMuted}" FontSize="10.5"
+                                               Margin="9,1,0,0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+
+                                <!-- Which holding is doing the work, and which is undoing it -->
+                                <TextBlock x:Name="BestWorstText" Text=""
+                                           Foreground="{StaticResource TextMuted}" FontSize="10"
+                                           Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                         </Border>
 
@@ -405,39 +685,53 @@
                         <Border Grid.Column="2" Style="{StaticResource StatCardStyle}" Margin="6,0,0,0"
                                 Padding="14,12">
                             <StackPanel VerticalAlignment="Center">
+                                <!-- Two real columns rather than two children stacked in one.
+                                     Overlaid, the caption had to be pinned to a fixed 104px or
+                                     it would push the card — and with it the whole page — past
+                                     the window edge, because trimming shortens what is drawn
+                                     while the block still asks the layout for the full string.
+                                     A star column is bounded by the space left over instead, so
+                                     the text uses whatever the window actually has and trims
+                                     only when it runs out. -->
                                 <Border Style="{StaticResource InsetStyle}" Padding="10,7">
                                     <Grid>
-                                        <StackPanel>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
                                             <TextBlock Text="REALIZED" Style="{StaticResource MicroLabel}" FontSize="9"/>
-                                            <!-- MaxWidth, not just TextTrimming: trimming shortens what
-                                                 is drawn but the block still asks the layout for the full
-                                                 width of the untrimmed string, which pushed the card —
-                                                 and with it the whole page — past the window edge. -->
                                             <TextBlock x:Name="RealizedCountText" Text="No sales yet"
                                                        Foreground="{StaticResource TextMuted}" FontSize="10"
-                                                       MaxWidth="104" HorizontalAlignment="Left"
+                                                       HorizontalAlignment="Left"
                                                        TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                         </StackPanel>
-                                        <TextBlock x:Name="RealizedProfitLossText" Text="+ $ 0.00"
+                                        <TextBlock Grid.Column="1" x:Name="RealizedProfitLossText" Text="+ $ 0.00"
                                                    Foreground="{StaticResource PositiveBrush}"
                                                    FontSize="15" FontWeight="Bold"
-                                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                   VerticalAlignment="Center"/>
                                     </Grid>
                                 </Border>
 
                                 <Border Style="{StaticResource InsetStyle}" Padding="10,7" Margin="0,8,0,0">
                                     <Grid>
-                                        <StackPanel>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
                                             <TextBlock Text="TOTAL RETURN" Style="{StaticResource MicroLabel}" FontSize="9"/>
                                             <TextBlock x:Name="TotalReturnBreakdownText" Text=""
                                                        Foreground="{StaticResource TextMuted}" FontSize="10"
-                                                       MaxWidth="104" HorizontalAlignment="Left"
+                                                       HorizontalAlignment="Left"
                                                        TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                         </StackPanel>
-                                        <TextBlock x:Name="TotalReturnText" Text="+ $ 0.00"
+                                        <TextBlock Grid.Column="1" x:Name="TotalReturnText" Text="+ $ 0.00"
                                                    Foreground="{StaticResource PositiveBrush}"
                                                    FontSize="15" FontWeight="Bold"
-                                                   HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                   VerticalAlignment="Center"/>
                                     </Grid>
                                 </Border>
                             </StackPanel>
@@ -445,7 +739,7 @@
                     </Grid>
 
                     <!-- Allocation -->
-                    <Border Grid.Row="3" Style="{StaticResource CardStyle}" Margin="0,0,0,18">
+                    <Border Grid.Row="4" Style="{StaticResource CardStyle}" Margin="0,0,0,18">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -513,7 +807,7 @@
                         </Grid>
                     </Border>
 
-                    <TextBlock x:Name="PortfolioEmptyText" Grid.Row="4" Visibility="Collapsed"
+                    <TextBlock x:Name="PortfolioEmptyText" Grid.Row="5" Visibility="Collapsed"
                                Text="No positions yet. “+ Add transaction” records what you bought, at what price and when — everything else on this screen is worked out from that."
                                Foreground="{StaticResource TextMuted}" FontSize="13" TextWrapping="Wrap"
                                MaxWidth="520" HorizontalAlignment="Left" VerticalAlignment="Top"
@@ -524,9 +818,9 @@
                          wheel was swallowed by the table's own scroller as soon as the
                          pointer crossed into it, and the page stopped moving — the rows
                          below simply could not be reached. -->
-                    <DataGrid x:Name="PortfolioDataGrid" Grid.Row="4" AutoGenerateColumns="False"
+                    <DataGrid x:Name="PortfolioDataGrid" Grid.Row="5" AutoGenerateColumns="False"
                               Background="Transparent" BorderThickness="0" IsReadOnly="True"
-                              RowStyle="{StaticResource GridRowStyle}"
+                              RowStyle="{StaticResource PositionRowStyle}"
                               CellStyle="{StaticResource GridCellStyle}"
                               ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                               Foreground="{StaticResource TextPrimary}" HeadersVisibility="Column"
@@ -551,10 +845,11 @@
                                                         <Expander.Header>
                                                             <Grid>
                                                                 <Grid.ColumnDefinitions>
-                                                                    <ColumnDefinition Width="2.6*"/>
-                                                                    <ColumnDefinition Width="0.9*"/>
-                                                                    <ColumnDefinition Width="1.1*"/>
-                                                                    <ColumnDefinition Width="1.1*"/>
+                                                                    <ColumnDefinition Width="2.5*"/>
+                                                                    <ColumnDefinition Width="0.85*"/>
+                                                                    <ColumnDefinition Width="1*"/>
+                                                                    <ColumnDefinition Width="1*"/>
+                                                                    <ColumnDefinition Width="1*"/>
                                                                     <ColumnDefinition Width="1.5*"/>
                                                                 </Grid.ColumnDefinitions>
 
@@ -563,21 +858,40 @@
                                                                         <TextBlock Text="{Binding Name.Symbol}" Foreground="White"
                                                                                    FontWeight="Bold" FontSize="13.5"/>
 
-                                                                        <!-- Right beside the asset it belongs to, so the holding
-                                                                             that needs attention is obvious without reading
-                                                                             across the row to the price column. -->
-                                                                        <TextBlock Text="⚠" Foreground="{StaticResource WarningBrush}"
-                                                                                   FontSize="13" FontWeight="Bold" Margin="7,0,0,0"
-                                                                                   VerticalAlignment="Center"
-                                                                                   ToolTip="This asset is not in the price system — enter its price by hand.">
-                                                                            <TextBlock.Visibility>
+                                                                        <!-- The "!". Right beside the asset it belongs to, so the
+                                                                             holding that needs attention is obvious without
+                                                                             reading across the row to the price column. -->
+                                                                        <Border Style="{StaticResource AlertBadge}" Margin="8,0,0,0"
+                                                                                ToolTip="This asset is not in the price system — no price can be fetched for it. Edit the position and enter a price by hand to keep it valued.">
+                                                                            <Border.Visibility>
                                                                                 <Binding Path="Name.NeedsManualPrice">
                                                                                     <Binding.Converter>
                                                                                         <BooleanToVisibilityConverter/>
                                                                                     </Binding.Converter>
                                                                                 </Binding>
-                                                                            </TextBlock.Visibility>
-                                                                        </TextBlock>
+                                                                            </Border.Visibility>
+                                                                            <TextBlock Style="{StaticResource AlertBadgeGlyph}"/>
+                                                                        </Border>
+
+                                                                        <!-- The other half of "no feed carries this".
+                                                                             A price is present, so nothing is missing
+                                                                             from the totals — but it is the one figure
+                                                                             on screen that does not move by itself, and
+                                                                             that was only said on the purchase row
+                                                                             underneath, which is collapsed by default. -->
+                                                                        <Border Style="{StaticResource MetaChip}" Margin="8,0,0,0"
+                                                                                ToolTip="{Binding Name.HandPricedNote}">
+                                                                            <Border.Visibility>
+                                                                                <Binding Path="Name.IsHandPriced">
+                                                                                    <Binding.Converter>
+                                                                                        <BooleanToVisibilityConverter/>
+                                                                                    </Binding.Converter>
+                                                                                </Binding>
+                                                                            </Border.Visibility>
+                                                                            <TextBlock Text="✎ hand-priced"
+                                                                                       Foreground="{StaticResource TextSecondary}"
+                                                                                       FontSize="9.5" FontWeight="SemiBold"/>
+                                                                        </Border>
 
                                                                         <TextBlock Text="{Binding Name.Name}"
                                                                                    Foreground="{StaticResource TextSecondary}"
@@ -585,8 +899,16 @@
                                                                                    TextTrimming="CharacterEllipsis"/>
                                                                     </StackPanel>
 
+                                                                    <!-- What went in against what it is worth, side by side.
+                                                                         Both figures are further along the row in their own
+                                                                         columns, but with an arrow between them they answer
+                                                                         the question the columns only imply. -->
                                                                     <TextBlock Foreground="{StaticResource TextMuted}"
-                                                                               FontSize="10" Margin="0,3,0,0">
+                                                                               FontSize="10" Margin="0,4,0,0"
+                                                                               TextTrimming="CharacterEllipsis">
+                                                                        <Run Text="{Binding Name.InvestedToValueSummary, Mode=OneWay}"
+                                                                             Foreground="#8FA0BC"/>
+                                                                        <Run Text="  ·  "/>
                                                                         <Run Text="{Binding Name.LotSummary, Mode=OneWay}"/>
                                                                         <Run Text=" · "/>
                                                                         <Run Text="{Binding Name.HoldingSummary, Mode=OneWay}"/>
@@ -625,11 +947,36 @@
                                                                     <TextBlock Text="VALUE" Style="{StaticResource MicroLabel}" FontSize="9"/>
                                                                     <TextBlock Text="{Binding Name.CurrentValueFormatted}" Foreground="White"
                                                                                FontWeight="Bold" FontSize="12.5" Margin="0,3,0,0"/>
+                                                                    <TextBlock Text="{Binding Name.PortfolioShareFormatted}"
+                                                                               Foreground="{StaticResource TextMuted}" FontSize="9.5"
+                                                                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                                                 </StackPanel>
 
-                                                                <StackPanel Grid.Column="4">
+                                                                <!-- Today, in money. The percentage alone does not say whether
+                                                                     a 2% move is worth two dollars or two hundred. -->
+                                                                <StackPanel Grid.Column="4" Margin="0,0,12,0">
+                                                                    <TextBlock Text="TODAY" Style="{StaticResource MicroLabel}" FontSize="9"/>
+                                                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                                                        <TextBlock Text="{Binding Name.DailyChangeArrow}"
+                                                                                   Foreground="{Binding Name.DailyChangeColor}"
+                                                                                   FontSize="8.5" VerticalAlignment="Center"
+                                                                                   Margin="0,0,5,0"/>
+                                                                        <TextBlock Text="{Binding Name.DailyChangeFormatted}"
+                                                                                   Foreground="{Binding Name.DailyChangeColor}"
+                                                                                   FontWeight="SemiBold" FontSize="12"/>
+                                                                    </StackPanel>
+                                                                    <TextBlock Text="{Binding Name.DailyChangePercentageFormatted}"
+                                                                               Foreground="{StaticResource TextMuted}" FontSize="9.5"
+                                                                               Margin="0,2,0,0"/>
+                                                                </StackPanel>
+
+                                                                <StackPanel Grid.Column="5">
                                                                     <TextBlock Text="PROFIT / LOSS" Style="{StaticResource MicroLabel}" FontSize="9"/>
                                                                     <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                                                        <TextBlock Text="{Binding Name.ProfitArrow}"
+                                                                                   Foreground="{Binding Name.ProfitLossColor}"
+                                                                                   FontSize="9" VerticalAlignment="Center"
+                                                                                   Margin="0,1,6,0"/>
                                                                         <TextBlock Text="{Binding Name.ProfitLossFormatted}"
                                                                                    Foreground="{Binding Name.ProfitLossColor}"
                                                                                    FontWeight="Bold" FontSize="13.5"/>
@@ -663,14 +1010,50 @@
                                                 Width="*" MinWidth="78"
                                                 ElementStyle="{StaticResource NumberCell}"
                                                 HeaderStyle="{StaticResource NumberHeaderStyle}"/>
-                            <DataGridTextColumn Header="BUY PRICE" Binding="{Binding AveragePriceFormatted}"
-                                                Width="*" MinWidth="84"
-                                                ElementStyle="{StaticResource NumberCell}"
-                                                HeaderStyle="{StaticResource NumberHeaderStyle}"/>
-                            <DataGridTextColumn Header="BOUGHT" Width="*" MinWidth="104"
-                                                Binding="{Binding PurchaseDate, StringFormat='{}{0:MMM d, yyyy}'}"
-                                                Foreground="{StaticResource TextSecondary}"
-                                                ElementStyle="{StaticResource TextCell}"/>
+                            <!-- Unit price with what the lot actually cost underneath it.
+                                 "$ 143.85" alone leaves the reader multiplying by a
+                                 quantity three columns away to find out what was spent. -->
+                            <DataGridTemplateColumn Header="BUY PRICE" Width="1.1*" MinWidth="96"
+                                                    HeaderStyle="{StaticResource NumberHeaderStyle}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                    Margin="10,0,14,0">
+                                            <TextBlock Text="{Binding AveragePriceFormatted}"
+                                                       TextAlignment="Right"/>
+                                            <TextBlock Text="{Binding TotalCost, StringFormat='{}= $ {0:N2}'}"
+                                                       Foreground="{StaticResource TextMuted}" FontSize="10"
+                                                       TextAlignment="Right" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="BOUGHT" Width="*" MinWidth="104">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel VerticalAlignment="Center" Margin="12,0,4,0">
+                                            <TextBlock Text="{Binding PurchaseDate, StringFormat='{}{0:MMM d, yyyy}'}"
+                                                       Foreground="{StaticResource TextSecondary}"/>
+
+                                            <!-- The note itself lives in the row tooltip;
+                                                 this is only the mark that says there is
+                                                 one to read. A paragraph in a table cell
+                                                 would push every other column out. -->
+                                            <TextBlock Text="✎ note" Foreground="{StaticResource TextMuted}"
+                                                       FontSize="9.5" Margin="0,2,0,0"
+                                                       ToolTip="{Binding Note}">
+                                                <TextBlock.Visibility>
+                                                    <Binding Path="HasNote">
+                                                        <Binding.Converter>
+                                                            <BooleanToVisibilityConverter/>
+                                                        </Binding.Converter>
+                                                    </Binding>
+                                                </TextBlock.Visibility>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
 
                             <DataGridTemplateColumn Header="HELD" Width="*" MinWidth="74">
                                 <DataGridTemplateColumn.CellTemplate>
@@ -685,60 +1068,101 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <!-- Price, with the reason when there is not one -->
-                            <DataGridTemplateColumn Header="CURRENT PRICE" Width="1.3*" MinWidth="128"
+                            <!-- Price, with what the lot is worth under it and the reason
+                                 when there is no price at all -->
+                            <DataGridTemplateColumn Header="CURRENT PRICE" Width="1.4*" MinWidth="140"
                                                     HeaderStyle="{StaticResource NumberHeaderStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right"
                                                     Margin="10,0,14,0">
-                                            <TextBlock Text="{Binding CurrentPriceFormatted}" Foreground="White"
-                                                       FontWeight="Bold" VerticalAlignment="Center"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <!-- The "!": an asset the price service has no feed
+                                                     for. Ahead of the price, not after it, because
+                                                     what follows is a dash and the reader needs to
+                                                     know why before wondering. -->
+                                                <Border Style="{StaticResource AlertBadge}" Width="15" Height="15"
+                                                        Margin="0,0,7,0"
+                                                        ToolTip="This symbol is not in the price system — no price can be fetched for it. Edit the position and tick “I'll enter the price myself” to keep it valued.">
+                                                    <Border.Visibility>
+                                                        <Binding Path="NeedsManualPrice">
+                                                            <Binding.Converter>
+                                                                <BooleanToVisibilityConverter/>
+                                                            </Binding.Converter>
+                                                        </Binding>
+                                                    </Border.Visibility>
+                                                    <TextBlock Style="{StaticResource AlertBadgeGlyph}" FontSize="11"/>
+                                                </Border>
 
-                                            <!-- Hand-entered: a price is present, it just is not live -->
-                                            <Border Background="#243149" CornerRadius="5" Padding="6,2"
-                                                    Margin="7,0,0,0" VerticalAlignment="Center">
-                                                <Border.Style>
-                                                    <Style TargetType="Border">
-                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                <TextBlock Text="{Binding CurrentPriceFormatted}" Foreground="White"
+                                                           FontWeight="Bold" VerticalAlignment="Center"/>
+
+                                                <!-- Hand-entered: a price is present, it just is not live -->
+                                                <Border Background="#243149" CornerRadius="5" Padding="6,2"
+                                                        Margin="7,0,0,0" VerticalAlignment="Center"
+                                                        ToolTip="Priced by hand — this figure is the one you entered, not a live quote.">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsManualPrice}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="manual" Foreground="{StaticResource TextSecondary}" FontSize="9"/>
+                                                </Border>
+                                            </StackPanel>
+
+                                            <TextBlock Text="{Binding CurrentValue, StringFormat='{}= $ {0:N2}'}"
+                                                       Foreground="{StaticResource TextMuted}" FontSize="10"
+                                                       TextAlignment="Right" Margin="0,2,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
                                                         <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsManualPrice}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            <DataTrigger Binding="{Binding HasPrice}" Value="False">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
-                                                </Border.Style>
-                                                <TextBlock Text="manual" Foreground="{StaticResource TextSecondary}" FontSize="9"/>
-                                            </Border>
+                                                </TextBlock.Style>
+                                            </TextBlock>
 
-                                            <!-- Missing entirely: the row the user asked to be told about -->
-                                            <Border Margin="7,0,0,0"
-                                                    ToolTip="This symbol is not in the price system. Edit the position and tick “I'll enter the price myself” to keep it valued.">
-                                                <Border.Style>
-                                                    <Style TargetType="Border" BasedOn="{StaticResource WarnChip}">
-                                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding NeedsManualPrice}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Border.Style>
-                                                <TextBlock Text="⚠ not in system" Foreground="{StaticResource WarningBrush}"
-                                                           FontSize="9.5" FontWeight="SemiBold"/>
-                                            </Border>
+                                            <TextBlock Text="no price feed" Foreground="{StaticResource WarningBrush}"
+                                                       FontSize="9.5" FontWeight="SemiBold"
+                                                       TextAlignment="Right" Margin="0,2,0,0">
+                                                <TextBlock.Visibility>
+                                                    <Binding Path="NeedsManualPrice">
+                                                        <Binding.Converter>
+                                                            <BooleanToVisibilityConverter/>
+                                                        </Binding.Converter>
+                                                    </Binding>
+                                                </TextBlock.Visibility>
+                                            </TextBlock>
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
 
-                            <DataGridTemplateColumn Header="24H" Width="*" MinWidth="64"
+                            <DataGridTemplateColumn Header="24H" Width="*" MinWidth="76"
                                                     HeaderStyle="{StaticResource NumberHeaderStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding DailyChangeFormatted}" Foreground="{Binding DailyChangeColor}"
-                                                   FontWeight="Bold" VerticalAlignment="Center"
-                                                   HorizontalAlignment="Right" Margin="10,0,14,0"/>
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                    Margin="10,0,14,0">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding DailyChangeArrow}"
+                                                           Foreground="{Binding DailyChangeColor}"
+                                                           FontSize="8" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                <TextBlock Text="{Binding DailyChangeFormatted}"
+                                                           Foreground="{Binding DailyChangeColor}"
+                                                           FontWeight="Bold" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding DailyChangeAmount, StringFormat='{}{0:+$ #,##0.00;-$ #,##0.00;}'}"
+                                                       Foreground="{StaticResource TextMuted}" FontSize="10"
+                                                       TextAlignment="Right" Margin="0,2,0,0"/>
+                                        </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -749,16 +1173,21 @@
                                                 ElementStyle="{StaticResource NumberCell}"
                                                 HeaderStyle="{StaticResource NumberHeaderStyle}"/>
 
-                            <DataGridTemplateColumn Header="PROFIT / LOSS" Width="1.1*" MinWidth="100"
+                            <DataGridTemplateColumn Header="PROFIT / LOSS" Width="1.2*" MinWidth="108"
                                                     HeaderStyle="{StaticResource NumberHeaderStyle}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border Background="{Binding ProfitLossBgColor}" CornerRadius="6"
-                                                Padding="9,4" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                Margin="10,0,14,0">
-                                            <TextBlock Text="{Binding ProfitLossFormatted}"
-                                                       Foreground="{Binding ProfitLossColor}" FontWeight="Bold"/>
-                                        </Border>
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                    Margin="10,0,14,0">
+                                            <Border Background="{Binding ProfitLossBgColor}" CornerRadius="6"
+                                                    Padding="9,4" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding ProfitLossFormatted}"
+                                                           Foreground="{Binding ProfitLossColor}" FontWeight="Bold"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding ProfitLossPercentageFormatted}"
+                                                       Foreground="{StaticResource TextMuted}" FontSize="10"
+                                                       TextAlignment="Right" Margin="0,3,2,0"/>
+                                        </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -869,8 +1298,22 @@
                         </ToggleButton>
                     </Grid>
 
-                    <TextBlock x:Name="ResultCountText" Text="" Foreground="{StaticResource TextMuted}"
-                               FontSize="11.5" Margin="2,12,0,0"/>
+                    <Grid Margin="2,12,0,0">
+                        <TextBlock x:Name="ResultCountText" Text="" Foreground="{StaticResource TextMuted}"
+                                   FontSize="11.5" VerticalAlignment="Center" Margin="0,0,14,0"
+                                   TextTrimming="CharacterEllipsis"/>
+
+                        <!-- Says what the badge means, once, where the badges are -->
+                        <StackPanel x:Name="MarketsLegend" Orientation="Horizontal" Visibility="Collapsed"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Border Style="{StaticResource AlertBadge}" Width="15" Height="15">
+                                <TextBlock Style="{StaticResource AlertBadgeGlyph}" FontSize="11"/>
+                            </Border>
+                            <TextBlock x:Name="MarketsLegendText" Text=""
+                                       Foreground="{StaticResource WarningBrush}" FontSize="11"
+                                       FontWeight="SemiBold" VerticalAlignment="Center" Margin="7,0,0,0"/>
+                        </StackPanel>
+                    </Grid>
                 </StackPanel>
 
                 <TextBlock x:Name="MarketsEmptyText" Grid.Row="1" Visibility="Collapsed"
@@ -882,33 +1325,106 @@
                 <DataGrid x:Name="PricesGrid" Grid.Row="1" AutoGenerateColumns="False" Background="Transparent"
                           EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
                           BorderThickness="0" IsReadOnly="True"
-                          RowStyle="{StaticResource GridRowStyle}"
                           CellStyle="{StaticResource GridCellStyle}"
                           ColumnHeaderStyle="{StaticResource GridHeaderStyle}"
                           Foreground="{StaticResource TextPrimary}" HeadersVisibility="Column"
-                          GridLinesVisibility="None" CanUserAddRows="False">
+                          GridLinesVisibility="None" CanUserAddRows="False"
+                          MouseDoubleClick="MarketRow_DoubleClick">
+                    <DataGrid.RowStyle>
+                        <!-- Says the rows do something. Without it a double-click that
+                             opens a chart is a feature nobody finds. -->
+                        <Style TargetType="DataGridRow" BasedOn="{StaticResource GridRowStyle}">
+                            <Setter Property="ToolTip" Value="Double-click for the price history"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                        </Style>
+                    </DataGrid.RowStyle>
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Width="56" Header="">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
+                                    <!-- Tagged so the double-click that opens a chart can
+                                         tell it apart. Starring is its own action; a
+                                         second click on it means "unstar", not "and
+                                         also open a window". -->
                                     <TextBlock Text="{Binding FavoriteIcon}" Foreground="{Binding FavoriteColor}"
                                                FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               Cursor="Hand" MouseDown="FavoriteToggle_MouseDown"
+                                               Cursor="Hand" Tag="star" MouseDown="FavoriteToggle_MouseDown"
                                                ToolTip="Keep this one always up to date"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="CATEGORY" Binding="{Binding Category}" Width="*"
                                             Foreground="{StaticResource TextSecondary}"/>
-                        <DataGridTextColumn Header="SYMBOL" Binding="{Binding Symbol}" Width="*" FontWeight="Bold"/>
+
+                        <!-- Symbol with the "!" beside it.
+                             The catalog is priced sixty symbols at a time out of nearly a
+                             thousand, so an empty price cell means either "its turn has not
+                             come round" or "there is no feed for this one, ever". Those
+                             looked identical, which made a whole class of asset silently
+                             unusable: it could be starred, added to a portfolio, and waited
+                             on indefinitely for a price that was never coming. -->
+                        <DataGridTemplateColumn Header="SYMBOL" Width="1.1*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Symbol}" FontWeight="Bold"
+                                                   VerticalAlignment="Center"/>
+
+                                        <Border Style="{StaticResource AlertBadge}" Width="15" Height="15"
+                                                Margin="8,0,0,0" ToolTip="{Binding StatusTooltip}">
+                                            <Border.Visibility>
+                                                <Binding Path="IsPriceUnavailable">
+                                                    <Binding.Converter>
+                                                        <BooleanToVisibilityConverter/>
+                                                    </Binding.Converter>
+                                                </Binding>
+                                            </Border.Visibility>
+                                            <TextBlock Style="{StaticResource AlertBadgeGlyph}" FontSize="11"/>
+                                        </Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
                         <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="1.6*"/>
-                        <DataGridTextColumn Header="PRICE" Binding="{Binding CurrentPriceFormatted}" Width="*"
-                                            FontWeight="Bold"/>
+
+                        <DataGridTemplateColumn Header="PRICE" Width="1.1*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding CurrentPriceFormatted}" FontWeight="Bold"
+                                               VerticalAlignment="Center" ToolTip="{Binding StatusTooltip}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+                                                <Style.Triggers>
+                                                    <!-- "no feed" is a statement about the asset, not a
+                                                         price, and is coloured as the warning it is -->
+                                                    <DataTrigger Binding="{Binding IsPriceUnavailable}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
+                                                        <Setter Property="FontSize" Value="11"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsAwaitingPrice}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
                         <DataGridTemplateColumn Header="24H" Width="*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding DailyChangeFormatted}" Foreground="{Binding DailyChangeColor}"
-                                               FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DailyChangeArrow}"
+                                                   Foreground="{Binding DailyChangeColor}"
+                                                   FontSize="8" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                        <TextBlock Text="{Binding DailyChangeFormatted}"
+                                                   Foreground="{Binding DailyChangeColor}"
+                                                   FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -922,6 +1438,10 @@
                           Padding="0,0,10,0">
                 <Grid>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -946,6 +1466,16 @@
                                 Style="{StaticResource RangeButtonStyle}" Margin="8,0,0,0"
                                 Background="{StaticResource AccentBrush}"/>
 
+                        <!-- "Compare with" rather than a bare list: the line is not
+                             the benchmark's price, it is what the same money paid in
+                             on the same days would be worth in it instead. -->
+                        <TextBlock Text="compare with" Foreground="{StaticResource TextMuted}"
+                                   FontSize="11.5" VerticalAlignment="Center" Margin="20,0,10,0"/>
+
+                        <ComboBox x:Name="BenchmarkPicker" Width="168" Height="34"
+                                  VerticalContentAlignment="Center"
+                                  SelectionChanged="Benchmark_SelectionChanged"/>
+
                         <TextBlock x:Name="HistoryStatusText" Text="" Foreground="{StaticResource TextMuted}"
                                    FontSize="11.5" VerticalAlignment="Center" Margin="18,0,0,0"
                                    TextWrapping="Wrap"/>
@@ -954,6 +1484,7 @@
                     <Border Grid.Row="2" Style="{StaticResource CardStyle}">
                         <Grid>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
@@ -998,8 +1529,21 @@
                                 <Border Background="{StaticResource TextMuted}" Width="14" Height="3"
                                         VerticalAlignment="Center" CornerRadius="2"/>
                                 <TextBlock Text="Amount invested" Foreground="{StaticResource TextSecondary}"
-                                           FontSize="11.5" Margin="7,0,0,0"/>
+                                           FontSize="11.5" Margin="7,0,20,0"/>
+
+                                <StackPanel x:Name="BenchmarkLegend" Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                    <Border Background="#A78BFA" Width="14" Height="3"
+                                            VerticalAlignment="Center" CornerRadius="2"/>
+                                    <TextBlock x:Name="BenchmarkLegendText" Text=""
+                                               Foreground="{StaticResource TextSecondary}"
+                                               FontSize="11.5" Margin="7,0,0,0"/>
+                                </StackPanel>
                             </StackPanel>
+
+                            <TextBlock x:Name="BenchmarkVerdictText" Grid.Row="3" Text=""
+                                       Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap"
+                                       Margin="0,12,0,0" Visibility="Collapsed"/>
                         </Grid>
                     </Border>
 
@@ -1129,10 +1673,75 @@
 
                     <Border Grid.Row="5" Style="{StaticResource CardStyle}" Margin="0,16,0,0">
                         <StackPanel>
-                            <TextBlock Text="By category" Style="{StaticResource SectionTitle}" Margin="0,0,0,14"/>
+                            <Grid Margin="0,0,0,14">
+                                <TextBlock Text="By category" Style="{StaticResource SectionTitle}"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock x:Name="DriftSummaryText" Text=""
+                                           Foreground="{StaticResource TextMuted}" FontSize="11.5"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" MaxWidth="420"/>
+                            </Grid>
 
                             <TextBlock x:Name="CategoryEmptyText" Text="Nothing held yet."
                                        Foreground="{StaticResource TextMuted}" FontSize="12.5"/>
+
+                            <!-- Only appears once targets exist. A drift column full
+                                 of dashes on a portfolio with no plan is a column
+                                 asking to be ignored. -->
+                            <ItemsControl x:Name="DriftList" Visibility="Collapsed"
+                                          ItemsSource="{Binding AllocationTargets}" Margin="0,0,0,14">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,9">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="1.4*"/>
+                                                <ColumnDefinition Width="2*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="1.2*"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Category}" Foreground="White"
+                                                           FontWeight="SemiBold" FontSize="12.5"/>
+                                                <TextBlock Style="{StaticResource MetricNote}">
+                                                    <Run Text="{Binding ActualFormatted, Mode=OneWay}"/>
+                                                    <Run Text=" held · target "/>
+                                                    <Run Text="{Binding TargetFormatted, Mode=OneWay}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                            <!-- The target sits on the same track as the
+                                                 actual bar, so the gap is a distance
+                                                 rather than two numbers to subtract. -->
+                                            <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0"
+                                                  HorizontalAlignment="Left"
+                                                  Width="{x:Static models:CategoryPerformance.BarTrack}">
+                                                <Border Background="{StaticResource SurfaceSunken}"
+                                                        CornerRadius="4" Height="8"/>
+                                                <Border Background="{StaticResource AccentBrush}" CornerRadius="4"
+                                                        Height="8" HorizontalAlignment="Left"
+                                                        Width="{Binding ActualBarWidth}"/>
+                                                <Border Width="2" Height="16" Background="White"
+                                                        HorizontalAlignment="Left" CornerRadius="1"
+                                                        Margin="{Binding TargetMarkerMargin}"
+                                                        Visibility="{Binding TargetMarkerVisibility}"
+                                                        ToolTip="Your target"/>
+                                            </Grid>
+
+                                            <TextBlock Grid.Column="2" Text="{Binding DriftFormatted}"
+                                                       Foreground="{Binding DriftColor}"
+                                                       FontSize="12.5" FontWeight="SemiBold"
+                                                       VerticalAlignment="Center"/>
+
+                                            <TextBlock Grid.Column="3" Text="{Binding Action}"
+                                                       Foreground="{StaticResource TextSecondary}"
+                                                       FontSize="11.5" VerticalAlignment="Center"
+                                                       TextAlignment="Right"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
                             <ItemsControl x:Name="CategoryList">
                                 <ItemsControl.ItemTemplate>
@@ -1180,7 +1789,375 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Row="6" Style="{StaticResource CardStyle}" Margin="0,16,0,0" MinHeight="140">
+                    <!-- Purchasing power, not balance.
+
+                         Every other figure on this screen answers "how many lira do I
+                         have". This one answers "can I buy more than I could before",
+                         which is what the money was saved for — and in Turkey the two
+                         answers can point in opposite directions. -->
+                    <Border x:Name="RealReturnCard" Grid.Row="6" Visibility="Collapsed"
+                            Style="{StaticResource CardStyle}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="After inflation" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock x:Name="RealReturnSubtitleText" Text=""
+                                               Style="{StaticResource PageSubtitle}"/>
+                                </StackPanel>
+
+                                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="REAL RETURN" Style="{StaticResource MicroLabel}"
+                                               TextAlignment="Right"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
+                                        <TextBlock x:Name="RealReturnArrowText" Text="" FontSize="11"
+                                                   VerticalAlignment="Center" Margin="0,1,7,0"/>
+                                        <TextBlock x:Name="RealReturnValueText" Text="" Foreground="White"
+                                                   FontSize="19" FontWeight="Bold"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="RealReturnPercentText" Text=""
+                                               Foreground="{StaticResource TextMuted}" FontSize="11.5"
+                                               TextAlignment="Right" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock x:Name="RealReturnVerdictText" Text=""
+                                       Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap"
+                                       LineHeight="18" Margin="0,14,0,0"/>
+
+                            <Grid Margin="0,16,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Style="{StaticResource InsetStyle}" Margin="0,0,6,0">
+                                    <StackPanel>
+                                        <TextBlock Text="YOU PUT IN" Style="{StaticResource MetricCaption}"/>
+                                        <TextBlock x:Name="RealInvestedText" Text=""
+                                                   Style="{StaticResource MetricValue}" FontSize="14"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="1" Style="{StaticResource InsetStyle}" Margin="6,0,6,0">
+                                    <StackPanel>
+                                        <TextBlock Text="NEEDED TODAY" Style="{StaticResource MetricCaption}"/>
+                                        <TextBlock x:Name="RealBreakEvenText" Text=""
+                                                   Style="{StaticResource MetricValue}" FontSize="14"
+                                                   Foreground="{StaticResource WarningBrush}"/>
+                                        <TextBlock x:Name="RealInflationCostText" Text=""
+                                                   Style="{StaticResource MetricNote}"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="2" Style="{StaticResource InsetStyle}" Margin="6,0,6,0">
+                                    <StackPanel>
+                                        <TextBlock Text="YOU HAVE" Style="{StaticResource MetricCaption}"/>
+                                        <TextBlock x:Name="RealValueText" Text=""
+                                                   Style="{StaticResource MetricValue}" FontSize="14"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="3" Style="{StaticResource InsetStyle}" Margin="6,0,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="ON PAPER" Style="{StaticResource MetricCaption}"/>
+                                        <TextBlock x:Name="RealNominalText" Text=""
+                                                   Style="{StaticResource MetricValue}" FontSize="14"
+                                                   Foreground="{StaticResource TextSecondary}"/>
+                                        <TextBlock x:Name="RealNominalPercentText" Text=""
+                                                   Style="{StaticResource MetricNote}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Asset against currency.
+
+                         A portfolio kept in dollars reports these as one number, and
+                         for anyone holding Borsa Istanbul stocks that number answers
+                         the wrong question: a share can be up 30% in lira and down in
+                         dollars over the same weeks. One of those is a decision about
+                         a company, the other about a currency. -->
+                    <Border x:Name="CurrencyEffectCard" Grid.Row="7" Visibility="Collapsed"
+                            Style="{StaticResource CardStyle}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Asset or exchange rate?" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock Text="Holdings that trade in another currency, split into what the asset did and what the rate did to it."
+                                               Style="{StaticResource PageSubtitle}"/>
+                                </StackPanel>
+
+                                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="NET OF BOTH" Style="{StaticResource MicroLabel}"
+                                               TextAlignment="Right"/>
+                                    <TextBlock x:Name="CurrencyEffectTotalText" Text="" Foreground="White"
+                                               FontSize="17" FontWeight="Bold" TextAlignment="Right"
+                                               Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock x:Name="CurrencyEffectSummaryText" Text=""
+                                       Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap"
+                                       LineHeight="18" Margin="0,14,0,0"/>
+
+                            <ItemsControl ItemsSource="{Binding CurrencyEffects}" Margin="0,14,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource SurfaceSunken}" CornerRadius="9"
+                                                Padding="13,10" Margin="0,0,0,6"
+                                                ToolTip="{Binding Verdict}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="1.7*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Symbol}" Foreground="White"
+                                                                   FontSize="12.5" FontWeight="Bold"/>
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   Foreground="{StaticResource TextSecondary}"
+                                                                   FontSize="11" Margin="8,1,0,0"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding RateSummary}"
+                                                               Style="{StaticResource MetricNote}"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                                    <TextBlock Text="FROM THE ASSET" Style="{StaticResource MetricCaption}"/>
+                                                    <TextBlock Text="{Binding FromAssetFormatted}"
+                                                               Foreground="{Binding FromAssetColor}"
+                                                               FontSize="13.5" FontWeight="Bold" Margin="0,4,0,0"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                                                    <TextBlock Text="FROM THE RATE" Style="{StaticResource MetricCaption}"/>
+                                                    <TextBlock Text="{Binding FromCurrencyFormatted}"
+                                                               Foreground="{Binding FromCurrencyColor}"
+                                                               FontSize="13.5" FontWeight="Bold" Margin="0,4,0,0"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="3">
+                                                    <TextBlock Text="NET" Style="{StaticResource MetricCaption}"
+                                                               Foreground="#8FA9D4" TextAlignment="Right"/>
+                                                    <TextBlock Text="{Binding TotalFormatted}"
+                                                               Foreground="{Binding TotalColor}"
+                                                               FontSize="13.5" FontWeight="Bold"
+                                                               TextAlignment="Right" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- What each investment has actually made.
+
+                         The portfolio table can only answer this for what is still
+                         held. Sell a holding in full and it leaves that table
+                         entirely, taking the record of what it made with it — so the
+                         asset that produced the year's largest profit could be the one
+                         asset nothing on screen mentions. Built from the open
+                         positions and the closed trades together, which is the only
+                         way the answer survives a sale. -->
+                    <Border Grid.Row="8" Style="{StaticResource CardStyle}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Earnings by asset" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="Gains still on paper, profit already banked and dividends collected — added up per asset, best first."
+                                       Style="{StaticResource PageSubtitle}" Margin="0,5,0,14"/>
+
+                            <TextBlock x:Name="ContributionsEmptyText"
+                                       Text="Nothing to add up yet. Record a transaction and this fills in from the first price."
+                                       Foreground="{StaticResource TextMuted}" FontSize="12.5" TextWrapping="Wrap"/>
+
+                            <ItemsControl ItemsSource="{Binding Contributions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource SurfaceSunken}" CornerRadius="9"
+                                                Padding="13,10" Margin="0,0,0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="1.5*"/>
+                                                    <ColumnDefinition Width="1.9*"/>
+                                                    <ColumnDefinition Width="150"/>
+                                                    <ColumnDefinition Width="1.2*"/>
+                                                    <ColumnDefinition Width="96"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Symbol}" Foreground="White"
+                                                                   FontSize="12.5" FontWeight="Bold"/>
+                                                        <Border Style="{StaticResource AlertBadge}" Width="14" Height="14"
+                                                                Margin="7,0,0,0"
+                                                                ToolTip="Part of this holding has no price feed, so it is left out of the figures on this row.">
+                                                            <Border.Visibility>
+                                                                <Binding Path="HasUnpriced">
+                                                                    <Binding.Converter>
+                                                                        <BooleanToVisibilityConverter/>
+                                                                    </Binding.Converter>
+                                                                </Binding>
+                                                            </Border.Visibility>
+                                                            <TextBlock Style="{StaticResource AlertBadgeGlyph}" FontSize="10"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource TextMuted}"
+                                                               FontSize="10" TextTrimming="CharacterEllipsis"
+                                                               Margin="0,2,0,0"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                    <TextBlock Text="{Binding SourceSummary}"
+                                                               Foreground="{StaticResource TextSecondary}" FontSize="11"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Foreground="{StaticResource TextMuted}" FontSize="10"
+                                                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                                                        <Run Text="{Binding InvestedFormatted, Mode=OneWay}"/>
+                                                        <Run Text=" put in · "/>
+                                                        <Run Text="{Binding StatusNote, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+
+                                                <!-- A track with the bar filling it from the left, like
+                                                     the category card above — a bar that grows leftwards
+                                                     from a fixed right edge reads as a different kind of
+                                                     measurement on the same screen.
+
+                                                     Scaled to the largest movement in either direction,
+                                                     so a big loss draws as long as a big gain instead of
+                                                     being squashed against a scale set by the winners. -->
+                                                <Grid Grid.Column="2" Width="{x:Static models:AssetContribution.BarTrack}"
+                                                      HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                      Margin="0,0,16,0">
+                                                    <Border Background="{StaticResource SurfaceRaised}"
+                                                            CornerRadius="4" Height="7"/>
+                                                    <Border Background="{Binding TotalColor}" CornerRadius="4" Height="7"
+                                                            HorizontalAlignment="Left" Width="{Binding BarWidth}"/>
+                                                </Grid>
+
+                                                <StackPanel Grid.Column="3" Orientation="Horizontal"
+                                                            HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding TotalArrow}" Foreground="{Binding TotalColor}"
+                                                               FontSize="9" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                                                    <TextBlock Text="{Binding TotalFormatted}" Foreground="{Binding TotalColor}"
+                                                               FontSize="14" FontWeight="Bold"/>
+                                                </StackPanel>
+
+                                                <TextBlock Grid.Column="4" Text="{Binding TotalPercentageFormatted}"
+                                                           Foreground="{StaticResource TextSecondary}" FontSize="12"
+                                                           VerticalAlignment="Center" TextAlignment="Right"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Realized gains by calendar year.
+
+                         The running total elsewhere spans however long the portfolio
+                         has existed, which come March answers nothing. Stops at the
+                         gain on purpose: applying a rate would need holding periods,
+                         exemption thresholds and where each asset is held, and a
+                         figure produced without those is wrong in a way that looks
+                         authoritative. -->
+                    <Border x:Name="TaxYearCard" Grid.Row="9" Visibility="Collapsed"
+                            Style="{StaticResource CardStyle}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Realized gains by year" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="What was actually banked in each calendar year, split by the kind of asset it came from. Figures only — no tax rate is applied, and this is not tax advice."
+                                       Style="{StaticResource PageSubtitle}" Margin="0,5,0,14"/>
+
+                            <ItemsControl ItemsSource="{Binding TaxYears}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource SurfaceSunken}" CornerRadius="9"
+                                                Padding="14,12" Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                                        <TextBlock Text="{Binding YearLabel}" Foreground="White"
+                                                                   FontSize="15" FontWeight="Bold"/>
+                                                        <TextBlock Text="{Binding SaleSummary}"
+                                                                   Style="{StaticResource MetricNote}"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding GrossSummary}"
+                                                                   Foreground="{StaticResource TextSecondary}"
+                                                                   FontSize="11.5"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Style="{StaticResource MetricNote}"
+                                                                   TextTrimming="CharacterEllipsis">
+                                                            <Run Text="{Binding ProceedsFormatted, Mode=OneWay}"/>
+                                                            <Run Text=" received against "/>
+                                                            <Run Text="{Binding CostBasisFormatted, Mode=OneWay}"/>
+                                                            <Run Text=" of cost · "/>
+                                                            <Run Text="{Binding FeesFormatted, Mode=OneWay}"/>
+                                                            <Run Text=" in commission"/>
+                                                        </TextBlock>
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="2">
+                                                        <TextBlock Text="NET REALIZED" Style="{StaticResource MetricCaption}"
+                                                                   TextAlignment="Right"/>
+                                                        <TextBlock Text="{Binding RealizedFormatted}"
+                                                                   Foreground="{Binding RealizedColor}"
+                                                                   FontSize="16" FontWeight="Bold"
+                                                                   TextAlignment="Right" Margin="0,4,0,0"/>
+                                                    </StackPanel>
+                                                </Grid>
+
+                                                <ItemsControl ItemsSource="{Binding ByCategory}" Margin="0,10,0,0">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid Margin="0,3,0,0">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="180"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+
+                                                                <TextBlock Grid.Column="0" Text="{Binding Category}"
+                                                                           Foreground="#CBD5E1" FontSize="11.5"
+                                                                           TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Grid.Column="1" Text="{Binding SaleSummary}"
+                                                                           Foreground="{StaticResource TextMuted}"
+                                                                           FontSize="10.5"/>
+                                                                <TextBlock Grid.Column="2" Text="{Binding RealizedFormatted}"
+                                                                           Foreground="{Binding Color}"
+                                                                           FontSize="11.5" FontWeight="SemiBold"
+                                                                           TextAlignment="Right"/>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="10" Style="{StaticResource CardStyle}" Margin="0,16,0,0" MinHeight="140">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -1245,6 +2222,219 @@
                 </Grid>
             </ScrollViewer>
 
+            <!-- ================================ DATA ================================
+                 Everything on the other screens can be fetched again. What is here
+                 cannot: the transactions were typed in by hand, and the database is
+                 one file in one folder that nothing ever copied. -->
+            <ScrollViewer x:Name="DataView" Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Padding="0,0,10,0">
+                <StackPanel>
+                    <StackPanel Margin="0,0,0,18">
+                        <TextBlock Text="Your data" Style="{StaticResource PageTitle}"/>
+                        <TextBlock Text="Where your portfolio lives, how it is backed up, and how to take it elsewhere."
+                                   Style="{StaticResource PageSubtitle}"/>
+                    </StackPanel>
+
+                    <!-- Where the file is -->
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Database" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="Kept in your own application folder, never inside the project — holdings are personal data and cannot be committed to a repository by accident."
+                                       Style="{StaticResource PageSubtitle}" Margin="0,5,0,14"/>
+
+                            <Border Style="{StaticResource InsetStyle}" Padding="12,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="FILE" Style="{StaticResource MetricCaption}"/>
+                                        <TextBlock x:Name="DatabasePathText" Text=""
+                                                   Foreground="#CBD5E1" FontSize="12" Margin="0,4,0,0"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="DatabaseSizeText" Text=""
+                                                   Style="{StaticResource MetricNote}"/>
+                                    </StackPanel>
+
+                                    <Button Grid.Column="1" Content="Open folder" Click="OpenDataFolder_Click"
+                                            Style="{StaticResource SecondaryButton}" FontSize="12"
+                                            Padding="14,9" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Backups -->
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Backups" Style="{StaticResource SectionTitle}"/>
+                                    <TextBlock x:Name="BackupStatusText" Text=""
+                                               Style="{StaticResource PageSubtitle}"/>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                            VerticalAlignment="Center">
+                                    <Button Content="Save a copy…" Click="SaveBackupAs_Click"
+                                            Style="{StaticResource SecondaryButton}" FontSize="12" Padding="14,9"/>
+                                    <Button Content="Restore from file…" Click="RestoreFromFile_Click"
+                                            Style="{StaticResource SecondaryButton}" FontSize="12"
+                                            Padding="14,9" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock x:Name="BackupsEmptyText" Margin="0,14,0,0"
+                                       Text="No backups yet. One is taken automatically the first time the app opens each day."
+                                       Foreground="{StaticResource TextMuted}" FontSize="12.5" TextWrapping="Wrap"/>
+
+                            <ItemsControl ItemsSource="{Binding Backups}" Margin="0,14,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource SurfaceSunken}" CornerRadius="9"
+                                                Padding="13,10" Margin="0,0,0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" Foreground="White"
+                                                               FontSize="12.5" FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding TakenAtFormatted}"
+                                                               Style="{StaticResource MetricNote}"/>
+                                                </StackPanel>
+
+                                                <TextBlock Grid.Column="1" Text="{Binding SizeFormatted}"
+                                                           Foreground="{StaticResource TextSecondary}" FontSize="12"
+                                                           VerticalAlignment="Center" Margin="0,0,14,0"/>
+
+                                                <Button Grid.Column="2" Content="Restore" Click="RestoreBackup_Click"
+                                                        Style="{StaticResource PillButton}"
+                                                        ToolTip="Replace your current portfolio with this copy"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Target allocation.
+
+                         A portfolio drifts by doing nothing at all: whatever went up
+                         becomes a larger share of the whole, so the thing you were
+                         most exposed to quietly becomes the thing you are most
+                         exposed to. Writing the intended shares down is what turns
+                         that from something noticed eventually into something the
+                         screen says. -->
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Target allocation" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="Set the share you mean to hold in each category. Performance then shows how far you have drifted, and what the gap is worth."
+                                       Style="{StaticResource PageSubtitle}" Margin="0,5,0,14"/>
+
+                            <TextBlock x:Name="TargetsEmptyText"
+                                       Text="Nothing held yet — add a transaction and the categories appear here."
+                                       Foreground="{StaticResource TextMuted}" FontSize="12.5" TextWrapping="Wrap"/>
+
+                            <ItemsControl ItemsSource="{Binding TargetInputs}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Category}" Foreground="White"
+                                                           FontSize="12.5" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding CurrentNote}"
+                                                           Style="{StaticResource MetricNote}"/>
+                                            </StackPanel>
+
+                                            <TextBox Grid.Column="1" Text="{Binding TargetText, Mode=TwoWay,
+                                                     UpdateSourceTrigger=PropertyChanged}"
+                                                     Width="72" Height="36" VerticalContentAlignment="Center"
+                                                     ToolTip="Percentage of the portfolio. Leave blank or 0 for no target."/>
+
+                                            <TextBlock Grid.Column="2" Text="%" Foreground="{StaticResource TextSecondary}"
+                                                       FontSize="13" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <Button Content="Save targets" Click="SaveTargets_Click"
+                                        Style="{StaticResource SecondaryButton}" FontSize="12" Padding="16,9"/>
+                                <TextBlock x:Name="TargetsStatusText" Text=""
+                                           Foreground="{StaticResource TextMuted}" FontSize="11.5"
+                                           VerticalAlignment="Center" Margin="14,0,0,0"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Inflation.
+
+                         Not fetched: there is no reliable free feed for Turkish CPI,
+                         and quietly using a guessed or stale rate would produce a
+                         confident number that is wrong in a way nobody could see. -->
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Inflation" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="Enter an annual rate and the Performance screen will also show what your money can actually buy — not just what the balance says."
+                                       Style="{StaticResource PageSubtitle}" Margin="0,5,0,14"/>
+
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox x:Name="InflationText" Width="110" Height="42"
+                                         VerticalContentAlignment="Center"
+                                         ToolTip="Annual inflation as a percentage. 0 turns the comparison off."/>
+                                <TextBlock Text="% a year" Foreground="{StaticResource TextSecondary}"
+                                           FontSize="13" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                <Button Content="Save" Click="SaveInflation_Click"
+                                        Style="{StaticResource SecondaryButton}" FontSize="12"
+                                        Padding="18,9" Margin="14,0,0,0"/>
+                            </StackPanel>
+
+                            <TextBlock x:Name="InflationStatusText" Text="" Margin="0,10,0,0"
+                                       Foreground="{StaticResource TextMuted}" FontSize="11.5"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Export -->
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Export" Style="{StaticResource SectionTitle}"/>
+                            <TextBlock Text="A backup only opens in this app. CSV opens in Excel, goes to an accountant, or gets checked against a broker statement."
+                                       Style="{StaticResource PageSubtitle}" Margin="0,5,0,14"/>
+
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Export holdings (CSV)" Click="ExportPortfolio_Click"
+                                        Style="{StaticResource SecondaryButton}" FontSize="12" Padding="14,9"/>
+                                <Button Content="Export sales (CSV)" Click="ExportSales_Click"
+                                        Style="{StaticResource SecondaryButton}" FontSize="12"
+                                        Padding="14,9" Margin="8,0,0,0"/>
+                            </StackPanel>
+
+                            <TextBlock x:Name="ExportStatusText" Text="" Margin="0,12,0,0"
+                                       Foreground="{StaticResource PositiveSoftBrush}" FontSize="11.5"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
             <!-- =============================== ALERTS =============================== -->
             <Grid x:Name="AlarmsView" Visibility="Collapsed">
                 <Grid.RowDefinitions>
@@ -1290,9 +2480,31 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="TARGET" Width="*" FontWeight="Bold"
-                                            Binding="{Binding TargetPrice, StringFormat='{}$ {0:N2}'}"
-                                            Foreground="{StaticResource WarningDeepBrush}"/>
+                        <DataGridTemplateColumn Header="TARGET" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding TargetPrice, StringFormat='{}$ {0:N2}'}"
+                                                   Foreground="{StaticResource WarningDeepBrush}"
+                                                   FontWeight="Bold"/>
+                                        <!-- Where a percentage alert was set from, so the
+                                             level still reads as the move that was asked
+                                             for weeks after it was set. -->
+                                        <TextBlock Text="{Binding BasePrice, StringFormat='{}from $ {0:N2}'}"
+                                                   Foreground="{StaticResource TextMuted}" FontSize="10"
+                                                   Margin="0,2,0,0">
+                                            <TextBlock.Visibility>
+                                                <Binding Path="IsPercentage">
+                                                    <Binding.Converter>
+                                                        <BooleanToVisibilityConverter/>
+                                                    </Binding.Converter>
+                                                </Binding>
+                                            </TextBlock.Visibility>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="CURRENT" Width="*" FontWeight="Bold"
                                             Binding="{Binding CurrentPrice, StringFormat='{}$ {0:N2}'}"/>
                         <DataGridTemplateColumn Header="DISTANCE" Width="*">

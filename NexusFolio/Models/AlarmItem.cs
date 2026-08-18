@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -67,8 +68,29 @@ public class AlarmItem : INotifyPropertyChanged
     public decimal DistancePercentage =>
         TargetPrice > 0 && CurrentPrice > 0 ? (CurrentPrice - TargetPrice) / TargetPrice * 100 : 0;
 
+    /// <summary>
+    /// The price the alert was set from, when it was set as a percentage move.
+    ///
+    /// The alert itself still fires on a fixed level — a percentage that re-anchored
+    /// to the live price every pass could never trigger, because the price is always
+    /// 0% away from itself. This records where the level came from, so "$ 99,750"
+    /// can still read as "5% below the $ 105,000 it was at" six weeks later.
+    ///
+    /// 0 for an alert set as a plain price.
+    /// </summary>
+    public decimal BasePrice { get; set; }
+
+    public bool IsPercentage => BasePrice > 0;
+
+    /// <summary>The move that was asked for, as a percentage of the price at the time.</summary>
+    public decimal PercentageMove =>
+        BasePrice > 0 ? (TargetPrice - BasePrice) / BasePrice * 100 : 0;
+
     /// <summary>Description of what this alert is waiting for.</summary>
-    public string ConditionText => $"{DirectionIcon} {DirectionLabel} $ {PriceFormat.Money(TargetPrice)}";
+    public string ConditionText => IsPercentage
+        ? $"{DirectionIcon} {Math.Abs(PercentageMove):N1}% {(TriggerBelow ? "below" : "above")} " +
+          $"$ {PriceFormat.Money(BasePrice)}"
+        : $"{DirectionIcon} {DirectionLabel} $ {PriceFormat.Money(TargetPrice)}";
 
     public string DistanceFormatted =>
         TargetPrice > 0 && CurrentPrice > 0 ? $"{DistancePercentage:+0.00;-0.00;0.00}%" : "-";

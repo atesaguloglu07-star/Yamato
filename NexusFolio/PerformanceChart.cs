@@ -21,10 +21,22 @@ public static class PerformanceChart
     private const double TopPadding = 10;
 
     /// <summary>
-    /// Renders value and cost lines. Returns false when there is nothing to draw,
-    /// so the caller can show an explanation instead of an empty box.
+    /// Renders value and cost lines, and a benchmark line when one is supplied.
+    /// Returns false when there is nothing to draw, so the caller can show an
+    /// explanation instead of an empty box.
     /// </summary>
-    public static bool Draw(Canvas canvas, IReadOnlyList<HistoryPoint> points, double width, double height)
+    /// <param name="benchmark">
+    /// What the same money would be worth in another asset, keyed by date. Optional.
+    /// Matched by date rather than by index: the benchmark's calendar is its own —
+    /// a stock index has no weekends while crypto does — so lining the two series up
+    /// by position would slide the comparison further out with every missing day.
+    /// </param>
+    public static bool Draw(
+        Canvas canvas,
+        IReadOnlyList<HistoryPoint> points,
+        double width,
+        double height,
+        IReadOnlyList<PricePoint>? benchmark = null)
     {
         canvas.Children.Clear();
 
@@ -33,9 +45,23 @@ public static class PerformanceChart
         var plotWidth = width - LeftGutter;
         var plotHeight = height - BottomGutter - TopPadding;
 
-        // Both lines share one scale, otherwise the gap between value and cost —
-        // which is the whole point of the chart — would be visually meaningless.
+        var byDate = benchmark?.ToDictionary(p => p.Date, p => p.Close);
+
+        // Aligned to the portfolio's own days, so a gap in the benchmark's calendar
+        // leaves a gap in the line rather than shifting everything after it.
+        var benchmarkPoints = byDate == null
+            ? null
+            : points.Select((p, i) => byDate.TryGetValue(p.Date, out var close) ? (Index: i, Close: (decimal?)close) : (Index: i, Close: null))
+                    .Where(x => x.Close.HasValue)
+                    .ToList();
+
+        var drawBenchmark = benchmarkPoints is { Count: >= 2 };
+
+        // Every line shares one scale, otherwise the gap between them — which is the
+        // whole point of the chart — would be visually meaningless.
         var values = points.Select(p => p.Value).Concat(points.Select(p => p.Cost)).ToList();
+        if (drawBenchmark) values.AddRange(benchmarkPoints!.Select(x => x.Close!.Value));
+
         var min = values.Min();
         var max = values.Max();
 
@@ -52,8 +78,13 @@ public static class PerformanceChart
 
         DrawGrid(canvas, min, max, width, plotHeight);
 
-        // Invested first so the value line sits on top of it.
+        // Drawn back to front: invested, then the benchmark, then the portfolio on top.
+        // The portfolio's own line is the one being read, so nothing crosses over it.
         AddLine(canvas, points.Select((p, i) => new Point(X(i), Y(p.Cost))), "#64748B", 1.5, dashed: true);
+
+        if (drawBenchmark)
+            AddLine(canvas, benchmarkPoints!.Select(x => new Point(X(x.Index), Y(x.Close!.Value))), "#A78BFA", 1.8);
+
         AddLine(canvas, points.Select((p, i) => new Point(X(i), Y(p.Value))), "#3B82F6", 2.4);
 
         DrawDateLabels(canvas, points, X, height);

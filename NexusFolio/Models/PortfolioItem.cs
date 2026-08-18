@@ -42,8 +42,37 @@ public class PortfolioItem : INotifyPropertyChanged
     /// <summary>Quantity as shown in the table: 3 shares render "3", 0.0025 BTC renders "0.0025".</summary>
     public string QuantityFormatted => PriceFormat.Quantity(Quantity);
 
-    /// <summary>Cost of the position — the "how much did I spend" figure.</summary>
-    public decimal TotalCost => AveragePrice * Quantity;
+    private decimal _fee;
+
+    /// <summary>
+    /// Brokerage commission and exchange fees paid to open this lot, in USD.
+    ///
+    /// Kept beside the price rather than folded into it. Folding it in would keep the
+    /// totals right while quietly corrupting the one number the row exists to record:
+    /// "I bought at 143.85" has to stay 143.85, or it can never be checked against a
+    /// broker statement again.
+    ///
+    /// It is not a rounding detail. A 0.2% commission on a $3.57 position is more than
+    /// a day's movement, and without it every profit figure in the app reads better
+    /// than the money in the account.
+    /// </summary>
+    public decimal Fee
+    {
+        get => _fee;
+        set
+        {
+            if (_fee == value) return;
+            _fee = value;
+            OnPropertyChanged();
+            NotifyValueChanged();
+        }
+    }
+
+    /// <summary>What the position actually cost: the units plus what it took to buy them.</summary>
+    public decimal TotalCost => (AveragePrice * Quantity) + Fee;
+
+    /// <summary>Cost per unit including the commission — the real break-even price.</summary>
+    public decimal EffectiveUnitCost => Quantity > 0 ? TotalCost / Quantity : AveragePrice;
 
     private decimal _averagePrice;
     public decimal AveragePrice
@@ -91,12 +120,24 @@ public class PortfolioItem : INotifyPropertyChanged
         OnPropertyChanged(nameof(HasPrice));
         OnPropertyChanged(nameof(CurrentPriceFormatted));
         OnPropertyChanged(nameof(TotalCost));
+        OnPropertyChanged(nameof(CurrentValue));
         OnPropertyChanged(nameof(ProfitLoss));
         OnPropertyChanged(nameof(ProfitLossPercentage));
         OnPropertyChanged(nameof(ProfitLossFormatted));
         OnPropertyChanged(nameof(ProfitLossPercentageFormatted));
         OnPropertyChanged(nameof(ProfitLossColor));
         OnPropertyChanged(nameof(ProfitLossBgColor));
+        OnPropertyChanged(nameof(EarningsSentence));
+    }
+
+    /// <summary>Everything derived from today's move. Both ends of it can change independently.</summary>
+    private void NotifyDailyChange()
+    {
+        OnPropertyChanged(nameof(DailyChangePercentage));
+        OnPropertyChanged(nameof(DailyChangeAmount));
+        OnPropertyChanged(nameof(DailyChangeFormatted));
+        OnPropertyChanged(nameof(DailyChangeArrow));
+        OnPropertyChanged(nameof(DailyChangeColor));
     }
 
 
@@ -110,21 +151,12 @@ public class PortfolioItem : INotifyPropertyChanged
             {
                 _currentPrice = value;
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(CurrentPriceFormatted));
-                OnPropertyChanged(nameof(HasPrice));
-                OnPropertyChanged(nameof(ProfitLoss));
-                OnPropertyChanged(nameof(ProfitLossPercentage));
-                OnPropertyChanged(nameof(ProfitLossFormatted));
-                OnPropertyChanged(nameof(ProfitLossPercentageFormatted));
-                OnPropertyChanged(nameof(ProfitLossColor));
-                OnPropertyChanged(nameof(ProfitLossBgColor));
-                OnPropertyChanged(nameof(DailyChangePercentage));
-                OnPropertyChanged(nameof(DailyChangeFormatted));
-                OnPropertyChanged(nameof(DailyChangeColor));
+                NotifyValueChanged();
+                NotifyDailyChange();
             }
         }
     }
-    
+
     // Previous close (USD). Kept so the daily change can be calculated.
     private decimal _previousClose;
     public decimal PreviousClose
@@ -136,9 +168,7 @@ public class PortfolioItem : INotifyPropertyChanged
             {
                 _previousClose = value;
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(DailyChangePercentage));
-                OnPropertyChanged(nameof(DailyChangeFormatted));
-                OnPropertyChanged(nameof(DailyChangeColor));
+                NotifyDailyChange();
             }
         }
     }
@@ -146,8 +176,16 @@ public class PortfolioItem : INotifyPropertyChanged
     public decimal DailyChangePercentage =>
         PreviousClose > 0 ? (CurrentPrice - PreviousClose) / PreviousClose * 100 : 0;
 
+    /// <summary>What today's move is worth on this lot, in money rather than percent.</summary>
+    public decimal DailyChangeAmount =>
+        PreviousClose > 0 ? (CurrentPrice - PreviousClose) * Quantity : 0m;
+
     public string DailyChangeFormatted =>
         PreviousClose > 0 ? $"{DailyChangePercentage:+0.00;-0.00;0.00}%" : "-";
+
+    /// <summary>Direction as a shape as well as a colour, for the same reason as everywhere else.</summary>
+    public string DailyChangeArrow =>
+        PreviousClose <= 0 ? string.Empty : DailyChangePercentage >= 0 ? "▲" : "▼";
 
     public string DailyChangeColor =>
         PreviousClose <= 0 ? "#64748B" : DailyChangePercentage >= 0 ? "#34D399" : "#F87171";
@@ -247,8 +285,7 @@ public class PortfolioItem : INotifyPropertyChanged
     {
         get
         {
-            var cost = AveragePrice * Quantity;
-            if (HoldingDays < 7 || cost <= 0) return null;
+            if (HoldingDays < 7 || TotalCost <= 0) return null;
             return ProfitLossPercentage * 365m / HoldingDays;
         }
     }
@@ -277,12 +314,77 @@ public class PortfolioItem : INotifyPropertyChanged
         }
     }
     
-    public decimal ProfitLoss => ((CurrentPrice - AveragePrice) * Quantity) + DividendIncome;
-    public decimal ProfitLossPercentage => (AveragePrice * Quantity) > 0 ? (ProfitLoss / (AveragePrice * Quantity)) * 100 : 0;
-    
+    // Measured against what the position cost to open, commission included. Against
+    // the bare price instead, a lot could report a profit while the account was down
+    // by the fee — which is the number that matters and the one that was missing.
+    public decimal ProfitLoss => (CurrentValue - TotalCost) + DividendIncome;
+    public decimal ProfitLossPercentage => TotalCost > 0 ? (ProfitLoss / TotalCost) * 100 : 0;
+
+    /// <summary>What this one purchase is worth today.</summary>
+    public decimal CurrentValue => CurrentPrice * Quantity;
+
+    private string _note = string.Empty;
+
+    /// <summary>
+    /// Why this was bought, in the buyer's own words.
+    ///
+    /// The most expensive thing a portfolio loses is the reasoning. Six months on,
+    /// a position that is down 20% is either a thesis playing out slowly or a
+    /// mistake, and the numbers on the row cannot tell those apart — only the
+    /// sentence written at the time can, and it is the one thing the app never
+    /// asked for.
+    /// </summary>
+    public string Note
+    {
+        get => _note;
+        set
+        {
+            var incoming = value ?? string.Empty;
+            if (_note == incoming) return;
+
+            _note = incoming;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasNote));
+        }
+    }
+
+    public bool HasNote => !string.IsNullOrWhiteSpace(Note);
+
     // UI Helpers
     public string CurrentPriceFormatted => HasPrice ? $"$ {PriceFormat.Money(CurrentPrice)}" : "—";
     public string AveragePriceFormatted => $"$ {PriceFormat.Money(AveragePrice)}";
+
+    /// <summary>
+    /// The whole story of one purchase in a sentence, for the row's tooltip: what it
+    /// cost, what it is worth, and the difference. The columns carry the same numbers
+    /// but spread across the row, and reading "0.1 · $ 143.85 · $ 140.00 · -$ 0.39"
+    /// left to right is arithmetic the reader should not have to do.
+    /// </summary>
+    public string EarningsSentence
+    {
+        get
+        {
+            var spent = $"Paid $ {PriceFormat.Money(AveragePrice)} × {QuantityFormatted} = $ {AveragePrice * Quantity:N2}";
+
+            if (Fee > 0)
+                spent += $"\nPlus $ {Fee:N2} commission — $ {TotalCost:N2} all in, " +
+                         $"or $ {PriceFormat.Money(EffectiveUnitCost)} a unit to break even.";
+
+            if (!HasPrice)
+                return $"{spent}\nNo price for this asset yet, so what it is worth now is unknown.";
+
+            var line = $"{spent}\nWorth $ {CurrentValue:N2} today  ({ProfitLossFormatted}, {ProfitLossPercentageFormatted})";
+
+            if (DividendIncome > 0) line += $"\nIncluding $ {DividendIncome:N2} of dividends collected.";
+
+            // Last, and set apart. The figures above are what happened; this is what
+            // was expected to happen, and holding the two together is the only way a
+            // position can be judged rather than just totalled.
+            if (HasNote) line += $"\n\n“{Note}”";
+
+            return line;
+        }
+    }
 
     // Profit is only reported when there is a price to compute it from. An
     // unpriced holding is worth zero arithmetically, which came out as a

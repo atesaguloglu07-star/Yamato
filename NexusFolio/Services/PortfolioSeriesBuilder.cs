@@ -90,6 +90,105 @@ public static class PortfolioSeriesBuilder
     }
 
     /// <summary>
+    /// What the same money would be worth had it gone into one other asset instead.
+    ///
+    /// Every purchase is matched by a notional purchase of the benchmark on the same
+    /// day for the same amount, and sale proceeds are treated as cash from the day of
+    /// the sale — exactly as the portfolio's own line treats them. That is what makes
+    /// the two comparable.
+    ///
+    /// The naive version — take the benchmark's return over the window and scale the
+    /// starting balance by it — is wrong for any portfolio that was topped up. Money
+    /// added last week would be credited with a year of the benchmark's gains, and on
+    /// a rising benchmark that alone can decide which line comes out on top.
+    /// </summary>
+    /// <param name="benchmark">The benchmark's daily closes, in USD.</param>
+    /// <returns>One value per timeline day. Days before the first purchase are omitted.</returns>
+    public static List<PricePoint> BuildBenchmark(
+        IReadOnlyList<PortfolioItem> positions,
+        IReadOnlyList<SaleItem> sales,
+        IReadOnlyList<PricePoint> benchmark,
+        IReadOnlyList<DateOnly> timeline)
+    {
+        var points = new List<PricePoint>(timeline.Count);
+
+        if (benchmark.Count == 0) return points;
+
+        foreach (var date in timeline)
+        {
+            var closeToday = CloseOn(benchmark, date);
+            if (closeToday is null or <= 0) continue;
+
+            decimal value = 0m;
+            var contributed = false;
+
+            foreach (var position in positions)
+            {
+                var purchased = DateOnly.FromDateTime(position.PurchaseDate);
+                if (purchased > date) continue;
+
+                var closeThen = EntryCloseOn(benchmark, purchased);
+                if (closeThen <= 0) continue;
+
+                value += position.TotalCost * (closeToday.Value / closeThen);
+                contributed = true;
+            }
+
+            foreach (var sale in sales)
+            {
+                var purchased = DateOnly.FromDateTime(sale.PurchaseDate);
+                if (purchased > date) continue;
+
+                var closeThen = EntryCloseOn(benchmark, purchased);
+                if (closeThen <= 0) continue;
+
+                var sold = DateOnly.FromDateTime(sale.SaleDate);
+
+                if (date >= sold)
+                {
+                    // Sold on the real portfolio, so sold on the notional one too, and
+                    // held as cash after. Letting the benchmark keep compounding past
+                    // the sale would compare a position that was closed against one
+                    // that never was.
+                    var closeAtSale = CloseOn(benchmark, sold);
+                    if (closeAtSale is null or <= 0) continue;
+
+                    value += sale.CostBasis * (closeAtSale.Value / closeThen);
+                }
+                else
+                {
+                    value += sale.CostBasis * (closeToday.Value / closeThen);
+                }
+
+                contributed = true;
+            }
+
+            if (contributed) points.Add(new PricePoint(date, value));
+        }
+
+        return points;
+    }
+
+    /// <summary>
+    /// The benchmark level a purchase is measured from.
+    ///
+    /// Falls back to the earliest close the series has when the purchase predates it.
+    /// The alternative — refusing to plot anything — hides the comparison entirely
+    /// for a position bought more than a year ago, which is precisely the position
+    /// most worth comparing. Doing it this way measures that holding from the start
+    /// of the window instead, which is the same window the portfolio's own line is
+    /// drawn over, so the two still answer the same question.
+    /// </summary>
+    private static decimal EntryCloseOn(IReadOnlyList<PricePoint> benchmark, DateOnly purchased)
+    {
+        var close = CloseOn(benchmark, purchased);
+
+        if (close is > 0) return close.Value;
+
+        return benchmark.Count > 0 ? benchmark[0].Close : 0m;
+    }
+
+    /// <summary>
     /// Builds the value and cost series.
     ///
     /// Sold positions matter as much as open ones. Building the chart from today's
@@ -129,7 +228,7 @@ public static class PortfolioSeriesBuilder
                 if (position.IsManualPrice)
                 {
                     // No history exists for these; held flat at the price the user maintains.
-                    cost += position.AveragePrice * position.Quantity;
+                    cost += position.TotalCost;
                     value += position.ManualPrice * position.Quantity;
                     contributed = true;
                     continue;

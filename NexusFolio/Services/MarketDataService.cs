@@ -68,6 +68,16 @@ public class MarketDataService
     private readonly ConcurrentDictionary<string, DateTime> _fallbackCooldown = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _nativeQuoteSymbols = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Symbols the source was asked for and had nothing to give.
+    ///
+    /// This is the difference between "its turn has not come round yet" and "this
+    /// will never arrive". The market list is priced in rotation, so an empty price
+    /// cell means either — and the two need to look different on screen, because one
+    /// of them is the user's problem to solve and the other is just latency.
+    /// </summary>
+    private readonly ConcurrentDictionary<string, byte> _unavailable = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Symbol → the symbol it is priced from, and the unit divisor.</summary>
     private readonly ConcurrentDictionary<string, (string Source, decimal Divisor)> _derived =
         new(StringComparer.OrdinalIgnoreCase);
@@ -156,6 +166,38 @@ public class MarketDataService
 
     public Quote? GetQuote(string symbol)
         => string.IsNullOrWhiteSpace(symbol) ? null : _quotes.TryGetValue(symbol.Trim(), out var q) ? q : null;
+
+    /// <summary>
+    /// True when a completed pass asked for this symbol and the source carried no
+    /// price for it. A symbol that has simply not been requested yet is not
+    /// unavailable — it is unknown, and reports false.
+    /// </summary>
+    public bool IsUnavailable(string symbol) =>
+        !string.IsNullOrWhiteSpace(symbol) && _unavailable.ContainsKey(symbol.Trim());
+
+    /// <summary>
+    /// Records which of the symbols just requested the source actually carries.
+    ///
+    /// Only called after a pass in which every batch came back. A symbol sitting in
+    /// a batch that failed was never really asked, and marking it "not carried"
+    /// would hang a warning on a holding whose price is fine and arrives next pass.
+    /// </summary>
+    private void MarkAvailability(
+        IEnumerable<string> requested,
+        IReadOnlyDictionary<string, (decimal Price, decimal PreviousClose)> raw)
+    {
+        foreach (var symbol in requested)
+        {
+            // A derived symbol is only as available as the contract it is priced from.
+            var source = _derived.TryGetValue(symbol, out var rule) ? rule.Source : symbol;
+
+            var carried = raw.ContainsKey(source) ||
+                          (_quotes.TryGetValue(symbol, out var quote) && quote.Price > 0);
+
+            if (carried) _unavailable.TryRemove(symbol, out _);
+            else _unavailable[symbol] = 0;
+        }
+    }
 
     /// <summary>
     /// Refreshes every given symbol in a single pass. A second pass never starts while one
@@ -250,6 +292,10 @@ public class MarketDataService
 
             if (resolved > 0)
             {
+                // 7) Record which of these symbols the source simply does not carry, so
+                //    the screens can say so instead of showing an empty cell forever.
+                if (failedBatches == 0) MarkAvailability(requested, raw);
+
                 LastSuccessfulUpdate = DateTime.Now;
                 _consecutiveFailures = 0;
                 _nextAttemptAt = DateTime.MinValue;
@@ -464,6 +510,31 @@ public class MarketDataService
         _fallbackCooldown.TryRemove(symbol, out _);
         return true;
     }
+
+    /// <summary>
+    /// What currency a symbol actually trades in, for callers outside the conversion
+    /// path. Everything is displayed in USD, so this is how the rest of the app can
+    /// tell that a holding's dollar value moves with an exchange rate as well as with
+    /// its own price.
+    /// </summary>
+    public string CurrencyOfSymbol(string symbol)
+    {
+        if (string.IsNullOrWhiteSpace(symbol)) return "USD";
+
+        var trimmed = symbol.Trim().ToUpperInvariant();
+
+        // A derived asset trades in whatever its source does: gram gold follows the
+        // ounce contract, which is quoted in dollars.
+        if (_derived.TryGetValue(trimmed, out var rule)) trimmed = rule.Source;
+
+        return CurrencyOf(trimmed);
+    }
+
+    /// <summary>Live rate for a currency, in units per USD. 0 when unknown.</summary>
+    public decimal RateFor(string currency) =>
+        string.IsNullOrWhiteSpace(currency) || IsUsd(currency)
+            ? 1m
+            : _fxRates.TryGetValue(currency.ToUpperInvariant(), out var rate) ? rate : 0m;
 
     /// <summary>
     /// The currency a symbol trades in. Once learned from the single endpoint that value is

@@ -1,0 +1,78 @@
+<Window x:Class="NexusFolio.NotificationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NexusFolio alert"
+        Width="360" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" Topmost="True" ShowActivated="False"
+        FontFamily="{StaticResource UiFont}">
+
+    <!-- Deliberately not a MessageBox.
+
+         A modal dialog steals focus from whatever the user is doing and blocks the
+         app until it is dismissed — which for an alert that fires while you are
+         typing somewhere else is worse than useless. ShowActivated="False" keeps the
+         keyboard where it was; Topmost puts the notice where it can be seen anyway. -->
+    <Border Background="#111C33" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+            CornerRadius="12" Padding="0" Margin="10">
+        <Border.Effect>
+            <DropShadowEffect Color="#000000" BlurRadius="18" ShadowDepth="4" Opacity="0.55"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="#16224E" CornerRadius="11,11,0,0" Padding="14,10">
+                <Grid>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="🔔" FontSize="14" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="HeadingText" Text="Price alert" Foreground="White"
+                                   FontSize="13" FontWeight="Bold" Margin="9,0,0,0"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <Button Content="✕" Click="Dismiss_Click" Cursor="Hand"
+                            Background="Transparent" BorderThickness="0"
+                            Foreground="{StaticResource TextMuted}" FontSize="11"
+                            HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Padding="6,2" ToolTip="Dismiss"/>
+                </Grid>
+            </Border>
+
+            <StackPanel Grid.Row="1" Margin="14,12,14,14">
+                <ItemsControl x:Name="LineList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,7">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0" Text="{Binding Arrow}"
+                                           Foreground="{Binding Color}" FontSize="10"
+                                           VerticalAlignment="Top" Margin="0,3,9,0"/>
+
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Headline}" Foreground="White"
+                                               FontSize="12.5" FontWeight="SemiBold"
+                                               TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Detail}"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Content="Open NexusFolio" Click="Open_Click"
+                        Style="{StaticResource SecondaryButton}" FontSize="11.5"
+                        Padding="12,7" Margin="0,4,0,0" HorizontalAlignment="Left"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

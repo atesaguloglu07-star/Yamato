@@ -97,10 +97,26 @@
                     HorizontalAlignment="Left"/>
         </StackPanel>
 
-        <StackPanel Grid.Row="4" Margin="0,0,0,14">
-            <TextBlock Text="Sale date" Style="{StaticResource FieldLabel}"/>
-            <DatePicker x:Name="SaleDatePicker" SelectedDateChanged="SaleDate_Changed"/>
-        </StackPanel>
+        <Grid Grid.Row="4" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Margin="0,0,7,0">
+                <TextBlock Text="Sale date" Style="{StaticResource FieldLabel}"/>
+                <DatePicker x:Name="SaleDatePicker" SelectedDateChanged="SaleDate_Changed"/>
+            </StackPanel>
+
+            <!-- Entered in whichever currency the proceeds were, and converted with
+                 them: a sale settled in lira is charged commission in lira too. -->
+            <StackPanel Grid.Column="1" Margin="7,0,0,0">
+                <TextBlock x:Name="SellFeeLabel" Text="Selling commission ($)" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="SellFeeText" Text="0" Style="{StaticResource FieldBox}"
+                         TextChanged="Field_TextChanged"
+                         ToolTip="What the sale cost in commission. Taken out of the proceeds, so the realized profit is what you actually kept."/>
+            </StackPanel>
+        </Grid>
 
         <!-- What this sale actually books, shown before committing to it -->
         <Border Grid.Row="5" Background="#111C33" CornerRadius="10" Padding="14" Margin="0,0,0,10">

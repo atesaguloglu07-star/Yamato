@@ -57,11 +57,41 @@ public class SaleItem
     /// <summary>The hand-entered price at sale time, in USD.</summary>
     public decimal ManualPrice { get; set; }
 
-    /// <summary>What the sale brought in, in USD.</summary>
-    public decimal Proceeds => SellPrice * Quantity;
+    /// <summary>
+    /// Why the position was bought, carried over from it.
+    ///
+    /// Worth more after a trade is finished than during it: a closed position is the
+    /// only kind you can check the reasoning against an outcome for.
+    /// </summary>
+    public string Note { get; set; } = string.Empty;
 
-    /// <summary>What the sold units originally cost, in USD.</summary>
-    public decimal CostBasis => BuyPrice * Quantity;
+    public bool HasNote => !string.IsNullOrWhiteSpace(Note);
+
+    /// <summary>
+    /// The share of the original purchase commission that belongs to these units, in USD.
+    ///
+    /// Apportioned rather than carried whole: selling a third of a lot takes a third
+    /// of what it cost to buy it. Charging the entire purchase commission against the
+    /// first partial sale would overstate that trade's loss and leave the units still
+    /// held looking as though they were bought for nothing.
+    /// </summary>
+    public decimal BuyFee { get; set; }
+
+    /// <summary>Commission paid to sell, in USD. Comes out of the proceeds.</summary>
+    public decimal SellFee { get; set; }
+
+    /// <summary>What the sale actually put in your hand, after the selling commission.</summary>
+    public decimal Proceeds => (SellPrice * Quantity) - SellFee;
+
+    /// <summary>What the sold units cost, including the commission paid to buy them.</summary>
+    public decimal CostBasis => (BuyPrice * Quantity) + BuyFee;
+
+    /// <summary>Both commissions together — what the round trip cost in fees alone.</summary>
+    public decimal TotalFees => BuyFee + SellFee;
+
+    public bool HasFees => TotalFees > 0;
+
+    public string TotalFeesFormatted => $"$ {TotalFees:N2}";
 
     /// <summary>Profit actually banked — unlike an open position, this no longer moves.</summary>
     public decimal RealizedProfitLoss => Proceeds - CostBasis;

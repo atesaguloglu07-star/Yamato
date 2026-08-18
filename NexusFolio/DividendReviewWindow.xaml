@@ -1,0 +1,94 @@
+<Window x:Class="NexusFolio.DividendReviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Dividends found" Height="560" Width="740"
+        WindowStartupLocation="CenterOwner"
+        Style="{StaticResource DialogWindowStyle}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="20,20,20,14">
+            <TextBlock Text="Dividends found" Foreground="White" FontSize="20" FontWeight="Bold"/>
+            <TextBlock x:Name="SubtitleText" Text="" Foreground="#94A3B8" FontSize="12"
+                       Margin="0,6,0,0" TextWrapping="Wrap" LineHeight="18"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="20,0,20,0">
+            <ItemsControl x:Name="EstimateList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#111C33" CornerRadius="9" Padding="13,11" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <CheckBox Grid.Column="0" IsChecked="{Binding Apply, Mode=TwoWay}"
+                                          VerticalAlignment="Center" Margin="0,0,12,0"/>
+
+                                <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Estimate.Symbol}" Foreground="White"
+                                                   FontSize="13" FontWeight="Bold"/>
+                                        <TextBlock Text="{Binding Estimate.Name}" Foreground="#94A3B8"
+                                                   FontSize="11" Margin="8,1.5,0,0"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Estimate.PaymentSummary}" Foreground="#64748B"
+                                               FontSize="10.5" Margin="0,3,0,0"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Margin="0,0,16,0">
+                                    <TextBlock Text="RECORDED" Foreground="#64748B" FontSize="9" FontWeight="Bold"
+                                               TextAlignment="Right"/>
+                                    <TextBlock Text="{Binding Estimate.RecordedFormatted}" Foreground="#94A3B8"
+                                               FontSize="12.5" TextAlignment="Right" Margin="0,3,0,0"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="3">
+                                    <TextBlock Text="FOUND" Foreground="#8FA9D4" FontSize="9" FontWeight="Bold"
+                                               TextAlignment="Right"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,3,0,0">
+                                        <TextBlock Text="{Binding Estimate.EstimatedFormatted}" Foreground="White"
+                                                   FontSize="13" FontWeight="Bold"/>
+                                        <TextBlock Text="{Binding Estimate.DifferenceFormatted}"
+                                                   Foreground="{Binding Estimate.DifferenceColor}"
+                                                   FontSize="11" Margin="8,1.5,0,0"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Background="#111C33" BorderBrush="{StaticResource BorderBrushSoft}"
+                BorderThickness="0,1,0,0" Padding="20,14">
+            <Grid>
+                <!-- The caveat sits beside the button that acts on it, not in a
+                     tooltip: this is an estimate being written over a figure the user
+                     may have entered from an actual statement. -->
+                <TextBlock Text="An estimate — it cannot know about withholding tax or a payment your broker has not passed on."
+                           Foreground="#64748B" FontSize="10.5" VerticalAlignment="Center"
+                           TextWrapping="Wrap" MaxWidth="340" HorizontalAlignment="Left"/>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Cancel" Click="CancelButton_Click"
+                            Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"/>
+                    <Button x:Name="ApplyButton" Content="Apply selected" Click="ApplyButton_Click"
+                            Style="{StaticResource PrimaryButton}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

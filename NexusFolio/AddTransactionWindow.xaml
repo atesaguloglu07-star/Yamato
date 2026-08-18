@@ -60,6 +60,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <TextBlock Text="Add Transaction" Foreground="White" FontSize="20" FontWeight="Bold" Margin="0,0,0,20"/>
@@ -234,13 +235,47 @@
             <DatePicker x:Name="PurchaseDatePicker"/>
         </StackPanel>
 
-        <!-- Dividend -->
-        <StackPanel Grid.Row="6" Margin="0,0,0,10">
-            <TextBlock Text="Dividend Income ($) — Optional" Style="{StaticResource FieldLabel}"/>
-            <TextBox x:Name="DividendIncomeText" Text="0" Style="{StaticResource FieldBox}"/>
+        <!-- Commission and dividend.
+
+             The fee is not a rounding detail worth hiding in an "advanced" section:
+             on a small position it is larger than a day's movement, and left out,
+             every profit figure in the app reads better than the account does. -->
+        <Grid Grid.Row="6" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0" Margin="0,0,7,0">
+                <TextBlock Text="Commission / fee ($) — Optional" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="FeeText" Text="0" Style="{StaticResource FieldBox}"
+                         TextChanged="FeeText_TextChanged"
+                         ToolTip="What your broker charged to make this purchase. Added to the cost, so profit is measured after it."/>
+
+                <TextBlock x:Name="FeeHintText" Foreground="#64748B" FontSize="11"
+                           Margin="0,6,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Margin="7,0,0,0">
+                <TextBlock Text="Dividend Income ($) — Optional" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="DividendIncomeText" Text="0" Style="{StaticResource FieldBox}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Why you bought it.
+
+             The most expensive thing a portfolio loses is the reasoning. Six months
+             on, a position down 20% is either a thesis playing out slowly or a
+             mistake, and the numbers on the row cannot tell those apart. -->
+        <StackPanel Grid.Row="7" Margin="0,0,0,10">
+            <TextBlock Text="Why are you buying this? — Optional" Style="{StaticResource FieldLabel}"/>
+            <TextBox x:Name="NoteText" Style="{StaticResource FieldBox}"
+                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="58"
+                     VerticalScrollBarVisibility="Auto"
+                     ToolTip="A sentence to your future self. Shown on the position and kept when you sell it."/>
         </StackPanel>
 
-        <TextBlock x:Name="ErrorText" Grid.Row="7" Foreground="{StaticResource NegativeBrush}"
+        <TextBlock x:Name="ErrorText" Grid.Row="8" Foreground="{StaticResource NegativeBrush}"
                    TextWrapping="Wrap" Margin="0,6,0,20"/>
         </Grid>
         </ScrollViewer>

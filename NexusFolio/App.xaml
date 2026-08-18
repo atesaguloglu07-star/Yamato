@@ -47,6 +47,30 @@
         <SolidColorBrush x:Key="WarningBorder"  Color="#7C5E1A"/>
 
         <!-- ===================================================================
+             The wallet card.
+
+             The balance is the one number opened for, and it used to sit in a
+             card identical to every other card on the screen. A gradient face
+             and a lighter edge along the top give it the read of a card in a
+             wallet rather than another panel — the same trick a bank app uses,
+             and for the same reason: it is the thing being carried around.
+             =================================================================== -->
+        <LinearGradientBrush x:Key="WalletFace" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#1B2C55" Offset="0"/>
+            <GradientStop Color="#16224380" Offset="0.55"/>
+            <GradientStop Color="#141E3A" Offset="1"/>
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="WalletEdge" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#3B82F6" Offset="0"/>
+            <GradientStop Color="#2B3E63" Offset="0.5"/>
+            <GradientStop Color="#233047" Offset="1"/>
+        </LinearGradientBrush>
+
+        <!-- The exchange board strip along the top of the portfolio -->
+        <SolidColorBrush x:Key="BoardBackground" Color="#0A1120"/>
+
+        <!-- ===================================================================
              Typography
              =================================================================== -->
 
@@ -589,6 +613,72 @@
                     <Setter Property="BorderBrush" Value="Transparent"/>
                 </Trigger>
             </Style.Triggers>
+        </Style>
+
+        <!-- ===================================================================
+             Badges and chips
+             =================================================================== -->
+
+        <!-- The "!" the user asked for: a filled amber disc, not a thin glyph.
+             It marks an asset the price service has no feed for, and it has to be
+             findable by scanning a column of forty rows rather than by reading
+             them — which is what an outlined warning sign at 11px is not. -->
+        <Style x:Key="AlertBadge" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource WarningBrush}"/>
+            <Setter Property="Width" Value="17"/>
+            <Setter Property="Height" Value="17"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="AlertBadgeGlyph" TargetType="TextBlock">
+            <Setter Property="Text" Value="!"/>
+            <Setter Property="Foreground" Value="#0B0F19"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,-1,0,0"/>
+        </Style>
+
+        <!-- Amber "this needs your attention" chip, used on rows the price service
+             could not value. -->
+        <Style x:Key="WarnChip" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource WarningSurface}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource WarningBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Quiet grey chip: a category, a source, anything that labels without
+             claiming attention. -->
+        <Style x:Key="MetaChip" TargetType="Border">
+            <Setter Property="Background" Value="#1B2740"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="5"/>
+            <Setter Property="Padding" Value="7,2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- One cell of the earnings panel: a small caption over a figure. -->
+        <Style x:Key="MetricCaption" TargetType="TextBlock" BasedOn="{StaticResource MicroLabel}">
+            <Setter Property="FontSize" Value="9"/>
+        </Style>
+
+        <Style x:Key="MetricValue" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+
+        <Style x:Key="MetricNote" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
         </Style>
 
         <!-- ===================================================================
