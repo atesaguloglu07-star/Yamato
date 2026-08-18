@@ -950,6 +950,25 @@
                                                                     <TextBlock Text="{Binding Name.PortfolioShareFormatted}"
                                                                                Foreground="{StaticResource TextMuted}" FontSize="9.5"
                                                                                Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+
+                                                                    <!-- Borsa Istanbul is published around half an hour
+                                                                         late. Said on the summary row because that is
+                                                                         what someone comparing against a broker's screen
+                                                                         is looking at — the purchases underneath are
+                                                                         collapsed by default. -->
+                                                                    <TextBlock Text="{Binding Name.PriceDelayNote}"
+                                                                               Foreground="{StaticResource WarningBrush}"
+                                                                               FontSize="9.5" Margin="0,2,0,0"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               ToolTip="The source last traded this asset that long ago. Your broker's screen will be ahead of this one.">
+                                                                        <TextBlock.Visibility>
+                                                                            <Binding Path="Name.IsPriceDelayed">
+                                                                                <Binding.Converter>
+                                                                                    <BooleanToVisibilityConverter/>
+                                                                                </Binding.Converter>
+                                                                            </Binding>
+                                                                        </TextBlock.Visibility>
+                                                                    </TextBlock>
                                                                 </StackPanel>
 
                                                                 <!-- Today, in money. The percentage alone does not say whether
@@ -1127,6 +1146,24 @@
                                                         </Style.Triggers>
                                                     </Style>
                                                 </TextBlock.Style>
+                                            </TextBlock>
+
+                                            <!-- Not every market is quoted live. Borsa Istanbul
+                                                 arrives around half an hour late, so a screen
+                                                 refreshed a second ago can be showing a price from
+                                                 36 minutes back — and without saying so the app
+                                                 presents it as confidently as a live one. -->
+                                            <TextBlock Text="{Binding PriceDelayNote}"
+                                                       Foreground="{StaticResource WarningBrush}"
+                                                       FontSize="9.5" TextAlignment="Right" Margin="0,2,0,0"
+                                                       ToolTip="The source last traded this asset that long ago. Your broker's screen will be ahead of this one.">
+                                                <TextBlock.Visibility>
+                                                    <Binding Path="IsPriceDelayed">
+                                                        <Binding.Converter>
+                                                            <BooleanToVisibilityConverter/>
+                                                        </Binding.Converter>
+                                                    </Binding>
+                                                </TextBlock.Visibility>
                                             </TextBlock>
 
                                             <TextBlock Text="no price feed" Foreground="{StaticResource WarningBrush}"

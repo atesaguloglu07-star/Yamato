@@ -19,7 +19,34 @@ public class Quote
     public decimal Price { get; set; }
     public decimal PreviousClose { get; set; }
     public string Currency { get; set; } = "USD";
+
+    /// <summary>When this app last fetched the price.</summary>
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>
+    /// When the price itself was last traded, according to the source.
+    ///
+    /// Not the same as <see cref="UpdatedAt"/>, and the gap between them is the
+    /// whole point: Yahoo delays Borsa Istanbul by around half an hour, so a price
+    /// fetched a second ago can be 36 minutes old. Crypto, US equities and FX come
+    /// through live. Without this the app reported a stale figure with exactly the
+    /// same confidence as a live one, and the only way to notice was to compare it
+    /// against a broker's screen.
+    ///
+    /// MinValue when the source did not say.
+    /// </summary>
+    public DateTime MarketTime { get; set; } = DateTime.MinValue;
+
+    public bool HasMarketTime => MarketTime != DateTime.MinValue;
+
+    /// <summary>
+    /// How far behind the traded price is, in minutes. 0 when unknown or live.
+    ///
+    /// Clamped at zero: a source clock a few seconds ahead of this machine's would
+    /// otherwise produce a negative "delay", which is not a thing.
+    /// </summary>
+    public int DelayMinutes =>
+        HasMarketTime ? Math.Max(0, (int)(DateTime.Now - MarketTime).TotalMinutes) : 0;
 
     public decimal DailyChange => PreviousClose > 0 ? Price - PreviousClose : 0;
     public decimal DailyChangePercentage => PreviousClose > 0 ? (Price - PreviousClose) / PreviousClose * 100 : 0;
@@ -149,6 +176,9 @@ public class MarketDataService
         quote.PreviousClose = source.PreviousClose / rule.Divisor;
         quote.Currency = source.Currency;
         quote.UpdatedAt = source.UpdatedAt;
+
+        // Gram gold is exactly as fresh as the ounce contract it is divided from.
+        quote.MarketTime = source.MarketTime;
     }
 
     /// <summary>Returns the cached price in USD; false when the symbol was never resolved.</summary>
@@ -184,7 +214,7 @@ public class MarketDataService
     /// </summary>
     private void MarkAvailability(
         IEnumerable<string> requested,
-        IReadOnlyDictionary<string, (decimal Price, decimal PreviousClose)> raw)
+        IReadOnlyDictionary<string, (decimal Price, decimal PreviousClose, DateTime TradedAt)> raw)
     {
         foreach (var symbol in requested)
         {
@@ -242,7 +272,7 @@ public class MarketDataService
             }
 
             // 2) Fetch in bulk, in batches.
-            var raw = new Dictionary<string, (decimal Price, decimal PreviousClose)>(StringComparer.OrdinalIgnoreCase);
+            var raw = new Dictionary<string, (decimal Price, decimal PreviousClose, DateTime TradedAt)>(StringComparer.OrdinalIgnoreCase);
             var failedBatches = 0;
             var totalBatches = 0;
 
@@ -269,8 +299,11 @@ public class MarketDataService
             var resolved = 0;
             foreach (var symbol in wanted)
             {
-                if (raw.TryGetValue(symbol, out var v) && v.Price > 0 && StoreQuote(symbol, v.Price, v.PreviousClose))
+                if (raw.TryGetValue(symbol, out var v) && v.Price > 0 &&
+                    StoreQuote(symbol, v.Price, v.PreviousClose, v.TradedAt))
+                {
                     resolved++;
+                }
             }
 
             // 5) A limited number of single fallback requests for symbols the bulk endpoint skipped.
@@ -332,7 +365,7 @@ public class MarketDataService
 
     // --- Network layer -----------------------------------------------------
 
-    private async Task<Dictionary<string, (decimal Price, decimal PreviousClose)>?> FetchSparkBatchAsync(IEnumerable<string> batch)
+    private async Task<Dictionary<string, (decimal Price, decimal PreviousClose, DateTime TradedAt)>?> FetchSparkBatchAsync(IEnumerable<string> batch)
     {
         var query = string.Join(",", batch.Select(Uri.EscapeDataString));
         var url = $"https://query1.finance.yahoo.com/v8/finance/spark?symbols={query}";
@@ -350,16 +383,23 @@ public class MarketDataService
 
             using var document = JsonDocument.Parse(json);
 
-            var result = new Dictionary<string, (decimal, decimal)>(StringComparer.OrdinalIgnoreCase);
+            var result = new Dictionary<string, (decimal, decimal, DateTime)>(StringComparer.OrdinalIgnoreCase);
             foreach (var property in document.RootElement.EnumerateObject())
             {
-                var price = LastCloseOf(property.Value);
+                var (price, tradedAt) = LastCloseOf(property.Value);
                 var previousClose = property.Value.TryGetProperty("previousClose", out var prev) && prev.ValueKind == JsonValueKind.Number
                     ? prev.GetDecimal()
                     : 0m;
 
-                if (price <= 0) price = previousClose;
-                if (price > 0) result[property.Name] = (price, previousClose);
+                // Falling back to the previous close means the figure is yesterday's,
+                // so the traded time from today's (empty) series would be a lie.
+                if (price <= 0)
+                {
+                    price = previousClose;
+                    tradedAt = DateTime.MinValue;
+                }
+
+                if (price > 0) result[property.Name] = (price, previousClose, tradedAt);
             }
 
             return result;
@@ -371,17 +411,35 @@ public class MarketDataService
         }
     }
 
-    /// <summary>Returns the last valid (non-null) value in the close array.</summary>
-    private static decimal LastCloseOf(JsonElement data)
+    /// <summary>
+    /// The last valid (non-null) value in the close array, and when it traded.
+    ///
+    /// The timestamp comes from the matching index rather than the end of the array:
+    /// the two run in parallel and the last few closes are often null — a market that
+    /// has just closed, or a five-minute bucket with no trades in it. Reading the
+    /// final timestamp would date a price to a minute it did not trade in.
+    /// </summary>
+    private static (decimal Price, DateTime TradedAt) LastCloseOf(JsonElement data)
     {
-        if (!data.TryGetProperty("close", out var closes) || closes.ValueKind != JsonValueKind.Array) return 0m;
+        if (!data.TryGetProperty("close", out var closes) || closes.ValueKind != JsonValueKind.Array)
+            return (0m, DateTime.MinValue);
+
+        data.TryGetProperty("timestamp", out var timestamps);
+        var hasTimes = timestamps.ValueKind == JsonValueKind.Array;
 
         for (var i = closes.GetArrayLength() - 1; i >= 0; i--)
         {
-            if (closes[i].ValueKind == JsonValueKind.Number) return closes[i].GetDecimal();
+            if (closes[i].ValueKind != JsonValueKind.Number) continue;
+
+            var tradedAt = DateTime.MinValue;
+
+            if (hasTimes && i < timestamps.GetArrayLength() && timestamps[i].ValueKind == JsonValueKind.Number)
+                tradedAt = DateTimeOffset.FromUnixTimeSeconds(timestamps[i].GetInt64()).LocalDateTime;
+
+            return (closes[i].GetDecimal(), tradedAt);
         }
 
-        return 0m;
+        return (0m, DateTime.MinValue);
     }
 
     /// <summary>
@@ -418,7 +476,13 @@ public class MarketDataService
             var price = meta.TryGetProperty("regularMarketPrice", out var p) && p.ValueKind == JsonValueKind.Number ? p.GetDecimal() : 0m;
             var previousClose = meta.TryGetProperty("chartPreviousClose", out var pc) && pc.ValueKind == JsonValueKind.Number ? pc.GetDecimal() : 0m;
 
-            return price > 0 && StoreQuote(symbol, price, previousClose);
+            // This endpoint states the traded time outright, which is the same figure
+            // the bulk one has to be read out of its timestamp array.
+            var tradedAt = meta.TryGetProperty("regularMarketTime", out var t) && t.ValueKind == JsonValueKind.Number
+                ? DateTimeOffset.FromUnixTimeSeconds(t.GetInt64()).LocalDateTime
+                : DateTime.MinValue;
+
+            return price > 0 && StoreQuote(symbol, price, previousClose, tradedAt);
         }
         catch (Exception ex)
         {
@@ -481,7 +545,8 @@ public class MarketDataService
     // --- Conversion and cache ---------------------------------------------
 
     /// <summary>Converts a raw price in local currency to USD and writes it to the cache.</summary>
-    private bool StoreQuote(string symbol, decimal rawPrice, decimal rawPreviousClose)
+    /// <param name="tradedAt">When the source says the price traded, or MinValue.</param>
+    private bool StoreQuote(string symbol, decimal rawPrice, decimal rawPreviousClose, DateTime tradedAt)
     {
         var currency = CurrencyOf(symbol);
         var factor = 1m;
@@ -507,6 +572,7 @@ public class MarketDataService
         quote.PreviousClose = rawPreviousClose * factor;
         quote.Currency = currency;
         quote.UpdatedAt = DateTime.Now;
+        quote.MarketTime = tradedAt;
         _fallbackCooldown.TryRemove(symbol, out _);
         return true;
     }

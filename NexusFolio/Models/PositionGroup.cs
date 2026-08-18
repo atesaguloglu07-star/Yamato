@@ -35,6 +35,24 @@ public class PositionGroup : INotifyPropertyChanged
 
     public bool HasFees => Fees > 0;
 
+    /// <summary>
+    /// How far behind this asset's price is, in minutes.
+    ///
+    /// Shown on the summary row, not only on the purchases underneath it: those are
+    /// collapsed by default, and someone comparing this screen against a broker's is
+    /// looking at the summary. A Borsa Istanbul price arrives around half an hour
+    /// late, which is enough to make the two disagree and the app look wrong.
+    /// </summary>
+    public int PriceDelayMinutes { get; private set; }
+
+    public bool IsPriceDelayed => HasPrice && PriceDelayMinutes >= PortfolioItem.DelayWorthMentioning;
+
+    public string PriceDelayNote => IsPriceDelayed
+        ? PriceDelayMinutes >= 60
+            ? $"⏱ {PriceDelayMinutes / 60}h {PriceDelayMinutes % 60}m late"
+            : $"⏱ {PriceDelayMinutes} min late"
+        : string.Empty;
+
     /// <summary>Earliest purchase across the lots — how long this holding has existed.</summary>
     public DateTime FirstPurchase { get; private set; } = DateTime.Now;
 
@@ -182,6 +200,14 @@ public class PositionGroup : INotifyPropertyChanged
         // What was paid for everything held, priced or not. The summary row shows
         // this so an unpriced lot is not simply invisible.
         UnpricedCost = lots.Where(l => !l.HasPrice).Sum(l => l.TotalCost);
+
+        // The stalest of the priced lots. Hand-priced ones are excluded — they have no
+        // feed to be behind, and their own marker already says they were typed in.
+        PriceDelayMinutes = priced
+            .Where(l => !l.IsManualPrice)
+            .Select(l => l.PriceDelayMinutes)
+            .DefaultIfEmpty(0)
+            .Max();
 
         RealizedProfit = realizedProfit;
         SaleCount = saleCount;

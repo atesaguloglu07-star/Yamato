@@ -46,6 +46,7 @@ so every position in the portfolio is comparable.
 * 🆕 **New listings** — companies that IPO on Borsa Istanbul are in the catalog, so a recent listing can be found by name instead of by memorising its ticker. `XHARZ.IS` tracks the BIST IPO index as a whole.
 * ⚖️ **Gram gold and silver** — held by the gram as they are in Turkey, priced automatically from the ounce contracts. A 0.10 g holding reads as `0.1`, not `0.0032151`.
 * 🏦 **Funds** — US mutual funds (VFIAX, FCNTX, VBTLX…) and Borsa Istanbul ETFs, priced live like anything else.
+* ⏱ **You are told how old a price is** — crypto, US shares and the exchange rate arrive live, but Yahoo publishes Borsa Istanbul about half an hour late and gold futures about ten minutes late. Anything meaningfully behind says so on its row, so a figure that disagrees with your broker's screen explains itself instead of looking like a bug.
 * ❗ **Assets with no price feed are marked, everywhere** — anything the price service cannot value wears an amber **!** on the market list, on its position, on its board chip and in the earnings breakdown, with the money involved spelled out and a count that follows you into the sidebar. On the market list this is kept apart from "its turn in the rotation has not come round yet", which looks identical and means the opposite.
 * ✏️ **Hand-priced assets** — Turkish TEFAS funds are not carried by any public price feed, so you can enter their price yourself and still get profit/loss. Those rows are never sent to the price service, and they carry a quiet `✎ hand-priced` chip so it is clear which figures move on their own and which are as old as the last time you typed them.
 * 🛡️ **Symbol confirmation** — type a ticker by hand and the app tells you what it resolved to before saving. `TTE` is a TEFAS fund code *and* TotalEnergies; without this check you would silently get an oil company's price.
@@ -76,7 +77,7 @@ else in this app can be fetched again; a year of hand-typed transactions cannot.
 * **Storage:** SQLite with Dapper
 * **Data source:** Yahoo Finance (bulk spark API and chart API)
 * **Concurrency:** `Task.WhenAll` to fetch dozens of quotes in parallel
-* **Tests:** xUnit — 453 tests
+* **Tests:** xUnit — 468 tests
 
 ## 💻 Running it
 

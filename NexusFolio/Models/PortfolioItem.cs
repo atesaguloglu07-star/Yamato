@@ -267,6 +267,46 @@ public class PortfolioItem : INotifyPropertyChanged
     /// <summary>Marks hand-entered rows in the table so their price is not mistaken for live.</summary>
     public string PriceSourceLabel => IsManualPrice ? "manual" : string.Empty;
 
+    private int _priceDelayMinutes;
+
+    /// <summary>
+    /// How far behind this asset's price is, in minutes, according to the source.
+    ///
+    /// Not every market is quoted live. Yahoo delays Borsa Istanbul by around half an
+    /// hour while crypto, US equities and FX come through immediately — so a screen
+    /// refreshed a second ago can be showing a BIST price from 36 minutes back. The
+    /// app used to present both with identical confidence, and the only way to find
+    /// out was to compare it against a broker's screen and conclude the app was
+    /// broken.
+    /// </summary>
+    public int PriceDelayMinutes
+    {
+        get => _priceDelayMinutes;
+        set
+        {
+            if (_priceDelayMinutes == value) return;
+            _priceDelayMinutes = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsPriceDelayed));
+            OnPropertyChanged(nameof(PriceDelayNote));
+        }
+    }
+
+    /// <summary>
+    /// Worth telling the user about. A minute or two is the ordinary lag of any
+    /// quote; flagging that would put a warning on every row permanently, which is
+    /// the same as flagging none.
+    /// </summary>
+    public const int DelayWorthMentioning = 5;
+
+    public bool IsPriceDelayed => !IsManualPrice && HasPrice && PriceDelayMinutes >= DelayWorthMentioning;
+
+    public string PriceDelayNote => IsPriceDelayed
+        ? PriceDelayMinutes >= 60
+            ? $"{PriceDelayMinutes / 60}h {PriceDelayMinutes % 60}m behind"
+            : $"{PriceDelayMinutes} min behind"
+        : string.Empty;
+
     /// <summary>
     /// The group this purchase belongs to. Several purchases of one asset are shown
     /// under a single summary, so the table answers "how much do I hold in total"

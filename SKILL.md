@@ -66,7 +66,7 @@ with three views: Portfolio, Markets and Alerts.
 
 ### 3. Tests (`NexusFolio.Tests`)
 
-* Run with `dotnet test NexusFolio.Tests` — 453 tests. The ones in
+* Run with `dotnet test NexusFolio.Tests` — 468 tests. The ones in
   `SymbolLookupTests` reach the network; they stay quiet rather than fail when
   there is no connection, but assert strictly when the service answers.
 * `TestCulture` pins the run to **en-US**, the culture `App.OnStartup` pins the
@@ -90,6 +90,29 @@ with three views: Portfolio, Markets and Alerts.
   the `spark?symbols=` endpoint instead.
 * Index points and currency pairs are never converted — they are not monetary
   amounts, and dividing them by a rate produces nonsense.
+* **Not every market is quoted live, and the app has to say so.** Measured against
+  the live endpoint on a weekday afternoon:
+
+  | | delay |
+  | :--- | :--- |
+  | Crypto (`BTC-USD`, `ETH-USD`) | 0 min |
+  | US equities (`AAPL`, `MSFT`) | 0 min |
+  | FX (`TRY=X`) | 0 min |
+  | Futures (`GC=F`, so gram gold and silver) | ~10 min |
+  | **Borsa Istanbul (`.IS`)** | **~36 min** |
+
+  This is Yahoo's delay, not a defect here — both the bulk and single endpoints
+  return the same figure. But a broker's screen shows BIST in real time, so the
+  two disagree and the app looks wrong. `Quote.MarketTime` records when the price
+  actually traded (`regularMarketTime` from the chart endpoint, the matching
+  `timestamp` entry from spark) and `DelayMinutes` is surfaced on the position
+  row, the market list and the sidebar.
+* `MarketTime` is read from the **index matching the last non-null close**, not the
+  end of the timestamp array: the final buckets are often empty and would date a
+  price to a minute it did not trade in. When the price falls back to
+  `previousClose` the traded time is cleared, because the figure is yesterday's.
+* A derived asset inherits its source's `MarketTime` — gram gold is exactly as
+  fresh as the ounce contract it is divided from.
 * **`LookupSymbolAsync` before trusting a hand-typed ticker.** A wrong match is
   silent: `TTE` is a TEFAS fund code, but Yahoo resolves it to TotalEnergies SE.
   The dialog shows the resolved name, currency and instrument type so the mismatch

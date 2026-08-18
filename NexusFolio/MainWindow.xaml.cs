@@ -673,6 +673,7 @@ public partial class MainWindow : Window
 
             item.CurrentPrice = quote.Price;
             item.PreviousClose = quote.PreviousClose;
+            item.PriceDelayMinutes = quote.DelayMinutes;
         }
 
         foreach (var item in PortfolioItems)
@@ -700,6 +701,7 @@ public partial class MainWindow : Window
             item.CurrentPrice = quote.Price;
             item.PreviousClose = quote.PreviousClose;
             item.IsPriceUnavailable = false;
+            item.PriceDelayMinutes = quote.DelayMinutes;
         }
 
         foreach (var alarm in Alarms)
@@ -1119,12 +1121,44 @@ public partial class MainWindow : Window
 
             ConnectionStatusText.Text = isLive ? "🟢 Live data" : "🟡 Data delayed";
             ConnectionStatusText.Foreground = Brush(isLive ? "#34D399" : "#FBBF24");
-            LastUpdateText.Text = error ?? $"Last update: {last:HH:mm:ss} ({FormatAge(age)})";
+
+            // "Last update" is when this app fetched, which is not the same as how old
+            // the prices are — and on a Borsa Istanbul holding those differ by half an
+            // hour. Saying only the first invites the reader to trust the second.
+            var behind = DescribeMarketDelay();
+
+            LastUpdateText.Text = error
+                ?? $"Last update: {last:HH:mm:ss} ({FormatAge(age)})"
+                   + (behind.Length > 0 ? $"\n{behind}" : string.Empty);
         }
 
         // Value only — the "USD / TRY" caption is beside it in the layout.
         var rate = _marketDataService.UsdTryRate;
         UsdTryText.Text = rate > 0 ? $"{rate:N4}" : "-";
+    }
+
+    /// <summary>
+    /// Names the holdings whose prices arrive late, and how late.
+    ///
+    /// Only the worst offender is named. A portfolio spanning crypto and Borsa
+    /// Istanbul has both live and half-hour-old prices in it, and the honest summary
+    /// is the oldest one — a reader told "some prices are delayed" learns nothing
+    /// they can act on.
+    /// </summary>
+    private string DescribeMarketDelay()
+    {
+        var delayed = PortfolioItems
+            .Where(p => p.IsPriceDelayed)
+            .OrderByDescending(p => p.PriceDelayMinutes)
+            .ToList();
+
+        if (delayed.Count == 0) return string.Empty;
+
+        var worst = delayed[0];
+
+        return delayed.Count == 1
+            ? $"⏱ {worst.Symbol} is {worst.PriceDelayNote} — its market is quoted late."
+            : $"⏱ {delayed.Count} holdings are quoted late, up to {worst.PriceDelayNote}.";
     }
 
     private static string FormatAge(TimeSpan age) => age.TotalSeconds switch
