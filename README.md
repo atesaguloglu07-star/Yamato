@@ -22,6 +22,7 @@ so every position in the portfolio is comparable.
 * 👛 **A wallet, not a spreadsheet** — the balance sits on a card of its own with the lira equivalent, today's move and what you put in against what has come of it.
 * 🖥️ **A board across the top** — one chip per holding in value order, with its worth, its direction and its share of the portfolio: the dealing-room read of "what is happening to my money right now", before any scrolling.
 * 💰 **What each investment made you** — expand a position and it says it in a sentence: *you put in $ 1,240.00, it is worth $ 1,512.30 — made $ 272.30 (+21.96%)*. Underneath, the three kinds of money that get added into "profit" are kept apart: still on paper, already banked, and dividends paid out.
+* 🧭 **Where you started against where you are** — *started with $ 22.97 · you added $ 64.68 · balance now $ 86.87 · earned −$ 0.77*. Paying money in raises the balance without earning anything, so it is subtracted before the profit is worked out — and shown in its own column, so the subtraction is visible rather than something you have to take on trust.
 * 🥇 **Earnings by asset** — every asset ranked by what it actually earned, held and sold alike. Sell a holding in full and it leaves the portfolio table entirely, so without this the asset that made you the most could be the one nothing on screen mentions.
 * 🧾 **Commission counted** — enter what the broker charged and it becomes part of the cost, so profit is measured after fees rather than before them. On a small position a 0.2% commission is more than a day's movement; left out, every figure in the app reads better than the account does.
 * 💱 **Asset or exchange rate?** — a Borsa Istanbul share can be up 30% in lira and down in dollars over the same weeks. This splits each foreign holding's return into the part the asset produced and the part the rate did to it, from the rate on the day you bought.
@@ -75,7 +76,7 @@ else in this app can be fetched again; a year of hand-typed transactions cannot.
 * **Storage:** SQLite with Dapper
 * **Data source:** Yahoo Finance (bulk spark API and chart API)
 * **Concurrency:** `Task.WhenAll` to fetch dozens of quotes in parallel
-* **Tests:** xUnit — 440 tests
+* **Tests:** xUnit — 453 tests
 
 ## 💻 Running it
 

@@ -23,12 +23,14 @@ with three views: Portfolio, Markets and Alerts.
   this" apart from "its turn has not come round yet" (see §10).
 * **`AssetContribution.cs`** — what one asset earned, from open positions and
   closed trades together. Built fresh each refresh rather than stored; see §11.
+* **`BalanceJourney.cs`** — where the balance started against where it is, with
+  money paid in subtracted out of the profit; see §13.
 * **`CurrencyEffect.cs`** — a foreign holding's return split into asset and
-  exchange rate; see §14.
-* **`RealReturn.cs`** — balance against purchasing power; see §14.
+  exchange rate; see §15.
+* **`RealReturn.cs`** — balance against purchasing power; see §15.
 * **`TaxYearSummary.cs`** — realized gains grouped into calendar years.
-* **`DividendEstimate.cs`** — what the payment history says a holding was owed; §15.
-* **`AllocationTarget.cs`** — intended shares against actual ones; §17.
+* **`DividendEstimate.cs`** — what the payment history says a holding was owed; §16.
+* **`AllocationTarget.cs`** — intended shares against actual ones; §18.
 * **`PriceFormat.cs`** — formatting. Pinned to the invariant culture so the app
   never renders "96.000,00" inside an English interface, and so the values are
   identical on every machine.
@@ -47,7 +49,7 @@ with three views: Portfolio, Markets and Alerts.
   * `Favorites` — symbols starred on the Markets screen.
   * `Alarms` — target price alerts.
   * `Sales` — closed trades, kept so history stays truthful (§7, §8).
-  * `Settings` — key/value preferences that belong to the portfolio (§17).
+  * `Settings` — key/value preferences that belong to the portfolio (§18).
 * **`Quantity` is decimal, not an integer**: 0.0025 BTC or 1.234567 fund units are
   valid, to 8 decimal places. New databases declare the column `DECIMAL`; older
   `INTEGER` columns still store fractions correctly thanks to SQLite's dynamic
@@ -64,7 +66,7 @@ with three views: Portfolio, Markets and Alerts.
 
 ### 3. Tests (`NexusFolio.Tests`)
 
-* Run with `dotnet test NexusFolio.Tests` — 440 tests. The ones in
+* Run with `dotnet test NexusFolio.Tests` — 453 tests. The ones in
   `SymbolLookupTests` reach the network; they stay quiet rather than fail when
   there is no connection, but assert strictly when the service answers.
 * `TestCulture` pins the run to **en-US**, the culture `App.OnStartup` pins the
@@ -272,7 +274,27 @@ with three views: Portfolio, Markets and Alerts.
   read than one in a slightly stale order. The figures stay live regardless:
   `PositionGroup` raises its own change notifications.
 
-### 13. Commission
+### 13. Started with, have now
+
+* `BalanceJourney` answers "I opened with X and I have Y — how much did I earn?"
+  The naive answer, `Y − X`, stops being true the moment any money is paid in:
+  adding $500 raises the balance by $500 without a holding having moved. For a
+  portfolio being funded regularly that is most of the number.
+* `StartedWith` is the **first day's** total, not the first row entered — several
+  orders on the opening day are one act of funding it, and recording an older
+  transaction later moves where the story starts. `AddedSince` is
+  `TotalIn − StartedWith`, taken as a difference so it cannot drift from `TotalIn`
+  by a rounding step.
+* The percentage measures against `Baseline` (`StartedWith + AddedSince`), not
+  against the opening balance alone: money added is capital at risk too.
+* Withdrawals need no special handling. Selling turns an asset into cash and the
+  cash stays counted in `Now`, so the balance does not fall and nothing has to be
+  added back. Money genuinely spent out of the portfolio is not recorded at all.
+* The "you added" column exists so the subtraction is **visible**. A reader who
+  cannot see why the profit is smaller than the balance grew will assume the
+  figure is wrong, and the sentence underneath spells the same thing out.
+
+### 14. Commission
 
 * Kept in its own `Fee` column, never folded into `AveragePrice`. Folding it in
   would keep the totals right while corrupting the one number the row exists to
@@ -292,7 +314,7 @@ with three views: Portfolio, Markets and Alerts.
   gross — it is checked against the market price to catch typos, and netting a fee
   off it would make every sale look like it happened below the market.
 
-### 14. Currency, inflation and benchmarks
+### 15. Currency, inflation and benchmarks
 
 * `CurrencyEffect` splits a foreign holding's return using
   `value / cost = (asset return in local currency) × (rate at purchase / rate now)`.
@@ -314,7 +336,7 @@ with three views: Portfolio, Markets and Alerts.
   wins. A holding older than the fetched window is measured from the start of it
   rather than dropped (`EntryCloseOn`).
 
-### 15. Dividends
+### 16. Dividends
 
 * `DividendEstimate.CanPayDividends` filters by **symbol shape**, not catalog
   category, so it also holds for a hand-typed ticker. Crypto pairs, `=F`, `=X`,
@@ -326,7 +348,7 @@ with three views: Portfolio, Markets and Alerts.
   tax, a payment the broker has not passed on, or a figure copied from a real
   statement — so `DividendReviewWindow` proposes and the user accepts.
 
-### 16. Notifications
+### 17. Notifications
 
 * Alerts show a `NotificationWindow` in the corner, not a `MessageBox`. The modal
   version was wrong twice over: it took keyboard focus from whatever the user was
@@ -336,7 +358,7 @@ with three views: Portfolio, Markets and Alerts.
   `FLASHW_TIMERNOFG` covers the case where the notice is behind something or
   nobody is at the desk. Hovering pauses the countdown.
 
-### 17. Settings
+### 18. Settings
 
 * `Settings` is a key/value table: inflation rate, benchmark choice, allocation
   targets. They belong to the **portfolio**, not the machine, so they travel with a
@@ -349,7 +371,7 @@ with three views: Portfolio, Markets and Alerts.
   not the app. Targets are **not** forced to add to 100 — someone may deliberately
   leave a slice unplanned, and refusing to save would lose the work.
 
-### 18. Backups
+### 19. Backups
 
 * `BackupService.WriteTo` uses SQLite's `VACUUM INTO`, not `File.Copy`. A plain
   copy taken mid-write can capture a half-applied transaction and misses the
@@ -363,7 +385,7 @@ with three views: Portfolio, Markets and Alerts.
   thing the app can do and the files differ only by a date in the name.
 * Daily backups prune to the last 7; a `before-restore-` copy is never pruned.
 
-### 19. XAML resources
+### 20. XAML resources
 
 * `XamlResourceTests` reads every `.xaml` as text and checks each
   `{StaticResource X}` against the `x:Key`s that exist. This is the one class of

@@ -1880,35 +1880,63 @@ public partial class MainWindow : Window
         return (value, cost);
     }
 
+    /// <summary>
+    /// Fills in where the balance started, what was added to it, and where it is now.
+    ///
+    /// "Opened with $1,000, have $1,600" reads as a $600 gain and stops being true
+    /// the moment any money is paid in — $500 added raises the balance by $500
+    /// without a holding having moved. What was added is therefore subtracted before
+    /// the profit is worked out, and given a column of its own so the subtraction is
+    /// visible rather than something the reader has to take on trust.
+    /// </summary>
     private void UpdateHistorySummary()
     {
         var (value, cost) = LiveTotals();
 
+        var journey = BalanceJourney.Build(
+            CashFlowLedger.Build(PortfolioItems.ToList(), Sales.ToList()),
+            value);
+
         if (_history.Count == 0 && cost <= 0)
         {
+            JourneyStartText.Text = "$ 0.00";
+            JourneyStartDateText.Text = string.Empty;
+            JourneyAddedText.Text = "$ 0.00";
+            JourneyAddedNoteText.Text = string.Empty;
+            JourneyArrowText.Text = string.Empty;
+            JourneyVerdictText.Visibility = Visibility.Collapsed;
+
             HistoryValueText.Text = "$ 0.00";
             HistoryChangeText.Text = "-";
-            HistoryCostText.Text = "$ 0.00";
+            HistoryCostText.Text = string.Empty;
             return;
         }
+
+        JourneyStartText.Text = journey.StartedWithFormatted;
+        JourneyStartDateText.Text = journey.StartedOnFormatted;
+        JourneyAddedText.Text = journey.AddedSinceFormatted;
+        JourneyAddedNoteText.Text = journey.TopUpSummary;
 
         // Portfolio totals always use 2 decimals, like the summary cards. PriceFormat.Money
         // scales its digits to the magnitude, which is right for a unit price spanning
         // SHIB to Bitcoin but wrong here: it renders a small change as "$ 0.3087".
         HistoryValueText.Text = $"$ {value:N2}";
-        HistoryCostText.Text = $"$ {cost:N2}";
+        HistoryCostText.Text = $"{journey.BaselineFormatted} put in altogether";
 
         // Value against what was paid, NOT value now against value then. Comparing the
         // ends of the line counts money paid in during the period as if it were a gain:
         // adding a second gold purchase mid-period showed "+104%" when the holdings had
         // barely moved.
-        var profit = value - cost;
-        var percentage = cost > 0 ? profit / cost * 100m : 0m;
-
-        HistoryChangeText.Text = cost > 0
-            ? $"{(profit >= 0 ? "+" : "-")}$ {Math.Abs(profit):N2}  ({percentage:+0.00;-0.00;0.00}%)"
+        HistoryChangeText.Text = journey.HasData
+            ? $"{journey.ProfitLossFormatted}  ({journey.PercentageFormatted})"
             : "-";
-        HistoryChangeText.Foreground = Brush(profit >= 0 ? "#34D399" : "#F87171");
+        HistoryChangeText.Foreground = Brush(journey.Color);
+
+        JourneyArrowText.Text = journey.HasData ? journey.Arrow : string.Empty;
+        JourneyArrowText.Foreground = Brush(journey.Color);
+
+        JourneyVerdictText.Text = journey.Verdict;
+        JourneyVerdictText.Visibility = journey.HasData ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>

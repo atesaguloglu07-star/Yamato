@@ -1488,29 +1488,78 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,16">
-                                <StackPanel Margin="0,0,44,0">
-                                    <TextBlock Text="VALUE NOW" Style="{StaticResource MicroLabel}"/>
+                            <!-- Where it started, what was added, where it is now.
+
+                                 "Opened with $1,000, have $1,600" reads as a $600
+                                 gain and stops being true the moment any money is
+                                 added: paying in $500 raises the balance $500
+                                 without a holding having moved. So what was added
+                                 is subtracted before the profit is worked out, and
+                                 shown in its own column so the subtraction is
+                                 visible rather than something the reader has to
+                                 take on trust. -->
+                            <Grid Grid.Row="0" Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" Margin="0,0,26,0">
+                                    <TextBlock Text="STARTED WITH" Style="{StaticResource MicroLabel}"/>
+                                    <TextBlock x:Name="JourneyStartText" Text="$ 0.00"
+                                               Foreground="{StaticResource TextSecondary}"
+                                               FontSize="21" FontWeight="Bold" Margin="0,5,0,0"/>
+                                    <TextBlock x:Name="JourneyStartDateText" Text=""
+                                               Style="{StaticResource MetricNote}"/>
+                                </StackPanel>
+
+                                <TextBlock Grid.Column="1" Text="+" Foreground="{StaticResource TextMuted}"
+                                           FontSize="17" VerticalAlignment="Center" Margin="0,0,26,10"/>
+
+                                <StackPanel Grid.Column="2" Margin="0,0,26,0">
+                                    <TextBlock Text="YOU ADDED" Style="{StaticResource MicroLabel}"/>
+                                    <TextBlock x:Name="JourneyAddedText" Text="$ 0.00" Foreground="#60A5FA"
+                                               FontSize="21" FontWeight="Bold" Margin="0,5,0,0"/>
+                                    <TextBlock x:Name="JourneyAddedNoteText" Text=""
+                                               Style="{StaticResource MetricNote}"/>
+                                </StackPanel>
+
+                                <TextBlock Grid.Column="3" Text="→" Foreground="{StaticResource TextMuted}"
+                                           FontSize="17" VerticalAlignment="Center" Margin="0,0,26,10"/>
+
+                                <StackPanel Grid.Column="4" Margin="0,0,34,0">
+                                    <TextBlock Text="BALANCE NOW" Style="{StaticResource MicroLabel}"/>
                                     <TextBlock x:Name="HistoryValueText" Text="$ 0.00" Foreground="White"
                                                FontSize="23" FontWeight="Bold" Margin="0,5,0,0"/>
+                                    <TextBlock x:Name="HistoryCostText" Text=""
+                                               Style="{StaticResource MetricNote}"/>
                                 </StackPanel>
-                                <StackPanel Margin="0,0,44,0">
-                                    <TextBlock Text="PROFIT / LOSS" Style="{StaticResource MicroLabel}"/>
-                                    <TextBlock x:Name="HistoryChangeText" Text="-"
-                                               Foreground="{StaticResource PositiveSoftBrush}"
-                                               FontSize="23" FontWeight="Bold" Margin="0,5,0,0"/>
-                                </StackPanel>
-                                <StackPanel>
-                                    <TextBlock Text="INVESTED" Style="{StaticResource MicroLabel}"/>
-                                    <TextBlock x:Name="HistoryCostText" Text="$ 0.00"
-                                               Foreground="{StaticResource TextSecondary}"
-                                               FontSize="23" FontWeight="Bold" Margin="0,5,0,0"/>
-                                </StackPanel>
-                            </StackPanel>
 
-                            <Border Grid.Row="1" x:Name="ChartHost" Background="#111C33" CornerRadius="10"
+                                <StackPanel Grid.Column="5">
+                                    <TextBlock Text="EARNED BY THE HOLDINGS" Style="{StaticResource MicroLabel}"
+                                               Foreground="#8FA9D4"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                        <TextBlock x:Name="JourneyArrowText" Text="" FontSize="12"
+                                                   VerticalAlignment="Center" Margin="0,2,8,0"/>
+                                        <TextBlock x:Name="HistoryChangeText" Text="-"
+                                                   Foreground="{StaticResource PositiveSoftBrush}"
+                                                   FontSize="23" FontWeight="Bold"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock x:Name="JourneyVerdictText" Grid.Row="1" Text=""
+                                       Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap"
+                                       LineHeight="18" Margin="0,0,0,16" Visibility="Collapsed"/>
+
+                            <Border Grid.Row="2" x:Name="ChartHost" Background="#111C33" CornerRadius="10"
                                     Padding="12" SizeChanged="ChartHost_SizeChanged" Height="260">
                                 <Grid>
                                     <Canvas x:Name="ChartCanvas" ClipToBounds="True"/>
@@ -1521,7 +1570,7 @@
                                 </Grid>
                             </Border>
 
-                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
+                            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
                                 <Border Background="{StaticResource AccentBrush}" Width="14" Height="3"
                                         VerticalAlignment="Center" CornerRadius="2"/>
                                 <TextBlock Text="Portfolio value" Foreground="{StaticResource TextSecondary}"
@@ -1541,7 +1590,7 @@
                                 </StackPanel>
                             </StackPanel>
 
-                            <TextBlock x:Name="BenchmarkVerdictText" Grid.Row="3" Text=""
+                            <TextBlock x:Name="BenchmarkVerdictText" Grid.Row="4" Text=""
                                        Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap"
                                        Margin="0,12,0,0" Visibility="Collapsed"/>
                         </Grid>
