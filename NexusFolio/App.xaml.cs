@@ -17,6 +17,13 @@ public partial class App : Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Before anything else, and before the database is opened.
+        if (!ClaimSingleInstance())
+        {
+            Shutdown();
+            return;
+        }
+
         // Culture is set BEFORE base.OnStartup on purpose: that call follows
         // StartupUri and builds MainWindow, so anything configured after it arrives
         // too late — the DatePicker had already picked up the machine's format.
@@ -26,6 +33,73 @@ public partial class App : Application
 
         base.OnStartup(e);
     }
+
+    /// <summary>
+    /// Held for the life of the process. Windows releases it when the process ends,
+    /// including a crash, so a copy that dies badly does not lock the app out.
+    /// </summary>
+    private static Mutex? _instanceLock;
+
+    /// <summary>
+    /// Makes sure only one copy runs at a time, and raises the existing one instead
+    /// of opening a second.
+    ///
+    /// Two copies share one SQLite file. Most of the time that is survivable — each
+    /// reads the portfolio fresh every ten seconds — but not all of it is: a restore
+    /// swaps the file out from under the other copy, both take a daily backup, and a
+    /// setting saved in one is silently overwritten by the other's stale value on its
+    /// next write. None of that announces itself.
+    ///
+    /// "Local\" scopes the name to the logged-in user, so two people on the same
+    /// machine each get their own copy — they have separate portfolios anyway.
+    /// </summary>
+    /// <returns>False when another copy already has it.</returns>
+    private static bool ClaimSingleInstance()
+    {
+        _instanceLock = new Mutex(initiallyOwned: true, @"Local\NexusFolio.SingleInstance", out var isFirst);
+
+        if (isFirst) return true;
+
+        RaiseExistingWindow();
+        return false;
+    }
+
+    /// <summary>
+    /// Brings the copy that is already running to the front.
+    ///
+    /// Without this, launching the app again would appear to do nothing at all when
+    /// the existing window is minimised — which reads as a broken shortcut, and is
+    /// worse than the duplicate window this replaces.
+    /// </summary>
+    private static void RaiseExistingWindow()
+    {
+        var current = Environment.ProcessId;
+
+        foreach (var process in System.Diagnostics.Process.GetProcessesByName("NexusFolio"))
+        {
+            using (process)
+            {
+                if (process.Id == current) continue;
+
+                var handle = process.MainWindowHandle;
+                if (handle == IntPtr.Zero) continue;
+
+                // SW_RESTORE first: SetForegroundWindow on a minimised window leaves
+                // it minimised and merely flashes its taskbar button.
+                ShowWindow(handle, SwRestore);
+                SetForegroundWindow(handle);
+                return;
+            }
+        }
+    }
+
+    private const int SwRestore = 9;
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
 
     /// <summary>
     /// Wires the close button that the dialog window template draws.

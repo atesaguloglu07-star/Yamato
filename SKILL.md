@@ -120,6 +120,13 @@ with three views: Portfolio, Markets and Alerts.
 
 * Views are `Grid`s toggled by `Visibility` from the sidebar buttons — an SPA-like
   structure in one window.
+* **One copy at a time**, held by a `Local\` named mutex claimed in `App.OnStartup`
+  before the database is opened. Two copies share one SQLite file: a restore swaps
+  it out from under the other, both take a daily backup, and a setting saved in one
+  is overwritten by the other's stale value on its next write — none of which
+  announces itself. A second launch raises the existing window instead
+  (`SW_RESTORE` first, or `SetForegroundWindow` on a minimised window merely
+  flashes its taskbar button and the launch appears to do nothing).
 * A `DispatcherTimer` refreshes every **10 seconds**, asynchronously. The market list
   goes every second pass, so it lands on 20. These are one constant and one multiplier
   at the top of the file — quote the code, not a remembered number, when changing them.
