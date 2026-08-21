@@ -239,7 +239,13 @@ public static class PortfolioSeriesBuilder
                 var close = CloseOn(series.Points, date);
                 if (close is null) continue; // price unknown this far back
 
-                cost += position.AveragePrice * position.Quantity;
+                // TotalCost, not price × quantity: the commission is part of what the
+                // lot cost, and it is counted that way everywhere else — including the
+                // hand-priced branch above and the live totals this series is compared
+                // against. Leaving it out here made the history's cost line sit below
+                // the live one by the fees, so every period return started life with a
+                // free gain the size of the commission.
+                cost += position.TotalCost;
                 value += close.Value * position.Quantity;
                 contributed = true;
             }

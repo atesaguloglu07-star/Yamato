@@ -80,6 +80,71 @@ public class PerformanceBreakdownTests
         Assert.Equal(20m, Find(periods, "This month").Gain);
     }
 
+    // --- The denominator: money added earns, so it has to count -------------
+
+    [Fact]
+    public void Build_DividesByTheMoneyThatWasActuallyWorking()
+    {
+        // The bug this covers, with the shape it had in real data: a portfolio opened
+        // small and topped up hard. $20 on the 1st, $100 by the 11th, worth $110 on the
+        // 21st — a $10 gain earned mostly by the $80 that arrived halfway through.
+        //
+        // Dividing by the opening $20 called that 50%. The $80 was in the numerator,
+        // because it earned, and missing from the denominator, as though it had never
+        // arrived. Weighted by the days each sum stood — ten days at $20, ten at $100 —
+        // the money at work averages $60, and $10 on $60 is 16.67%.
+        var history = new[]
+        {
+            P(D(2026, 8, 1), 20m, 20m),
+            P(D(2026, 8, 11), 100m, 100m)
+        };
+
+        var periods = PerformanceBreakdown.Build(history, liveValue: 110m, liveCost: 100m,
+                                                 now: new DateTime(2026, 8, 21));
+
+        var month = Find(periods, "This month");
+
+        Assert.Equal(10m, month.Gain);
+        Assert.Equal(16.67m, Math.Round(month.Percentage, 2));
+    }
+
+    [Fact]
+    public void Build_BarelyCreditsMoneyThatOnlyArrivedYesterday()
+    {
+        // Same $10 gain, but the top-up landed on the 20th instead of the 11th. The new
+        // money was there for one day of twenty, so it barely moves the denominator:
+        // nineteen days at $20 and one at $100 averages $24, and the return stays high
+        // because the small opening balance is what earned it.
+        var history = new[]
+        {
+            P(D(2026, 8, 1), 20m, 20m),
+            P(D(2026, 8, 20), 100m, 100m)
+        };
+
+        var periods = PerformanceBreakdown.Build(history, liveValue: 110m, liveCost: 100m,
+                                                 now: new DateTime(2026, 8, 21));
+
+        Assert.Equal(41.67m, Math.Round(Find(periods, "This month").Percentage, 2));
+    }
+
+    [Fact]
+    public void Build_ChargesTheWholeWindowWhenTheMoneyWasThereThroughout()
+    {
+        // Nothing added: every day of the window is the same $100, so the average is
+        // $100 and the percentage is the plain return. The weighting must not distort
+        // the ordinary case.
+        var history = new[]
+        {
+            P(D(2026, 7, 31), 100m, 100m),
+            P(D(2026, 8, 10), 105m, 100m)
+        };
+
+        var periods = PerformanceBreakdown.Build(history, liveValue: 130m, liveCost: 100m,
+                                                 now: new DateTime(2026, 8, 21));
+
+        Assert.Equal(30m, Find(periods, "This month").Percentage);
+    }
+
     // --- Window boundaries ---------------------------------------------------
 
     [Fact]

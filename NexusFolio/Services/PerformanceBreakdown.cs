@@ -36,7 +36,7 @@ public static class PerformanceBreakdown
         var results = new List<PeriodReturn>();
 
         foreach (var (label, start) in Windows(today))
-            results.Add(Measure(history, liveValue, liveCost, label, start));
+            results.Add(Measure(history, liveValue, liveCost, label, start, today));
 
         return results;
     }
@@ -66,7 +66,7 @@ public static class PerformanceBreakdown
 
     private static PeriodReturn Measure(
         IReadOnlyList<HistoryPoint> history, decimal liveValue, decimal liveCost,
-        string label, DateOnly start)
+        string label, DateOnly start, DateOnly today)
     {
         var empty = new PeriodReturn { Label = label, HasData = false };
 
@@ -96,10 +96,10 @@ public static class PerformanceBreakdown
         var from = baseline.Value;
         var gain = (liveValue - liveCost) - from.ProfitLoss;
 
-        // Measured against the money that was already working at the start of the
-        // window. When the portfolio began inside the window there is nothing to
-        // divide by, so what is invested now is used instead.
-        var basis = from.Cost > 0 ? from.Cost : liveCost;
+        // The window opens on the baseline's own date when the portfolio is younger
+        // than the question, and on the date asked for otherwise.
+        var opened = partial ? from.Date : start;
+        var basis = AverageCapital(history, from, opened, liveCost, today);
 
         return new PeriodReturn
         {
@@ -110,5 +110,70 @@ public static class PerformanceBreakdown
             From = from.Date,
             IsPartial = partial
         };
+    }
+
+    /// <summary>
+    /// The money actually at work over the window, averaged across the days it stood
+    /// there.
+    ///
+    /// The obvious denominator — what was invested on the opening day — is wrong for
+    /// any window money was added during, and not by a little. A portfolio that opened
+    /// with $23 and was topped up to $88 four days later earned its gain on the $88,
+    /// but dividing by the opening $23 reported a 46% return where the honest figure
+    /// was nearer 15%. The money added is in the numerator, because it earned, and
+    /// absent from the denominator, as though it had never arrived. The smaller the
+    /// opening day is against the top-ups, the more the percentage inflates — so the
+    /// figure is at its most wrong exactly when someone has just started investing.
+    ///
+    /// Each day's capital is therefore weighted by how long it stood. Weighted by days
+    /// rather than by readings, because the readings are trading days: a deposit made
+    /// on a Friday would otherwise have the whole weekend counted as one day. A dollar
+    /// present for one day of a thirty-day window contributes a thirtieth of itself,
+    /// which is what "the money that earned this" means.
+    ///
+    /// This keeps Gain and Percentage reconcilable — the percentage is the gain over a
+    /// real quantity of money — which a time-weighted return would not.
+    /// </summary>
+    private static decimal AverageCapital(
+        IReadOnlyList<HistoryPoint> history,
+        HistoryPoint from,
+        DateOnly opened,
+        decimal liveCost,
+        DateOnly today)
+    {
+        var cost = from.Cost;
+        var since = opened;
+
+        decimal weighted = 0m;
+        var days = 0;
+
+        foreach (var point in history)
+        {
+            if (point.Date <= opened) continue;
+            if (point.Date > today) break;
+
+            var span = point.Date.DayNumber - since.DayNumber;
+            weighted += cost * span;
+            days += span;
+
+            cost = point.Cost;
+            since = point.Date;
+        }
+
+        // The stretch from the last reading to now, at what is invested today. Without
+        // it the most recent deposit is missing from the denominator altogether, which
+        // is the error this method exists to remove.
+        var tail = today.DayNumber - since.DayNumber;
+        if (tail > 0)
+        {
+            weighted += liveCost * tail;
+            days += tail;
+        }
+
+        // A window with no elapsed days — "today", before a close has been recorded for
+        // it — has nothing to average, so the capital at its open stands.
+        if (days <= 0) return from.Cost > 0 ? from.Cost : liveCost;
+
+        return weighted / days;
     }
 }

@@ -165,6 +165,32 @@ public class PortfolioSeriesBuilderTests
     }
 
     [Fact]
+    public void Build_CountsTheCommissionInTheCostLine()
+    {
+        // The history's cost line has to be built the same way as the live one, and the
+        // live one includes the commission. It did not here, so the two sat apart by
+        // the fees: the chart showed a gain the size of the commission that no holding
+        // had earned, and every period return inherited it.
+        var positions = new[] { Position("AAPL", 2m, 100m, D(2026, 1, 1)) };
+        positions[0].Fee = 5m;
+
+        var series = new Dictionary<string, SymbolSeries>
+        {
+            ["AAPL"] = Series("AAPL", "USD", (1, 5, 100m))
+        };
+
+        var points = PortfolioSeriesBuilder.Build(
+            positions, Array.Empty<SaleItem>(), series, new[] { D(2026, 1, 5) });
+
+        Assert.Equal(205m, points[0].Cost);
+
+        // Flat on the price, and $5 down once the commission is counted — which is
+        // what the account statement says.
+        Assert.Equal(200m, points[0].Value);
+        Assert.Equal(-5m, points[0].ProfitLoss);
+    }
+
+    [Fact]
     public void Build_IgnoresAPositionBeforeItWasBought()
     {
         // Owning nothing on a date must not show as a loss, and must not add cost.

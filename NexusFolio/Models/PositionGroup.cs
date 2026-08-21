@@ -117,18 +117,12 @@ public class PositionGroup : INotifyPropertyChanged
     public int HoldingDays => Math.Max(0, (DateTime.Now.Date - FirstPurchase.Date).Days);
 
     /// <summary>
-    /// Return scaled to a year, so holdings of different ages can be compared.
-    /// Under a week it is not reported: annualising two days of noise produces
-    /// spectacular numbers that mean nothing.
+    /// Return at an annual rate, so holdings of different ages can be compared.
+    /// Compounded, and withheld under three months — see
+    /// <see cref="PortfolioItem.Annualize"/> for why both of those matter.
     /// </summary>
-    public decimal? AnnualizedReturn
-    {
-        get
-        {
-            if (HoldingDays < 7 || TotalCost <= 0) return null;
-            return ProfitLossPercentage * 365m / HoldingDays;
-        }
-    }
+    public decimal? AnnualizedReturn =>
+        TotalCost <= 0 ? null : PortfolioItem.Annualize(ProfitLossPercentage, HoldingDays);
 
     /// <summary>How many of the lots the price service could not value.</summary>
     public int UnpricedLotCount { get; private set; }

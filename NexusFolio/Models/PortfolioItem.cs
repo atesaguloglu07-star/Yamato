@@ -318,16 +318,49 @@ public class PortfolioItem : INotifyPropertyChanged
     public int HoldingDays => Math.Max(0, (DateTime.Now.Date - PurchaseDate.Date).Days);
 
     /// <summary>
-    /// Return scaled to a year. Withheld under a week: annualising a couple of days
-    /// of movement produces impressive figures that mean nothing.
+    /// Return at an annual rate — what this holding would come to over a year if it
+    /// carried on the way it has.
     /// </summary>
-    public decimal? AnnualizedReturn
+    public decimal? AnnualizedReturn =>
+        TotalCost <= 0 ? null : Annualize(ProfitLossPercentage, HoldingDays);
+
+    /// <summary>
+    /// Below this, no annual rate is reported at all.
+    ///
+    /// Three months rather than the week it used to be. A week was nowhere near
+    /// enough: a holding up 23% over seven days came out as +1,197% a year, which is
+    /// not a forecast anybody would defend, printed in the same quiet grey as the
+    /// figures that are. The shorter the window, the more the number is a single
+    /// week's noise multiplied by fifty-two — and the multiplication is what makes it
+    /// look like a finding.
+    /// </summary>
+    public const int MinimumDaysToAnnualize = 90;
+
+    /// <summary>
+    /// Compounds a return out to a year.
+    ///
+    /// Compounded, not scaled. Multiplying a period return by 365/days is simple
+    /// interest and answers a different question: 1% a month is 12.68% a year, not
+    /// 12%, and the gap widens with every point of return. "Annualized" has one
+    /// accepted meaning and this is it.
+    ///
+    /// Done in double because decimal has no Pow, and returned as decimal to match
+    /// everything it will be displayed beside.
+    /// </summary>
+    /// <param name="percentage">The return over the period, as a percentage.</param>
+    /// <param name="days">How long the period was.</param>
+    /// <returns>The annual rate as a percentage, or null when the period is too short to say.</returns>
+    public static decimal? Annualize(decimal percentage, int days)
     {
-        get
-        {
-            if (HoldingDays < 7 || TotalCost <= 0) return null;
-            return ProfitLossPercentage * 365m / HoldingDays;
-        }
+        if (days < MinimumDaysToAnnualize) return null;
+
+        var growth = 1m + (percentage / 100m);
+
+        // Everything lost. Compounding zero or less has no real answer, and -100% a
+        // year is both the truth and the floor: you cannot lose more than all of it.
+        if (growth <= 0m) return -100m;
+
+        return (decimal)((Math.Pow((double)growth, 365.0 / days) - 1.0) * 100.0);
     }
 
     public string HoldingLabel => HoldingDays switch

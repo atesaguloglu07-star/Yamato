@@ -50,6 +50,13 @@ public class CategoryPerformance
         IReadOnlyDictionary<string, string> categoryBySymbol)
     {
         var rows = positions
+            // Only lots that can be valued today. Counting an unpriced lot's cost
+            // against a value of zero reported the whole of it as a loss, so a single
+            // symbol the price service does not carry dragged its entire category into
+            // the red — a claim about a missing quote dressed up as a market movement.
+            // The rest of the app already excludes them from both sides; this was the
+            // one place that took the cost and left the value behind.
+            .Where(p => p.HasPrice)
             .GroupBy(p => categoryBySymbol.TryGetValue(p.Symbol, out var c) ? c : "Other",
                      StringComparer.OrdinalIgnoreCase)
             .Select(g => new

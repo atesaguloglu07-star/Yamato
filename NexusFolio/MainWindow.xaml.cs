@@ -1915,6 +1915,25 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
+    /// What the lots the price service cannot value cost to open.
+    ///
+    /// Needed wherever the money paid in is counted from the ledger — which knows
+    /// every purchase — while the value beside it comes from <see cref="LiveTotals"/>,
+    /// which knows only the priced ones. Left unreconciled, an unpriced holding is
+    /// money in with nothing to show for it, and the gap is reported as a loss of
+    /// exactly its cost.
+    /// </summary>
+    private decimal UnpricedCost()
+    {
+        decimal cost = 0m;
+
+        foreach (var item in PortfolioItems)
+            if (!item.HasPrice) cost += item.TotalCost;
+
+        return cost;
+    }
+
+    /// <summary>
     /// Fills in where the balance started, what was added to it, and where it is now.
     ///
     /// "Opened with $1,000, have $1,600" reads as a $600 gain and stops being true
@@ -1927,9 +1946,16 @@ public partial class MainWindow : Window
     {
         var (value, cost) = LiveTotals();
 
+        // The ledger counts every purchase, priced or not, because it is about money
+        // that left the account. LiveTotals counts only what can be valued. Carrying
+        // the unpriced lots at what they cost puts both sides over the same holdings:
+        // they neither help nor hurt the profit, which is the honest answer for a
+        // holding whose price is unknown — rather than a loss of its whole cost, which
+        // is what subtracting a baseline that includes them from a value that does not
+        // produced.
         var journey = BalanceJourney.Build(
             CashFlowLedger.Build(PortfolioItems.ToList(), Sales.ToList()),
-            value);
+            value + UnpricedCost());
 
         if (_history.Count == 0 && cost <= 0)
         {

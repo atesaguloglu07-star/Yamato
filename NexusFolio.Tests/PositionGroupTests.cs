@@ -84,14 +84,53 @@ public class PositionGroupTests
     }
 
     [Fact]
-    public void AnnualizedReturnScalesToAYear()
+    public void AnnualizedReturnCompoundsRatherThanScales()
     {
-        // 10% over 73 days is 50% a year (365 / 73 = 5).
+        // Doubled over two years. Compounded that is 41.42% a year, because
+        // 1.4142² = 2. Scaling the period return by 365/days — what this used to do —
+        // would call it 50%, which is the rate at which money does not double.
         var group = new PositionGroup("X");
-        group.Refresh(new[] { Lot(1m, 100m, 110m, daysAgo: 73) });
+        group.Refresh(new[] { Lot(1m, 100m, 200m, daysAgo: 730) });
 
         Assert.NotNull(group.AnnualizedReturn);
-        Assert.Equal(50m, Math.Round(group.AnnualizedReturn!.Value, 2));
+        Assert.Equal(41.42m, Math.Round(group.AnnualizedReturn!.Value, 2));
+    }
+
+    [Fact]
+    public void AnnualizedReturnIsWithheldUnderThreeMonths()
+    {
+        // A week was the old floor and it was nowhere near enough: a real holding up
+        // 23% in seven days came out as +1,197% a year, printed in the same quiet grey
+        // as the figures that mean something.
+        var group = new PositionGroup("X");
+        group.Refresh(new[] { Lot(1m, 100m, 123m, daysAgo: 7) });
+
+        Assert.Null(group.AnnualizedReturn);
+
+        group.Refresh(new[] { Lot(1m, 100m, 123m, daysAgo: 89) });
+        Assert.Null(group.AnnualizedReturn);
+
+        group.Refresh(new[] { Lot(1m, 100m, 123m, daysAgo: 90) });
+        Assert.NotNull(group.AnnualizedReturn);
+    }
+
+    [Fact]
+    public void LosingEverythingAnnualisesToMinusOneHundred()
+    {
+        // Compounding a growth factor of zero or less has no real answer — a fractional
+        // power of a negative number is not a real number at all — and -100% a year is
+        // both the truth and the floor: you cannot lose more than all of it.
+        Assert.Equal(-100m, PortfolioItem.Annualize(-100m, 200));
+        Assert.Equal(-100m, PortfolioItem.Annualize(-140m, 200));
+    }
+
+    [Fact]
+    public void OverExactlyAYearTheRateIsTheReturnItself()
+    {
+        // A year is a year: whatever the period return, over 365 days the annual rate
+        // is the same number back again.
+        Assert.Equal(37m, Math.Round(PortfolioItem.Annualize(37m, 365)!.Value, 6));
+        Assert.Equal(-19m, Math.Round(PortfolioItem.Annualize(-19m, 365)!.Value, 6));
     }
 
     [Fact]
@@ -351,7 +390,8 @@ public class PositionGroupTests
     public void APurchaseTooNewToAnnualiseSaysSo()
     {
         Assert.Equal("—", Lot(1m, 100m, 110m, daysAgo: 3).AnnualizedLabel);
-        Assert.Contains("/yr", Lot(1m, 100m, 110m, daysAgo: 73).AnnualizedLabel);
+        Assert.Equal("—", Lot(1m, 100m, 110m, daysAgo: 73).AnnualizedLabel);
+        Assert.Contains("/yr", Lot(1m, 100m, 110m, daysAgo: 120).AnnualizedLabel);
     }
 
     // --- Category breakdown ------------------------------------------------
@@ -382,6 +422,32 @@ public class PositionGroupTests
 
         Assert.Equal(50m, rows.Single(r => r.Category == "Crypto").ProfitLoss);
         Assert.Equal(-10m, rows.Single(r => r.Category == "Commodities").ProfitLoss);
+    }
+
+    [Fact]
+    public void ACategoryIgnoresHoldingsItCannotPrice()
+    {
+        // An unpriced lot is worth zero arithmetically, so counting its cost against
+        // that reported the whole of it as a loss — and one symbol the price service
+        // does not carry dragged its entire category into the red. That is a claim
+        // about a missing quote, not about the market.
+        var positions = new[]
+        {
+            At("BTC-USD", 1m, 100m, 150m),      // priced: +50
+            At("AFA", 1000m, 1m, 0m)            // a TEFAS fund with no quote yet
+        };
+        var map = new Dictionary<string, string>
+        {
+            ["BTC-USD"] = "Crypto",
+            ["AFA"] = "Crypto"
+        };
+
+        var crypto = CategoryPerformance.Build(positions, map).Single();
+
+        Assert.Equal(100m, crypto.Cost);
+        Assert.Equal(150m, crypto.Value);
+        Assert.Equal(50m, crypto.ProfitLoss);
+        Assert.Equal(1, crypto.AssetCount);
     }
 
     [Fact]
