@@ -2340,6 +2340,12 @@
     "quote": "usd"
   },
   {
+    "symbol": "KPEKS.IS",
+    "name": "Kapeks Kimya",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
     "symbol": "KRDMA.IS",
     "name": "Kardemir Karabük Demir Çelik (KRDMA)",
     "category": "Turkish Stocks",
@@ -3404,6 +3410,12 @@
   {
     "symbol": "TGSAS.IS",
     "name": "Tgs Dış",
+    "category": "Turkish Stocks",
+    "quote": "usd"
+  },
+  {
+    "symbol": "TKNKA.IS",
+    "name": "Teknika Plast Teknik Kalıp Plastik",
     "category": "Turkish Stocks",
     "quote": "usd"
   },

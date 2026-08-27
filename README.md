@@ -42,7 +42,7 @@ so every position in the portfolio is comparable.
 * 🧮 **Buy the same asset again and it reads as one holding** — a summary row shows total quantity, weighted average cost and combined profit; expand it to see what each individual purchase cost and when.
 * 🔍 **Profit in detail** — open, realized and dividends totalled into one figure; profit split by category; how long each position has been held and what that is worth annualised.
 * 📈 **Performance history** — a value-vs-invested chart over 1M / 3M / 1Y, rebuilt from your purchase dates and historical closes, so it is useful from the first day rather than only going forward.
-* 📊 **Wide market coverage** — 986 assets, including most of Borsa Istanbul (621 companies), plus crypto, US stocks, mutual funds, ETFs, commodities, indices and forex.
+* 📊 **Wide market coverage** — 988 assets, including most of Borsa Istanbul (621 companies), plus crypto, US stocks, mutual funds, ETFs, commodities, indices and forex.
 * 🆕 **New listings** — companies that IPO on Borsa Istanbul are in the catalog, so a recent listing can be found by name instead of by memorising its ticker. `XHARZ.IS` tracks the BIST IPO index as a whole.
 * ⚖️ **Gram gold and silver** — held by the gram as they are in Turkey, priced automatically from the ounce contracts. A 0.10 g holding reads as `0.1`, not `0.0032151`.
 * 🏦 **Funds** — US mutual funds (VFIAX, FCNTX, VBTLX…) and Borsa Istanbul ETFs, priced live like anything else.
