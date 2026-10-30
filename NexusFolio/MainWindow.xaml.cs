@@ -1711,28 +1711,43 @@ public partial class MainWindow : Window
         ChartCanvas.Children.Clear();
         HistoryStatusText.Text = string.Empty;
 
-        var positions = PortfolioItems.ToList();
-        var sales = Sales.ToList();
+        // Reached only through async void click handlers (NavPerformance, HistoryRange,
+        // …), so anything that escapes here tears the whole app down rather than just
+        // failing the chart. The live refresh loop already guards itself this way; the
+        // Performance path did not, which is how a short Yahoo series could close the app.
+        try
+        {
+            var positions = PortfolioItems.ToList();
+            var sales = Sales.ToList();
 
-        // Always a year, whichever range the chart is set to — see _fullHistory.
-        var history = await _historyService.BuildAsync(positions, sales, HistoryRange.OneYear);
+            // Always a year, whichever range the chart is set to — see _fullHistory.
+            var history = await _historyService.BuildAsync(positions, sales, HistoryRange.OneYear);
 
-        // The range was changed while this was in flight.
-        if (requestId != _historyRequestId) return;
+            // The range was changed while this was in flight.
+            if (requestId != _historyRequestId) return;
 
-        _fullHistory = history.Points;
-        HistoryStatusText.Text = history.Warning ?? string.Empty;
+            _fullHistory = history.Points;
+            HistoryStatusText.Text = history.Warning ?? string.Empty;
 
-        ApplyChartWindow();
-        UpdateHistorySummary();
-        UpdatePeriodBreakdown();
-        RedrawChart();
+            ApplyChartWindow();
+            UpdateHistorySummary();
+            UpdatePeriodBreakdown();
+            RedrawChart();
 
-        await LoadBenchmarkAsync(requestId);
-        if (requestId != _historyRequestId) return;
-        RedrawChart();
+            await LoadBenchmarkAsync(requestId);
+            if (requestId != _historyRequestId) return;
+            RedrawChart();
 
-        await LoadCurrencyEffectAsync(requestId);
+            await LoadCurrencyEffectAsync(requestId);
+        }
+        catch (Exception ex)
+        {
+            if (requestId != _historyRequestId) return;
+            ChartCanvas.Children.Clear();
+            ChartEmptyText.Visibility = Visibility.Visible;
+            ChartEmptyText.Text = "Could not load history.";
+            HistoryStatusText.Text = ex.Message;
+        }
     }
 
     /// <summary>

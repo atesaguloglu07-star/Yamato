@@ -339,11 +339,20 @@ public class PortfolioHistoryService
                 : "USD";
 
             var timestamps = node.GetProperty("timestamp");
-            var closes = node.GetProperty("indicators").GetProperty("quote")[0].GetProperty("close");
 
-            var points = new List<PricePoint>(timestamps.GetArrayLength());
+            // A malformed or partial response can leave "quote" empty or its "close"
+            // array shorter than "timestamp". Reading past either end throws
+            // IndexOutOfRangeException, which the catch below does not cover, so the
+            // exception escapes all the way to the Performance click handler and closes
+            // the app. Guard the shapes and only walk as far as both arrays agree.
+            var quote = node.GetProperty("indicators").GetProperty("quote");
+            if (quote.GetArrayLength() == 0) return null;
+            var closes = quote[0].GetProperty("close");
 
-            for (var i = 0; i < timestamps.GetArrayLength(); i++)
+            var count = Math.Min(timestamps.GetArrayLength(), closes.GetArrayLength());
+            var points = new List<PricePoint>(count);
+
+            for (var i = 0; i < count; i++)
             {
                 var close = closes[i];
                 if (close.ValueKind != JsonValueKind.Number) continue; // holidays come back as null
@@ -361,7 +370,7 @@ public class PortfolioHistoryService
 
             return new SymbolSeries { Symbol = symbol, Currency = currency, Points = points };
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException or ArgumentOutOfRangeException)
         {
             return null;
         }
